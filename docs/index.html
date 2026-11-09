@@ -277,6 +277,10 @@
           <li>Run the installer. It installs just for you, with no admin password, and adds TrackDeck to the Start menu. Uninstall it from <b>Settings &rarr; Apps</b>.</li>
           <li>If SmartScreen warns about an unrecognised app, choose <b>More info &rarr; Run anyway</b>.</li>
           <li>Or use the portable .zip: unzip it anywhere and run <code>TrackDeck\TrackDeck.exe</code>. It keeps its settings in the same folder, so it can live on a USB stick.</li>
+          <li>Or install from the command line with winget or <a href="https://scoop.sh">Scoop</a>:
+            <pre><code>winget install Khoshekh.TrackDeck</code></pre>
+            <pre><code>scoop bucket add trackdeck https://github.com/khoshekh-dj/scoop-trackdeck
+scoop install trackdeck/trackdeck</code></pre></li>
         </ol></td>
       </tr>
     </tbody>
