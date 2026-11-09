@@ -6,6 +6,7 @@
 
 **Download:** builds for **macOS (Apple Silicon or Intel, macOS 15 Sequoia+)**, **macOS 12 Monterey+ (Intel)** and **Windows 10/11 (x64)** are in the [releases](https://github.com/khoshekh-dj/trackdeck/releases). For other older Macs, see [Older Macs](#older-macs) below.
 - macOS: open the `.dmg` and drag TrackDeck to Applications. The app isn't notarized, so the first time, right-click it and choose **Open**. Settings and the playlist are kept in `~/Library/Application Support/TrackDeck`, so updates leave them alone. (Up to 1.3.3 they were inside the app; to bring them over, open the new version from the `.dmg` once before replacing the old one in Applications.)
+- macOS with [Homebrew](https://brew.sh): `brew install --cask khoshekh-dj/trackdeck/trackdeck`, then `brew upgrade --cask trackdeck` for updates. Homebrew asks you to trust the tap the first time. It picks the right build for your Mac (macOS 12 or newer) and opens without the right-click step.
 - Windows: an installer (`…-Setup.exe`) or a portable `.zip`. The installer installs just for you, with no admin password, and adds TrackDeck to the Start menu; settings go in `%AppData%\TrackDeck`. The `.zip` runs from anywhere, e.g. a USB stick: unzip it and run `TrackDeck\TrackDeck.exe`; it keeps its settings in the same folder. If SmartScreen warns about either, choose **More info → Run anyway**.
 
 ## Features
