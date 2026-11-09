@@ -137,7 +137,12 @@ QString NCore::rcDir()
         bool userPrograms = !localAppData.isEmpty()
                             && parentDir == QDir(localAppData + "/Programs");
 
-        if (parentDir == programFilesDir || parentDir == programFilesDirX86 || userPrograms) {
+        // A file named "appdata" next to the .exe (package managers such as Scoop
+        // add it) also puts the settings in %AppData%, so updates keep them.
+        bool appDataMarker = QFileInfo::exists(QCoreApplication::applicationDirPath() + "/appdata");
+
+        if (parentDir == programFilesDir || parentDir == programFilesDirX86 || userPrograms ||
+            appDataMarker) {
             QString appData = QProcessEnvironment::systemEnvironment().value("AppData");
             if (appData != "")
                 _rcDir = appData + "/" + N_APP_NAME;
