@@ -10,6 +10,7 @@ and homepage from `brew info`.
 
 Usage: mac-collect-licenses.py <App.app> <homebrew prefix> <project dir> <macho>...
 """
+
 import glob
 import json
 import os
@@ -27,8 +28,9 @@ LICENSE_FILE = re.compile(r"^(licen[cs]e|copying|notice|copyright|authors)", re.
 
 def deps(path):
     try:
-        out = subprocess.run(["otool", "-L", path], check=True, capture_output=True,
-                             text=True).stdout.splitlines()[1:]
+        out = subprocess.run(
+            ["otool", "-L", path], check=True, capture_output=True, text=True
+        ).stdout.splitlines()[1:]
     except subprocess.CalledProcessError:
         return []
     return [line.strip().split(" (")[0] for line in out]
@@ -38,12 +40,15 @@ def resolve(dep, origin):
     if dep.startswith(("/System/", "/usr/lib/")):
         return None
     if dep.startswith("@loader_path/"):
-        cand = os.path.join(os.path.dirname(origin), dep[len("@loader_path/"):])
+        cand = os.path.join(os.path.dirname(origin), dep[len("@loader_path/") :])
         return os.path.realpath(cand) if os.path.exists(cand) else None
     if dep.startswith(("@rpath/", "@executable_path/")):
         tail = dep.split("/", 1)[1]
-        for pattern in (f"{BREW}/lib/{tail}", f"{BREW}/opt/*/lib/{tail}",
-                        f"{BREW}/opt/*/lib/{os.path.basename(tail)}"):
+        for pattern in (
+            f"{BREW}/lib/{tail}",
+            f"{BREW}/opt/*/lib/{tail}",
+            f"{BREW}/opt/*/lib/{os.path.basename(tail)}",
+        ):
             hits = glob.glob(pattern)
             if hits:
                 return os.path.realpath(hits[0])
@@ -59,7 +64,9 @@ while todo:
     seen.add(path)
     m = CELLAR.search(path)
     if m:
-        formulae[m.group(1)] = os.path.join(os.path.realpath(BREW), "Cellar", m.group(1), m.group(2))
+        formulae[m.group(1)] = os.path.join(
+            os.path.realpath(BREW), "Cellar", m.group(1), m.group(2)
+        )
     for dep in deps(path):
         target = resolve(dep, path)
         if target and target not in seen:
@@ -68,22 +75,28 @@ while todo:
 # also cover everything that actually ended up in the bundle (e.g. libraries
 # pulled in by Qt plugins that macdeployqt deploys): map each bundled dylib
 # back to the Homebrew formula that provides it
-for root, _, files in os.walk(os.path.join(APP, "Contents")):
+for _root, _dirs, files in os.walk(os.path.join(APP, "Contents")):
     for name in files:
         if not name.endswith(".dylib"):
             continue
         for hit in glob.glob(f"{BREW}/opt/*/lib/{name}"):
             m = CELLAR.search(os.path.realpath(hit))
             if m:
-                formulae.setdefault(m.group(1), os.path.join(os.path.realpath(BREW), "Cellar",
-                                                             m.group(1), m.group(2)))
+                formulae.setdefault(
+                    m.group(1),
+                    os.path.join(os.path.realpath(BREW), "Cellar", m.group(1), m.group(2)),
+                )
                 break
 
 os.makedirs(DEST, exist_ok=True)
 info = {}
 if formulae:
-    out = subprocess.run(["brew", "info", "--json=v2", *sorted(formulae)],
-                         capture_output=True, text=True).stdout
+    out = subprocess.run(
+        ["brew", "info", "--json=v2", *sorted(formulae)],
+        check=False,
+        capture_output=True,
+        text=True,
+    ).stdout
     try:
         for f in json.loads(out).get("formulae", []):
             info[f["name"]] = f
@@ -113,7 +126,9 @@ own = os.path.join(DEST, "TrackDeck")
 os.makedirs(own, exist_ok=True)
 shutil.copy2(os.path.join(PROJECT, "LICENSE.GPL3"), own)
 with open(os.path.join(own, "INFO.txt"), "w") as fh:
-    fh.write("TrackDeck, based on Nulloy by Sergey Vlasov (https://github.com/nulloy/nulloy)\n"
-             "License: GPL-3.0. Source: https://github.com/khoshekh-dj/trackdeck\n"
-             "Skins: CC-BY-SA 3.0.\n")
+    fh.write(
+        "TrackDeck, based on Nulloy by Sergey Vlasov (https://github.com/nulloy/nulloy)\n"
+        "License: GPL-3.0. Source: https://github.com/khoshekh-dj/trackdeck\n"
+        "Skins: CC-BY-SA 3.0.\n"
+    )
 print(f"licences collected for {len(formulae)} Homebrew packages")

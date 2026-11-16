@@ -1,0 +1,32 @@
+# TrackDeck is a C++/Qt application built with qmake (see the Makefile and
+# src/*.pro). It is not a Python package, so there is no [project] or
+# [build-system] table here: this file only configures the Python tooling for
+# the helper scripts in scripts/ (macOS packaging).
+#
+#   ruff check .            lint
+#   ruff check --fix .      lint and apply safe fixes
+#   ruff format .           format
+#   ruff format --check .   what CI runs
+
+[tool.ruff]
+line-length = 100
+# Apple's /usr/bin/python3 is 3.9; the scripts must keep working with it.
+target-version = "py39"
+src = ["scripts"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # import sorting
+    "UP",   # pyupgrade
+    "B",    # bugbear
+    "C4",   # comprehensions
+    "SIM",  # simplifications
+    "PLE",  # pylint errors
+    "PLW",  # pylint warnings
+]
+
+[tool.ruff.format]
+quote-style = "double"
