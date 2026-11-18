@@ -1108,7 +1108,16 @@ void NPlayer::addSelectionToPlaylist(const QString &file)
         return;
     }
     QList<NPlaylistDataItem> items = NPlaylistStorage::readM3u(file);
-    items << selected;
+    int skipped = NPlaylistStorage::appendNew(items, selected);
+
+    if (skipped > 0) {
+        QToolTip::showText(QCursor::pos(),
+                           tr("%n track(s) already in \"%1\", skipped", "", skipped)
+                               .arg(QFileInfo(file).completeBaseName()));
+    }
+    if (skipped == selected.size()) {
+        return; // nothing new: leave the file untouched
+    }
     NPlaylistStorage::writeM3u(file, items, N::ExtM3u);
 }
 
