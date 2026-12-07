@@ -1,4 +1,4 @@
-* 1.3.4, Mon Nov 9 2026
+* 1.3.4, Sun Dec 6 2026
 - New: install on macOS with Homebrew: brew install --cask khoshekh-dj/trackdeck/trackdeck
 - New: install on Windows with winget (winget install Khoshekh.TrackDeck) or Scoop (scoop bucket add trackdeck https://github.com/khoshekh-dj/scoop-trackdeck, then scoop install trackdeck)
 - Change: on Windows, a file named "appdata" next to TrackDeck.exe keeps the settings in %AppData%\TrackDeck, as the installer does (the Scoop package adds it, so updates keep the settings)
