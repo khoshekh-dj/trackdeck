@@ -26,6 +26,10 @@ namespace NPlaylistStorage
 {
     QList<NPlaylistDataItem> readM3u(const QString &file);
     void writeM3u(const QString &file, QList<NPlaylistDataItem> items, N::M3uExtention ext);
+
+    // Appends the items of `add` whose file isn't already in `items` (or earlier in `add`).
+    // Files are compared by canonical path. Returns how many were skipped as duplicates.
+    int appendNew(QList<NPlaylistDataItem> &items, const QList<NPlaylistDataItem> &add);
 }; // namespace NPlaylistStorage
 
 #endif

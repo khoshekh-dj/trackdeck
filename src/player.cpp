@@ -16,6 +16,7 @@
 #include "player.h"
 
 #include <QFile>
+#include <QLabel>
 #include <QTimer>
 
 #include <QDir>
@@ -1108,7 +1109,15 @@ void NPlayer::addSelectionToPlaylist(const QString &file)
         return;
     }
     QList<NPlaylistDataItem> items = NPlaylistStorage::readM3u(file);
-    items << selected;
+    int skipped = NPlaylistStorage::appendNew(items, selected);
+
+    if (skipped > 0) {
+        showNotice(tr("%n track(s) already in \"%1\", skipped", "", skipped)
+                       .arg(QFileInfo(file).completeBaseName()));
+    }
+    if (skipped == selected.size()) {
+        return; // nothing new: leave the file untouched
+    }
     NPlaylistStorage::writeM3u(file, items, N::ExtM3u);
 }
 
@@ -1148,6 +1157,32 @@ void NPlayer::showContextMenu(const QPoint &pos)
 void NPlayer::showPlaylistContextMenu(const QPoint &pos)
 {
     m_actionManager->playlistContextMenu()->exec(pos);
+}
+
+void NPlayer::showNotice(const QString &text, int msec)
+{
+    // a tooltip is hidden by any mouse move and by the context menu closing, so use a label
+    if (!m_noticeLabel) {
+        m_noticeLabel = new QLabel(m_mainWindow);
+        m_noticeLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+        m_noticeLabel->setAlignment(Qt::AlignCenter);
+        m_noticeLabel->setWordWrap(true);
+        m_noticeLabel->setStyleSheet("QLabel { background: rgba(28, 28, 30, 235); color: white;"
+                                     " border-radius: 7px; padding: 9px 16px; }");
+        m_noticeLabel->hide();
+        m_noticeTimer = new QTimer(this);
+        m_noticeTimer->setSingleShot(true);
+        connect(m_noticeTimer, &QTimer::timeout, m_noticeLabel, &QLabel::hide);
+    }
+
+    m_noticeLabel->setMaximumWidth(qMax(120, m_mainWindow->width() - 40));
+    m_noticeLabel->setText(text);
+    m_noticeLabel->adjustSize();
+    m_noticeLabel->move((m_mainWindow->width() - m_noticeLabel->width()) / 2,
+                        m_mainWindow->height() - m_noticeLabel->height() - 36);
+    m_noticeLabel->show();
+    m_noticeLabel->raise();
+    m_noticeTimer->start(msec);
 }
 
 void NPlayer::showToolTip(const QString &text)

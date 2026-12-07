@@ -25,6 +25,36 @@
 #include <QSettings>
 #endif
 
+#ifdef Q_OS_MAC
+// Up to 1.3.3, TrackDeck kept its settings inside the app bundle, which an update
+// replaces. Copy them from there (or from the copy in Applications, when this one
+// runs from the disk image first) the first time the new location is used.
+static void _copyOldMacSettings(const QString &rcDir)
+{
+    const QString name = NCore::applicationBinaryName();
+    if (QFileInfo::exists(rcDir + "/" + name + ".cfg")) {
+        return;
+    }
+    const QStringList candidates = {
+        QCoreApplication::applicationDirPath(),
+        "/Applications/" N_APP_NAME ".app/Contents/MacOS",
+        QDir::homePath() + "/Applications/" N_APP_NAME ".app/Contents/MacOS",
+    };
+    for (const QString &dir : candidates) {
+        if (!QFileInfo::exists(dir + "/" + name + ".cfg")) {
+            continue;
+        }
+        for (const QString &ext : {"cfg", "m3u", "bpm", "peaks"}) {
+            QString from = dir + "/" + name + "." + ext;
+            if (QFileInfo::exists(from)) {
+                QFile::copy(from, rcDir + "/" + name + "." + ext);
+            }
+        }
+        return;
+    }
+}
+#endif
+
 namespace NCore
 {
     static QList<QByteArray> _argList;
@@ -72,7 +102,18 @@ QString NCore::settingsPath()
 QString NCore::rcDir()
 {
     if (!_rcDir_init) {
-#ifndef Q_OS_WIN
+#if defined Q_OS_MAC
+        // ~/Library/Application Support/TrackDeck, so updates keep the settings and
+        // playlist. A file named "portable" next to the binary keeps them there instead.
+        QString appDir = QCoreApplication::applicationDirPath();
+        if (QFileInfo::exists(appDir + "/portable")) {
+            _rcDir = appDir;
+        } else {
+            _rcDir = QDir::homePath() + "/Library/Application Support/" N_APP_NAME;
+            QDir().mkpath(_rcDir);
+            _copyOldMacSettings(_rcDir);
+        }
+#elif !defined Q_OS_WIN
         QDir parentDir(QCoreApplication::applicationDirPath());
         if (parentDir.dirName() == "bin") {
             _rcDir = QDir::homePath() + "/.trackdeck";
@@ -96,7 +137,12 @@ QString NCore::rcDir()
         bool userPrograms = !localAppData.isEmpty()
                             && parentDir == QDir(localAppData + "/Programs");
 
-        if (parentDir == programFilesDir || parentDir == programFilesDirX86 || userPrograms) {
+        // A file named "appdata" next to the .exe (package managers such as Scoop
+        // add it) also puts the settings in %AppData%, so updates keep them.
+        bool appDataMarker = QFileInfo::exists(QCoreApplication::applicationDirPath() + "/appdata");
+
+        if (parentDir == programFilesDir || parentDir == programFilesDirX86 || userPrograms ||
+            appDataMarker) {
             QString appData = QProcessEnvironment::systemEnvironment().value("AppData");
             if (appData != "")
                 _rcDir = appData + "/" + N_APP_NAME;
