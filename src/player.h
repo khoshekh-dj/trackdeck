@@ -41,6 +41,7 @@ class NTrackInfoWidget;
 class QMenu;
 class NActionManager;
 class QString;
+class QLabel;
 class QTimer;
 class NTagReaderInterface;
 
@@ -70,6 +71,8 @@ private:
     NTrackInfoWidget *m_trackInfoWidget;
     NLogDialog *m_logDialog;
     QSystemTrayIcon *m_systemTray;
+    QLabel *m_noticeLabel = nullptr; // message over the window, see showNotice()
+    QTimer *m_noticeTimer = nullptr;
     QTimer *m_trayClickTimer;
     QTimer *m_settingsSaveTimer;
     QTimer *m_writeDefaultPlaylistTimer;
@@ -134,6 +137,8 @@ public slots:
     void addSelectionToNewPlaylist();
     // <<
     void showToolTip(const QString &text);
+    // a message over the main window that stays for a few seconds, whatever the mouse does
+    void showNotice(const QString &text, int msec = 4000);
     void showContextMenu(const QPoint &pos);
     void showPlaylistContextMenu(const QPoint &pos);
     void readMessage(const QString &str);
