@@ -10,6 +10,7 @@ dependency resolves to a file inside the bundle or to the system.
 
 Usage: mac-fix-deps.py <path/to/App.app> <homebrew prefix>
 """
+
 import glob
 import os
 import shutil
@@ -96,9 +97,9 @@ for path in macho_files():
         if dep.startswith(SYSTEM_PREFIXES):
             continue
         if dep.startswith("@executable_path/"):
-            resolved = os.path.join(macos_dir, dep[len("@executable_path/"):])
+            resolved = os.path.join(macos_dir, dep[len("@executable_path/") :])
         elif dep.startswith("@loader_path/"):
-            resolved = os.path.join(os.path.dirname(path), dep[len("@loader_path/"):])
+            resolved = os.path.join(os.path.dirname(path), dep[len("@loader_path/") :])
         else:
             resolved = None  # @rpath or absolute non-system path: not allowed
         if not resolved or not os.path.exists(resolved):

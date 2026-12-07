@@ -15,7 +15,9 @@
 
 #include "playlistStorage.h"
 
+#include <QDir>
 #include <QFileInfo>
+#include <QSet>
 #include <QStringList>
 #include <QTextStream>
 
@@ -140,4 +142,29 @@ void NPlaylistStorage::writeM3u(const QString &file, QList<NPlaylistDataItem> it
     }
 
     playlist.close();
+}
+
+int NPlaylistStorage::appendNew(QList<NPlaylistDataItem> &items, const QList<NPlaylistDataItem> &add)
+{
+    // the same file can be spelled differently (symlinks, "..", relative M3U entries)
+    auto key = [](const QString &path) {
+        QString canonical = QFileInfo(path).canonicalFilePath(); // empty if the file is missing
+        return canonical.isEmpty() ? QDir::cleanPath(path) : canonical;
+    };
+
+    QSet<QString> have;
+    for (const NPlaylistDataItem &item : items) {
+        have.insert(key(item.path));
+    }
+
+    int skipped = 0;
+    for (const NPlaylistDataItem &item : add) {
+        if (have.contains(key(item.path))) {
+            ++skipped;
+        } else {
+            have.insert(key(item.path));
+            items << item;
+        }
+    }
+    return skipped;
 }

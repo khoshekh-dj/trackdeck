@@ -1,0 +1,91 @@
+name: winget
+
+# Writes the winget manifests (Khoshekh.TrackDeck) for a published release,
+# test-installs them on Windows and, with the WINGET_TOKEN secret set,
+# submits them to microsoft/winget-pkgs as a pull request. WINGET_TOKEN is a
+# classic token with public_repo scope; wingetcreate forks winget-pkgs to
+# that account.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "TrackDeck version, e.g. 1.3.3"
+        required: true
+      submit:
+        description: "Submit to microsoft/winget-pkgs"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    if: github.repository == 'khoshekh-dj/trackdeck'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the manifests
+        shell: bash
+        run: |
+          v=${VERSION#trackdeck-v}
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          ./scripts/winget-manifests.sh "$v" winget
+          echo "MANIFESTS=winget/manifests/k/Khoshekh/TrackDeck/$v" >> "$GITHUB_ENV"
+
+      - name: Validate
+        shell: pwsh
+        run: |
+          winget --version
+          winget settings --enable LocalManifestFiles
+          winget validate --manifest $env:MANIFESTS
+          if ($LASTEXITCODE) { exit 1 }
+
+      # winget itself can't run a per-user installer here (it hangs: the runner
+      # is elevated with no user logged in), so run the installer the way winget
+      # does for an Inno Setup package, and check what winget relies on: the
+      # product code in Apps & features, the version, and a silent uninstall.
+      - name: Test-install as winget would
+        shell: pwsh
+        run: |
+          $m = Get-Content "$env:MANIFESTS\Khoshekh.TrackDeck.installer.yaml" -Raw
+          $url = [regex]::Match($m, 'InstallerUrl: (\S+)').Groups[1].Value
+          $sha = [regex]::Match($m, 'InstallerSha256: (\S+)').Groups[1].Value
+          $code = [regex]::Match($m, "ProductCode: '([^']+)'").Groups[1].Value
+          $custom = [regex]::Match($m, 'Custom: (\S+)').Groups[1].Value
+          Invoke-WebRequest $url -OutFile setup.exe
+          if ((Get-FileHash setup.exe -Algorithm SHA256).Hash -ne $sha) { throw "installer checksum differs" }
+          $args = "/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", $custom
+          $p = Start-Process .\setup.exe -ArgumentList $args -PassThru
+          if (!$p.WaitForExit(300000)) { throw "installer still running after 5 min" }
+          if ($p.ExitCode) { throw "installer exit code $($p.ExitCode)" }
+          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$code"
+          $entry = Get-ItemProperty $key
+          Write-Output "$($entry.DisplayName) $($entry.DisplayVersion), $($entry.Publisher), $($entry.InstallLocation)"
+          if ($entry.DisplayVersion -ne $env:VERSION) { throw "Apps & features says $($entry.DisplayVersion)" }
+          if (!(Test-Path "$($entry.InstallLocation)\TrackDeck.exe")) { throw "no TrackDeck.exe" }
+          $u = $entry.QuietUninstallString
+          if (!$u) { $u = "$($entry.UninstallString) /VERYSILENT /SUPPRESSMSGBOXES /NORESTART" }
+          $p = Start-Process cmd.exe -ArgumentList "/c", $u -PassThru
+          if (!$p.WaitForExit(300000) -or $p.ExitCode) { throw "uninstall failed" }
+          for ($i = 0; $i -lt 30 -and (Test-Path $key); $i++) { Start-Sleep 1 } # the uninstaller finishes in a copy of itself
+          if (Test-Path $key) { throw "still in Apps & features" }
+
+      - name: Submit to winget-pkgs
+        if: github.event_name == 'release' || inputs.submit
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if (!$env:WINGET_TOKEN) { Write-Output "::warning::WINGET_TOKEN isn't set: not submitting"; exit 0 }
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          ./wingetcreate.exe submit --token $env:WINGET_TOKEN `
+            --prtitle "Khoshekh.TrackDeck version $env:VERSION" $env:MANIFESTS
+          if ($LASTEXITCODE) { exit 1 }
