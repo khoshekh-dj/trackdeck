@@ -3,7 +3,7 @@
 - New: install on Windows with winget (winget install Khoshekh.TrackDeck) or Scoop (scoop bucket add trackdeck https://github.com/khoshekh-dj/scoop-trackdeck, then scoop install trackdeck)
 - Change: on Windows, a file named "appdata" next to TrackDeck.exe keeps the settings in %AppData%\TrackDeck, as the installer does (the Scoop package adds it, so updates keep the settings)
 - Fix: on macOS, settings, the playlist and the BPM and waveform caches are kept in ~/Library/Application Support/TrackDeck instead of inside the app, so updating TrackDeck no longer resets them. The first launch copies them from the app (or from TrackDeck in Applications). A file named "portable" in TrackDeck.app/Contents/MacOS keeps them in the app
-- Fix: Add to Playlist (right-click) no longer adds a track that is already in the playlist, or twice in one go; a tooltip says how many were skipped
+- Fix: Add to Playlist (right-click) no longer adds a track that is already in the playlist, or twice in one go; a message over the window says how many were skipped
 
 * 1.3.3, Sun Nov 8 2026
 - New: Booth skin: graphite panels, a black player screen with segment-display BPM, key and time-remaining readouts, and round backlit buttons. Amber by default; follows the accent colour
