@@ -81,10 +81,10 @@ RESOURCES += $$TMP_DIR/icons.qrc
 # "-background none" keeps the SVG's transparent corners transparent
 # (ImageMagick otherwise renders them white, giving icons a white edge)
 CONVERT_CMD = convert -background none
-COMPOSITE_CMD = composite -background none
 win32 {
-    CONVERT_CMD = magick convert -background none
-    COMPOSITE_CMD = magick composite -background none
+    # plain "magick": "magick convert" and "magick composite" are deprecated, and
+    # ImageMagick 7.1.2.37 made them fail the build
+    CONVERT_CMD = magick -background none
 }
 
 ico.depends = $$SRC_DIR/icons/icon.svg
@@ -99,7 +99,7 @@ win32 {
     file_ico.target = $$TMP_DIR/file.ico
     # two steps instead of "\\( ... \\)" grouping, which needs a POSIX shell
     file_ico.commands = $$CONVERT_CMD $$SRC_DIR/icons/icon.svg -resize 50% $$TMP_DIR/file_overlay.png && \
-                        $$COMPOSITE_CMD -gravity center $$TMP_DIR/file_overlay.png $$SRC_DIR/icons/file.svg -define icon:auto-resize $$file_ico.target
+                        $$CONVERT_CMD $$SRC_DIR/icons/file.svg $$TMP_DIR/file_overlay.png -gravity center -composite -define icon:auto-resize $$file_ico.target
     PRE_TARGETDEPS += $$file_ico.target
     QMAKE_EXTRA_TARGETS += file_ico
     system($$file_ico.commands)
