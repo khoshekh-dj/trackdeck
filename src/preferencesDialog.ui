@@ -1317,18 +1317,11 @@ padding: 5px;</string>
         </widget>
        </item>
        <item>
-        <widget class="QCheckBox" name="waveformRgbCheckBox">
-         <property name="text">
-          <string>Color waveform by frequency (RGB: bass red, mids green, highs blue)</string>
-         </property>
-        </widget>
-       </item>
-       <item>
         <layout class="QHBoxLayout" name="waveformColorSchemeLayout">
          <item>
           <widget class="QLabel" name="waveformColorSchemeLabel">
            <property name="text">
-            <string>Waveform colours:</string>
+            <string>Waveform style:</string>
            </property>
           </widget>
          </item>

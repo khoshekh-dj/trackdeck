@@ -552,8 +552,8 @@ void NPlayer::applyVisualiserSettings()
 {
     bool visualiser = m_spectrumWidget && m_settings->value("Visualiser").toBool();
     if (m_spectrumWidget) {
-        m_spectrumWidget->setColorScheme(m_settings->value("WaveformRgb").toBool(),
-                                         m_settings->value("WaveformColorScheme").toString(),
+        QString waveStyle = m_settings->value("WaveformStyle").toString();
+        m_spectrumWidget->setColorScheme(waveStyle != "skin", waveStyle,
                                          QColor(m_settings->value("AccentColor").toString()));
         NSpectrumWidget::Appearance look;
         look.style = m_settings->value("VisualiserStyle").toString();
@@ -597,9 +597,10 @@ void NPlayer::applySettings()
 {
     m_systemTray->setVisible(m_settings->value("TrayIcon").toBool());
     m_trackInfoWidget->loadSettings();
-    m_waveformSlider->setRgbMode(m_settings->value("WaveformRgb").toBool());
+    QString waveStyle = m_settings->value("WaveformStyle").toString();
+    m_waveformSlider->setRgbMode(waveStyle != "skin");
     updateAmbientImage(); // "AmbientBackground" may have changed
-    m_waveformSlider->setColorScheme(m_settings->value("WaveformColorScheme").toString(),
+    m_waveformSlider->setColorScheme(waveStyle,
                                      QColor(m_settings->value("AccentColor").toString()));
     applyVisualiserSettings();
     m_trackInfoWidget->updateFileLabels(m_playbackEngine->currentMedia());

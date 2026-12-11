@@ -363,6 +363,18 @@ QColor NSpectrumWidget::barColor(int bar, int bars) const
     if (m_appearance.colors == "accent" || !m_rgb || m_scheme == "accent") {
         return m_accent;
     }
+    if (m_scheme == "blue") {
+        return QColor(0x2F, 0x6B, 0xFF);
+    }
+    if (m_scheme == "3band") { // blue to amber to white, as on the waveform
+        const QColor low(0x2F, 0x6B, 0xFF), mid(0xF2, 0xA3, 0x3A), high(0xFF, 0xFF, 0xFF);
+        const QColor &from = t < 0.5 ? low : mid;
+        const QColor &to = t < 0.5 ? mid : high;
+        double u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+        return QColor::fromRgbF(from.redF() + (to.redF() - from.redF()) * u,
+                                from.greenF() + (to.greenF() - from.greenF()) * u,
+                                from.blueF() + (to.blueF() - from.blueF()) * u);
+    }
     // bass red, mids green, highs blue, as on the waveform
     double saturation = m_scheme == "vivid" ? 0.95 : 0.72;
     return QColor::fromHsvF(0.66 * t, saturation, 1.0);
