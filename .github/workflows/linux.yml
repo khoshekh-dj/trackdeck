@@ -1,0 +1,45 @@
+name: Linux build
+
+on:
+  push:
+    branches: [main]
+    # the website and docs don't affect the app
+    paths-ignore: ["docs/**", "**.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build TrackDeck (Linux x64, Ubuntu 22.04)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            g++ make pkg-config zip imagemagick librsvg2-bin \
+            qtbase5-dev qtbase5-private-dev qttools5-dev qttools5-dev-tools \
+            qtscript5-dev libqt5svg5-dev libqt5x11extras5-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            libx11-dev libx11-xcb-dev libxcb1-dev libtag1-dev libaubio-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav
+
+      - name: Configure
+        run: ./configure
+
+      - name: Build
+        run: make -j"$(nproc)"
+
+      - name: Smoke test
+        run: |
+          # starts Qt (platform plugin, GStreamer and TagLib plugins) and exits
+          QT_QPA_PLATFORM=offscreen timeout 60 ./trackdeck --version
+          echo "trackdeck --version exited with $?"
