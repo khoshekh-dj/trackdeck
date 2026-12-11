@@ -73,11 +73,14 @@ struct _ComboOption
     QList<QPair<QString, const char *>> choices;
 };
 static const QList<_ComboOption> _comboOptions = {
-    {"waveformColorSchemeComboBox", "WaveformColorScheme",
+    {"waveformColorSchemeComboBox", "WaveformStyle",
      {
+      {"blue", QT_TRANSLATE_NOOP("NPreferencesDialog", "Blue")},
       {"rgb", QT_TRANSLATE_NOOP("NPreferencesDialog", "RGB (balanced)")},
+      {"3band", QT_TRANSLATE_NOOP("NPreferencesDialog", "3-Band")},
       {"vivid", QT_TRANSLATE_NOOP("NPreferencesDialog", "Vivid RGB")},
-      {"accent", QT_TRANSLATE_NOOP("NPreferencesDialog", "Accent colour")}}},
+      {"accent", QT_TRANSLATE_NOOP("NPreferencesDialog", "Accent colour")},
+      {"skin", QT_TRANSLATE_NOOP("NPreferencesDialog", "Single colour (from the skin)")}}},
     {"openPlaylistBehaviourComboBox", "OpenPlaylistBehaviour",
      {
       {"ask", QT_TRANSLATE_NOOP("NPreferencesDialog", "Ask each time")},
@@ -160,8 +163,6 @@ NPreferencesDialog::NPreferencesDialog(NPlayer *player, QWidget *parent) : QDial
             combo->addItem(tr(choice.second), choice.first);
         }
     }
-    connect(ui.waveformRgbCheckBox, &QCheckBox::toggled, ui.waveformColorSchemeComboBox,
-            &QWidget::setEnabled);
     // "Custom..." opens a colour picker and becomes a regular entry
     connect(ui.accentColorComboBox, QOverload<int>::of(&QComboBox::activated), [this](int index) {
         if (ui.accentColorComboBox->itemData(index).toString() != "custom") {
@@ -653,8 +654,6 @@ void NPreferencesDialog::loadSettings()
 
     // waveform colours & accent >>
     {
-        ui.waveformColorSchemeComboBox->setEnabled(ui.waveformRgbCheckBox->isChecked());
-
         QString accent = NSettings::instance()->value("AccentColor").toString().toUpper();
         ui.accentColorComboBox->clear();
         for (const auto &preset : _accentPresets) {

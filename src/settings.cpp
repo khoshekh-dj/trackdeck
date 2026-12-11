@@ -144,6 +144,12 @@ NSettings::NSettings(QObject *parent)
     initValue("WaveformRgb", true);
     initValue("WaveformColorScheme", QString("vivid")); // rgb, vivid, accent
     initValue("AccentColor", QString("#FF8A3D")); // orange
+    // one choice replaces WaveformRgb + WaveformColorScheme: skin, blue, rgb, 3band, vivid, accent
+    if (!contains("WaveformStyle")) {
+        setValue("WaveformStyle",
+                 value("WaveformRgb").toBool() ? value("WaveformColorScheme").toString()
+                                               : QString("skin"));
+    }
     initValue("AmbientBackground", true);
     initValue("BpmDetection", true);
     initValue("PlaylistsFolder", QString("~/Music/TrackDeck Playlists"));
