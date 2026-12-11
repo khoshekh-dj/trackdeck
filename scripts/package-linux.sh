@@ -28,7 +28,11 @@ cp i18n/*.qm "$APPDIR/usr/bin/i18n/" 2>/dev/null || true
 
 # --- GStreamer: the same audio-only plugin set as the other platforms -------
 GSTLIB=$(pkg-config --variable=pluginsdir gstreamer-1.0)
-GSTSCANNER=$(pkg-config --variable=pluginscannerdir gstreamer-1.0)/gst-plugin-scanner
+GSTSCANNER=$(pkg-config --variable=pluginscannerdir gstreamer-1.0 2>/dev/null)/gst-plugin-scanner
+if [ ! -x "$GSTSCANNER" ]; then # Debian/Ubuntu keep it under the multiarch lib dir
+    GSTSCANNER=$(find /usr/lib /usr/libexec -name gst-plugin-scanner -type f 2>/dev/null | head -1)
+fi
+echo "GStreamer plugins: $GSTLIB  scanner: $GSTSCANNER"
 PLUGINS="coreelements typefindfunctions playback autodetect app audioconvert
  audioresample volume audioparsers id3demux apetag icydemux isomp4 mpg123
  flac ogg vorbis opus opusparse wavparse aiff faad musepack libav
