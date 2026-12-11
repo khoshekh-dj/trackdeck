@@ -42,7 +42,7 @@ jobs:
           sudo apt-get remove -y 'libunwind-*-dev' || true
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            g++ make pkg-config zip imagemagick librsvg2-bin patchelf file ffmpeg \
+            g++ make pkg-config zip imagemagick librsvg2-bin patchelf file ffmpeg xvfb \
             qtbase5-dev qtbase5-private-dev qttools5-dev qttools5-dev-tools \
             qtscript5-dev libqt5svg5-dev libqt5x11extras5-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
@@ -93,8 +93,8 @@ jobs:
       - name: Smoke test the AppImage
         run: |
           chmod +x "dist/${{ steps.name.outputs.file }}"
-          # extracted, because the runner has no FUSE; runs the same files either way
-          QT_QPA_PLATFORM=offscreen timeout 60 "dist/${{ steps.name.outputs.file }}" --version
+          # APPIMAGE_EXTRACT_AND_RUN (set above): the runner has no FUSE; runs the same files either way
+          xvfb-run -a timeout 60 "dist/${{ steps.name.outputs.file }}" --version
           echo "AppImage --version exited with $?"
           cd "$RUNNER_TEMP" && rm -rf squashfs-root
           "$GITHUB_WORKSPACE/dist/${{ steps.name.outputs.file }}" --appimage-extract >/dev/null
