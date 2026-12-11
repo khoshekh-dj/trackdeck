@@ -42,7 +42,7 @@ jobs:
           sudo apt-get remove -y 'libunwind-*-dev' || true
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            g++ make pkg-config zip imagemagick librsvg2-bin patchelf file ffmpeg xvfb \
+            g++ make pkg-config zip imagemagick librsvg2-bin patchelf file ffmpeg xvfb pulseaudio pulseaudio-utils \
             qtbase5-dev qtbase5-private-dev qttools5-dev qttools5-dev-tools \
             qtscript5-dev libqt5svg5-dev libqt5x11extras5-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
@@ -102,6 +102,48 @@ jobs:
           ls plugins gstreamer skins | head -60
           test -x gst-plugin-scanner
           ldd trackdeck | grep 'not found' && exit 1 || true
+
+      - name: Format test (play each audio format in the AppImage)
+        run: |
+          # a virtual sound card, so playback runs for real without hardware
+          pulseaudio --start --exit-idle-time=-1 --disallow-exit \
+            --load="module-null-sink sink_name=virtual"
+          RC_DIR="$HOME/.trackdeck" xvfb-run -a -s "-screen 0 1400x900x24" \
+            scripts/test-formats.sh "$RUNNER_TEMP/squashfs-root" AppRun "$RUNNER_TEMP/formats"
+
+      - name: Upload format test logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: format-test-logs-linux
+          path: ${{ runner.temp }}/formats/logs
+          if-no-files-found: ignore
+
+      - name: GUI test (open a track, check the app stays up, take a screenshot)
+        run: |
+          ffmpeg -hide_banner -loglevel error -y \
+            -f lavfi -i "sine=f=60:d=30" -f lavfi -i "sine=f=800:d=30" -f lavfi -i "anoisesrc=d=30:c=pink:a=0.2" \
+            -filter_complex "[0][1][2]amix=inputs=3,tremolo=f=2:d=0.7" "$RUNNER_TEMP/demo.flac"
+          rm -rf "$HOME/.trackdeck" && mkdir -p "$HOME/.trackdeck"
+          printf '[General]\nSingleInstance=false\nAutoCheckUpdates=false\n' > "$HOME/.trackdeck/trackdeck.cfg"
+          xvfb-run -a -s "-screen 0 1400x900x24" bash -c '
+            "$RUNNER_TEMP/squashfs-root/AppRun" "$RUNNER_TEMP/demo.flac" > "$RUNNER_TEMP/gui.log" 2>&1 &
+            pid=$!
+            sleep 12
+            import -window root "$RUNNER_TEMP/screenshot.png"
+            kill -0 $pid || { echo "TrackDeck exited early"; tail -30 "$RUNNER_TEMP/gui.log"; exit 1; }
+            kill $pid
+          '
+
+      - name: Upload GUI screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gui-screenshot-linux
+          path: |
+            ${{ runner.temp }}/screenshot.png
+            ${{ runner.temp }}/gui.log
+          if-no-files-found: ignore
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
