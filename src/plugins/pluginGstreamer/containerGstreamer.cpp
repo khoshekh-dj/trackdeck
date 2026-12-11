@@ -30,11 +30,15 @@ NContainerGstreamer::NContainerGstreamer(QObject *parent) : QObject(parent)
 {
     qputenv("GST_REGISTRY", QString("%1/gstreamer-1.0.registry.bin").arg(NCore::rcDir()).toUtf8());
 
-#if defined Q_OS_MAC || defined Q_OS_WIN
+#if defined Q_OS_MAC || defined Q_OS_WIN || defined Q_OS_LINUX
     // Self-contained package: use GStreamer plugins shipped with the app
-    // instead of a system installation (Homebrew, MSYS2, ...).
+    // instead of a system installation (Homebrew, MSYS2, AppImage, ...).
+    // A normal Linux install has no such folder, so it keeps using the system's.
 #ifdef Q_OS_MAC
     QDir bundledPlugins(QCoreApplication::applicationDirPath() + "/../PlugIns/gstreamer");
+    QString scanner = QCoreApplication::applicationDirPath() + "/gst-plugin-scanner";
+#elif defined Q_OS_LINUX
+    QDir bundledPlugins(QCoreApplication::applicationDirPath() + "/gstreamer");
     QString scanner = QCoreApplication::applicationDirPath() + "/gst-plugin-scanner";
 #else
     QDir bundledPlugins(QCoreApplication::applicationDirPath() + "/gstreamer");
