@@ -91,6 +91,17 @@ NPlayer::NPlayer()
         QApplication::setStyle(styleName);
     }
 
+    // In macOS dark mode the system palette keeps ButtonText black, and Fusion draws the text of
+    // drop-down boxes with it: dark text on a dark button. Use the normal text colour instead.
+    QPalette palette = QApplication::palette();
+    if (palette.color(QPalette::Button).lightness() < 128 &&
+        palette.color(QPalette::ButtonText).lightness() < 128) {
+        palette.setColor(QPalette::ButtonText, palette.color(QPalette::WindowText));
+        palette.setColor(QPalette::Disabled, QPalette::ButtonText,
+                         palette.color(QPalette::Disabled, QPalette::WindowText));
+        QApplication::setPalette(palette);
+    }
+
     NI18NLoader::init();
     NPluginLoader::init();
 
