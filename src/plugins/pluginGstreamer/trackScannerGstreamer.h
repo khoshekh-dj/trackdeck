@@ -18,6 +18,7 @@
 
 #include <gst/gst.h>
 
+#include <QElapsedTimer>
 #include <QMutex>
 #include <QObject>
 #include <QTimer>
@@ -30,6 +31,9 @@
 // at a time; the caller queues.
 // BPM is only detected in tracks shorter than this
 #define N_BPM_MAX_SECONDS (15 * 60)
+// a file that delivers no audio for this long (a cloud file that never downloads, a drive that
+// went away mid-read) is given up on, so one file can't stall the whole queue
+#define N_SCAN_STALL_SECONDS 30
 
 class NTrackScanner : public QObject
 {
@@ -43,6 +47,8 @@ public:
     // detect: N_DETECT_TEMPO and/or N_DETECT_KEY, or 0
     bool start(const QString &file, int detect);
     void cancel();
+    // for tests: give up sooner than N_SCAN_STALL_SECONDS
+    void setStallLimitMs(int ms) { m_stallLimitMs = ms; }
 
     // called on GStreamer's streaming thread
     void handleBuffer(gint16 *pcm, int channels, int frames, int rate);
@@ -66,6 +72,8 @@ private:
     NTrackAnalyzer m_analyzer;
     NBpmDetector m_bpmDetector;
     NAnalysisThrottle m_throttle;
+    QElapsedTimer m_sinceAudio; // guarded by m_mutex
+    int m_stallLimitMs = N_SCAN_STALL_SECONDS * 1000;
 };
 
 #endif

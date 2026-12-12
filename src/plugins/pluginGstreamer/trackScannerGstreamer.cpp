@@ -67,6 +67,7 @@ void NTrackScanner::handleBuffer(gint16 *pcm, int channels, int frames, int rate
             // a mix: one tempo says little, so BPM stops here (the analysis carries on)
             m_wantBpm = false;
         }
+        m_sinceAudio.restart();
         m_analyzer.process(pcm, channels, frames, rate);
         if (m_wantBpm) {
             m_bpmDetector.process(pcm, channels, frames, rate);
@@ -87,6 +88,7 @@ bool NTrackScanner::start(const QString &file, int detect)
         m_wantBpm = detect != 0;
         m_bpmDetector.setWanted(detect & N_DETECT_TEMPO, detect & N_DETECT_KEY);
         m_throttle.start();
+        m_sinceAudio.start();
     }
     m_file = file;
 
@@ -158,6 +160,16 @@ void NTrackScanner::poll()
     GstMessage *msg = gst_bus_pop_filtered(bus, GstMessageType(GST_MESSAGE_EOS | GST_MESSAGE_ERROR));
     gst_object_unref(bus);
     if (!msg) {
+        qint64 silentMs;
+        {
+            QMutexLocker locker(&m_mutex);
+            silentMs = m_sinceAudio.elapsed();
+        }
+        if (silentMs > m_stallLimitMs) {
+            qWarning() << "TrackScanner :: no audio for" << m_stallLimitMs / 1000
+                       << "seconds, giving up on" << m_file;
+            finish(false);
+        }
         return;
     }
     bool ok = GST_MESSAGE_TYPE(msg) == GST_MESSAGE_EOS;
