@@ -26,8 +26,9 @@ static const char *const CAMELOT_MAJOR[12] = {"8B", "3B", "10B", "5B", "12B", "7
 
 // less than this and the answer would be a guess
 static const int MIN_SECONDS = 20;
-// chroma frames overlap by this factor (QM-DSP's "normal" is 8)
-static const int OVERLAP = 8;
+// chroma frames overlap by this factor. QM-DSP's "normal" is 8, but 1 to 8 give the same keys on
+// our test tracks and 8 costs four times as much
+static const int OVERLAP = 2;
 
 NKeyDetector::NKeyDetector() : m_detector(NULL)
 {

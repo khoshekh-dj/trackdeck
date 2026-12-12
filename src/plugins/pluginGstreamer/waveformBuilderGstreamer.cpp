@@ -68,11 +68,15 @@ void NWaveformBuilderGstreamer::handleBuffer(gint16 *pcmBuffer, int nChannels, i
         m_peaks.append(realValue);
     }
 
-    if (m_bpmActive) {
-        m_bpmDetector.process(pcmBuffer, nChannels, nSamples, rate);
-    }
-    if (m_analysisActive) {
-        m_analyzer.process(pcmBuffer, nChannels, nSamples, rate);
+    if (m_bpmActive || m_analysisActive) {
+        m_throttle.start();
+        if (m_bpmActive) {
+            m_bpmDetector.process(pcmBuffer, nChannels, nSamples, rate);
+        }
+        if (m_analysisActive) {
+            m_analyzer.process(pcmBuffer, nChannels, nSamples, rate);
+        }
+        m_throttle.pace(); // spread the work out; see analysisThrottle.h
     }
 }
 

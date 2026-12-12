@@ -58,15 +58,19 @@ NTrackScanner::~NTrackScanner()
 
 void NTrackScanner::handleBuffer(gint16 *pcm, int channels, int frames, int rate)
 {
-    QMutexLocker locker(&m_mutex);
-    if (m_wantBpm && m_analyzer.secondsProcessed() >= N_BPM_MAX_SECONDS) {
-        // a mix: one tempo says little, so BPM stops here (the analysis carries on)
-        m_wantBpm = false;
+    m_throttle.start(); // times only the analysis below, not the decoding
+    {
+        QMutexLocker locker(&m_mutex);
+        if (m_wantBpm && m_analyzer.secondsProcessed() >= N_BPM_MAX_SECONDS) {
+            // a mix: one tempo says little, so BPM stops here (the analysis carries on)
+            m_wantBpm = false;
+        }
+        m_analyzer.process(pcm, channels, frames, rate);
+        if (m_wantBpm) {
+            m_bpmDetector.process(pcm, channels, frames, rate);
+        }
     }
-    m_analyzer.process(pcm, channels, frames, rate);
-    if (m_wantBpm) {
-        m_bpmDetector.process(pcm, channels, frames, rate);
-    }
+    m_throttle.pace(); // outside the lock: this only slows the decoder down
 }
 
 bool NTrackScanner::start(const QString &file, bool detectBpm)
@@ -79,6 +83,7 @@ bool NTrackScanner::start(const QString &file, bool detectBpm)
         m_analyzer.reset();
         m_bpmDetector.reset();
         m_wantBpm = detectBpm;
+        m_throttle.start();
     }
     m_file = file;
 
