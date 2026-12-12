@@ -46,6 +46,7 @@ RC_DIR="$HOME/.trackdeck" BIN_REL=AppRun scripts/test-formats.sh "$HOME/unpacked
     | tee "$OUT/formats.txt" || fail=1
 cp -r "$HOME/formats/logs" "$OUT/format-logs" 2>/dev/null || true
 
+if [ -f src/trackAnalyzer.h ]; then
 step "loudness, dynamic range and clipping, against ffmpeg"
 AN=$HOME/an; rm -rf "$AN" && mkdir -p "$AN"
 cp scripts/linux-test/read-analysis.py "$AN/"
@@ -59,7 +60,7 @@ mix "volume=-20dB" "$AN/quiet.flac"
 analyse_in_app() { # file...: open each in the app, one run per file, so each gets analysed on load
     for f in "$@"; do
         rm -f "$HOME"/.trackdeck/*.m3u
-        printf '[General]\nSingleInstance=false\nAutoCheckUpdates=false\nBpmDetection=false\n' > "$HOME/.trackdeck/trackdeck.cfg"
+        printf '[General]\nSettingsVersion=0.8\nSingleInstance=false\nAutoCheckUpdates=false\nBpmDetection=false\n' > "$HOME/.trackdeck/trackdeck.cfg"
         "$HOME/unpacked/squashfs-root/AppRun" "$f" >"$OUT/analyse-$(basename "$f").log" 2>&1 &
         local pid=$!
         for i in $(seq 1 40); do
@@ -99,6 +100,7 @@ if cache["loud.flac"]["clip_events"] == 0: print("  FAIL: clipped file reported 
 print("  clean: %d clip events, loud: %d clip events (%.2f%% of samples)" % (cache["clean.flac"]["clip_events"], cache["loud.flac"]["clip_events"], cache["loud.flac"]["clipped_percent"]))
 sys.exit(0 if ok else 1)
 PY
+fi
 
 step "GUI under a virtual display"
 FILE=$HOME/formats/files/flac.flac
@@ -109,7 +111,7 @@ ffmpeg -hide_banner -loglevel error -y \
     -filter_complex "[0][1][2]amix=inputs=3,tremolo=f=2:d=0.7" "$HOME/demo.flac"
 mkdir -p "$HOME/.trackdeck"
 for style in blue rgb 3band vivid accent skin; do
-    printf '[General]\nSingleInstance=false\nAutoCheckUpdates=false\nWaveformStyle=%s\n' "$style" > "$HOME/.trackdeck/trackdeck.cfg"
+    printf '[General]\nSettingsVersion=0.8\nSingleInstance=false\nAutoCheckUpdates=false\nWaveformStyle=%s\n' "$style" > "$HOME/.trackdeck/trackdeck.cfg"
     rm -f "$HOME"/.trackdeck/*.peaks "$HOME"/.trackdeck/*.m3u
     "$HOME/unpacked/squashfs-root/AppRun" "$HOME/demo.flac" >"$OUT/gui-$style.log" 2>&1 &
     pid=$!
@@ -118,6 +120,37 @@ for style in blue rgb 3band vivid accent skin; do
     kill -0 "$pid" 2>/dev/null && echo "$style: running, screenshot taken" || { echo "$style: APP EXITED EARLY"; fail=1; }
     kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
 done
+
+if [ -f src/trackAnalyzer.h ]; then
+step "analysis columns and the right-click scan"
+mix "volume=-3dB" "$AN/fresh.flac"      # never opened, so not analysed yet
+printf '[General]\nSettingsVersion=0.8\nSingleInstance=false\nAutoCheckUpdates=false\nBpmDetection=false\nSize=760, 520\nPlaylistColumnsFormat=Title|{%%t|%%F}, LUFS|%%U|r, DR|%%R|r, Clipped|%%X|r, Duration|%%d|r\n' > "$HOME/.trackdeck/trackdeck.cfg"
+rm -f "$HOME"/.trackdeck/*.m3u
+"$HOME/unpacked/squashfs-root/AppRun" "$AN/loud.flac" "$AN/clean.flac" "$AN/quiet.flac" "$AN/fresh.flac" >"$OUT/gui-analysis.log" 2>&1 &
+pid=$!
+sleep 8
+import -window root "$OUT/screenshot-columns.png"
+# right-click the fourth row and choose "Analyse Tracks" (fixed positions: the window opens
+# in the same place on the virtual display)
+xdotool mousemove 520 600 click 3; sleep 1
+import -window root "$OUT/screenshot-menu.png"
+xdotool mousemove 597 747 click 1
+for i in $(seq 1 30); do
+    sleep 0.5
+    python3 "$AN/read-analysis.py" "$HOME/.trackdeck/trackdeck.analysis" 2>/dev/null | grep -q '"fresh.flac"' && break
+done
+sleep 1
+import -window root "$OUT/screenshot-scanned.png"
+kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+if python3 "$AN/read-analysis.py" "$HOME/.trackdeck/trackdeck.analysis" | python3 -c "
+import json,sys
+e=json.load(sys.stdin)['entries'].get('fresh.flac')
+sys.exit(0 if e and e['valid'] and abs(e['lufs']+25.2)<0.5 else 1)"; then
+    echo "right-click scan: fresh.flac analysed"
+else
+    echo "FAIL: right-click scan did not analyse fresh.flac"; fail=1
+fi
+fi
 
 echo
 [ "$fail" -eq 0 ] && echo "ALL CHECKS PASSED" || echo "SOME CHECKS FAILED (see $OUT)"
