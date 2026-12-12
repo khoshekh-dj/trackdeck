@@ -21,7 +21,12 @@ mkdir -p "$WORK/files" "$WORK/logs"
 cp -R "$APP" "$WORK/app"
 BIN="$WORK/app/$BIN_REL"
 BIN_DIR=$(dirname "$BIN")
-CFG="$BIN_DIR/$(basename "$BIN" .exe).cfg"
+# where the app keeps its settings, playlist and GStreamer registry: next to the binary
+# (macOS "portable", Windows), or e.g. RC_DIR=~/.trackdeck on Linux
+RC_DIR=${RC_DIR:-$BIN_DIR}
+CFG="$RC_DIR/trackdeck.cfg"
+[ "$RC_DIR" = "$BIN_DIR" ] && CFG="$BIN_DIR/$(basename "$BIN" .exe).cfg"
+mkdir -p "$RC_DIR"
 
 # --- generate test files ------------------------------------------------------
 # name | ffmpeg codec options | expected decoder element(s) (regex)
@@ -62,8 +67,8 @@ decoders_used() {
 # keeps a slow start (a fresh CI runner scanning newly unpacked DLLs can take
 # several seconds) from failing the test, and makes passing files quick.
 play_file() { # file log expect
-  rm -f "$BIN_DIR"/*.cfg "$BIN_DIR"/*.m3u "$BIN_DIR"/*.peaks "$2"
-  printf '[General]\nSingleInstance=false\nAutoCheckUpdates=false\n' > "$CFG"
+  rm -f "$RC_DIR"/*.cfg "$RC_DIR"/*.m3u "$RC_DIR"/*.peaks "$2"
+  printf '[General]\nSettingsVersion=0.8\nSingleInstance=false\nAutoCheckUpdates=false\n' > "$CFG"
   GST_DEBUG="GST_ELEMENT_FACTORY:4" GST_DEBUG_NO_COLOR=1 GST_DEBUG_FILE="$(native_path "$2")" \
     "$BIN" "$(native_path "$1")" >/dev/null 2>&1 &
   local pid=$! waited=0
@@ -87,7 +92,7 @@ if [ -f "$WORK/files/$warm_name" ]; then
   PLAY_TIMEOUT=$((PLAY_TIMEOUT * 3)) play_file "$WORK/files/$warm_name" "$WORK/logs/warm-up.log" "${warm_rest#*|}"
   echo "Warm-up took $(( $(date +%s) - start ))s"
 fi
-[ -f "$BIN_DIR/gstreamer-1.0.registry.bin" ] && echo "GStreamer registry ready" \
+[ -f "$RC_DIR/gstreamer-1.0.registry.bin" ] && echo "GStreamer registry ready" \
   || echo "warning: GStreamer registry not found after warm-up"
 
 # --- play each file -----------------------------------------------------------
