@@ -129,14 +129,16 @@ void NTrackScanner::finish(bool ok)
     teardown(); // the streaming thread is stopped before the detectors are read
     NTrackAnalysis analysis;
     double bpm = 0;
+    QString key;
     {
         QMutexLocker locker(&m_mutex);
         analysis = m_analyzer.finish();
         if (m_wantBpm && ok) {
             bpm = m_bpmDetector.finish();
+            key = m_bpmDetector.lastKey();
         }
     }
-    emit finished(file, analysis, bpm, ok);
+    emit finished(file, analysis, bpm, key, ok);
 }
 
 void NTrackScanner::poll()

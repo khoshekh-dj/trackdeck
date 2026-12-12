@@ -46,6 +46,46 @@ static QVector<Track> loadTracks(QString *dir)
     return tracks;
 }
 
+// the key tag as a Camelot code ("8A"), or empty
+static QString keyTag(const QString &ffprobe, const QString &file)
+{
+    if (ffprobe.isEmpty()) {
+        return QString();
+    }
+    QProcess p;
+    p.start(ffprobe, {"-v", "error", "-show_entries", "format_tags=initialkey,TKEY,KEY,key", "-of",
+                      "default=nw=1:nk=1", file});
+    p.waitForFinished(30000);
+    QString tag = QString::fromUtf8(p.readAllStandardOutput()).split('\n').value(0).trimmed();
+    static const QHash<QString, QString> major = {
+        {"C", "8B"},  {"C#", "3B"}, {"Db", "3B"}, {"D", "10B"}, {"D#", "5B"}, {"Eb", "5B"},
+        {"E", "12B"}, {"F", "7B"},  {"F#", "2B"}, {"Gb", "2B"}, {"G", "9B"},  {"G#", "4B"},
+        {"Ab", "4B"}, {"A", "11B"}, {"A#", "6B"}, {"Bb", "6B"}, {"B", "1B"}};
+    static const QHash<QString, QString> minor = {
+        {"C", "5A"},  {"C#", "12A"}, {"Db", "12A"}, {"D", "7A"},  {"D#", "2A"}, {"Eb", "2A"},
+        {"E", "9A"},  {"F", "4A"},   {"F#", "11A"}, {"Gb", "11A"}, {"G", "6A"}, {"G#", "1A"},
+        {"Ab", "1A"}, {"A", "8A"},   {"A#", "3A"},  {"Bb", "3A"}, {"B", "10A"}};
+    if (QRegularExpression("^[0-9]{1,2}[AB]$").match(tag).hasMatch()) {
+        return tag;
+    }
+    return tag.endsWith('m') ? minor.value(tag.chopped(1)) : major.value(tag);
+}
+
+// how a detected key relates to the tagged one, by position on the Camelot wheel
+static QString keyRelation(const QString &tag, const QString &found)
+{
+    if (tag == found) {
+        return "exact";
+    }
+    int nt = tag.chopped(1).toInt(), nf = found.chopped(1).toInt();
+    int d = qAbs(nt - nf);
+    d = qMin(d, 12 - d);
+    if (tag.right(1) == found.right(1) && d == 1) {
+        return "fifth";
+    }
+    return nt == nf ? "relative" : "WRONG";
+}
+
 static double ffmpegLufs(const QString &ffmpeg, const QString &file)
 {
     QProcess p;
@@ -79,8 +119,10 @@ private slots:
         }
 
         int scored = 0, exact = 0, halfDouble = 0, wrong = 0, loudnessBad = 0, noTempo = 0;
-        qInfo("%-34s %5s %7s %8s %6s %6s %6s", "track", "tag", "found", "result", "LUFS", "ffmpeg",
-              "DR");
+        const QString ffprobe = QStandardPaths::findExecutable("ffprobe");
+        QHash<QString, int> keyResults;
+        qInfo("%-34s %5s %7s %8s %6s %6s %6s %5s %5s %8s", "track", "tag", "found", "result", "LUFS",
+              "ffmpeg", "DR", "ktag", "key", "key?");
         for (const Track &t : tracks) {
             if (!QFileInfo::exists(t.path)) {
                 qWarning("missing: %s", qPrintable(t.path));
@@ -104,6 +146,13 @@ private slots:
                 }
             }
             double found = bpm.finish();
+            QString key = bpm.lastKey();
+            QString tagKey = keyTag(ffprobe, t.path);
+            QString keyResult = "-";
+            if (!tagKey.isEmpty()) {
+                keyResult = key.isEmpty() ? "none" : keyRelation(tagKey, key);
+                ++keyResults[keyResult];
+            }
             NTrackAnalysis a = analyzer.finish();
             double reference = ffmpegLufs(ffmpeg, t.path);
 
@@ -126,10 +175,11 @@ private slots:
                 }
             }
             QString name = QFileInfo(t.path).completeBaseName().left(34);
-            qInfo("%-34s %5s %7s %8s %6.1f %6.1f %6.1f", qPrintable(name),
+            qInfo("%-34s %5s %7s %8s %6.1f %6.1f %6.1f %5s %5s %8s", qPrintable(name),
                   t.tagBpm > 0 ? qPrintable(QString::number(t.tagBpm, 'f', 0)) : "-",
                   found > 0 ? qPrintable(QString::number(found, 'f', 1)) : "-", qPrintable(result),
-                  a.lufs, reference, a.dr);
+                  a.lufs, reference, a.dr, qPrintable(tagKey.isEmpty() ? "-" : tagKey),
+                  qPrintable(key.isEmpty() ? "-" : key), qPrintable(keyResult));
             if (std::isfinite(reference) && std::fabs(a.lufs - reference) > 0.5) {
                 ++loudnessBad;
                 qWarning("  loudness differs from ffmpeg by %.2f LU: %s", a.lufs - reference,
@@ -139,6 +189,10 @@ private slots:
         qInfo("BPM against tags: %d tracks scored: %d within 1.5%%, %d half/double, %d wrong, %d no "
               "tempo found",
               scored, exact, halfDouble, wrong, noTempo);
+        qInfo("Key against tags: %d exact, %d one step on the wheel, %d relative major/minor, %d "
+              "wrong, %d none",
+              keyResults["exact"], keyResults["fifth"], keyResults["relative"], keyResults["WRONG"],
+              keyResults["none"]);
         QCOMPARE(loudnessBad, 0); // loudness must agree with ffmpeg within 0.5 LU
     }
 };

@@ -11,6 +11,22 @@ mac:LIBS += -framework CoreAudio
 HEADERS += $$files(*.h) $$SRC_DIR/trackAnalyzer.h
 SOURCES += $$files(*.cpp) $$SRC_DIR/trackAnalyzer.cpp
 
+# Key detection: the chroma and key-profile code from QM-DSP (GPL-2+), with its kissfft
+QM_DIR = $$SRC_DIR/../3rdParty/qm-dsp
+INCLUDEPATH += $$QM_DIR $$QM_DIR/ext/kissfft $$QM_DIR/ext/kissfft/tools
+DEFINES += kiss_fft_scalar=double
+HEADERS += $$QM_DIR/dsp/keydetection/GetKeyMode.h
+SOURCES += \
+    $$QM_DIR/dsp/keydetection/GetKeyMode.cpp \
+    $$QM_DIR/dsp/chromagram/Chromagram.cpp \
+    $$QM_DIR/dsp/chromagram/ConstantQ.cpp \
+    $$QM_DIR/dsp/rateconversion/Decimator.cpp \
+    $$QM_DIR/dsp/transforms/FFT.cpp \
+    $$QM_DIR/maths/MathUtilities.cpp \
+    $$QM_DIR/base/Pitch.cpp \
+    $$QM_DIR/ext/kissfft/kiss_fft.c \
+    $$QM_DIR/ext/kissfft/tools/kiss_fftr.c
+
 gstreamer-tagreader {
     DEFINES += _N_GSTREAMER_TAGREADER_PLUGIN_
 } else {

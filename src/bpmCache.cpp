@@ -26,7 +26,7 @@
 #include <cmath>
 
 // bump when the detector changes enough that old results should be redone
-static const quint32 CACHE_VERSION = 1;
+static const quint32 CACHE_VERSION = 2; // 2: onset-envelope tempo check, and the key
 
 NBpmCache *NBpmCache::instance()
 {
@@ -63,7 +63,7 @@ void NBpmCache::load()
     for (int i = 0; i < count && in.status() == QDataStream::Ok; ++i) {
         QString file;
         Entry e;
-        in >> file >> e.modified >> e.bpm;
+        in >> file >> e.modified >> e.bpm >> e.key;
         m_entries.insert(file, e);
     }
 }
@@ -77,12 +77,12 @@ void NBpmCache::save() const
     QDataStream out(&f);
     out << CACHE_VERSION << (qint32)m_entries.size();
     for (auto it = m_entries.constBegin(); it != m_entries.constEnd(); ++it) {
-        out << it.key() << it.value().modified << it.value().bpm;
+        out << it.key() << it.value().modified << it.value().bpm << it.value().key;
     }
     f.commit();
 }
 
-bool NBpmCache::lookup(const QString &file, double *bpm)
+bool NBpmCache::lookup(const QString &file, double *bpm, QString *key)
 {
     if (!m_loaded) {
         load();
@@ -94,15 +94,18 @@ bool NBpmCache::lookup(const QString &file, double *bpm)
     if (bpm) {
         *bpm = it.value().bpm;
     }
+    if (key) {
+        *key = it.value().key;
+    }
     return true;
 }
 
-void NBpmCache::insert(const QString &file, double bpm)
+void NBpmCache::insert(const QString &file, double bpm, const QString &key)
 {
     if (!m_loaded) {
         load();
     }
-    m_entries.insert(file, Entry{modifiedTime(file), bpm});
+    m_entries.insert(file, Entry{modifiedTime(file), bpm, key});
     save();
 }
 

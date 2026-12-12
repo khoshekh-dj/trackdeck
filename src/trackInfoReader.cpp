@@ -154,8 +154,21 @@ QString NTrackInfoReader::getInfo(QChar ch) const
             if (!m_fileInfo.filePath().isEmpty()) {
                 m_reader->setSource(m_fileInfo.filePath());
             }
-            return NUtils::formatKey(m_reader->getTag(ch).trimmed(),
-                                     NSettings::instance()->value("KeyNotation").toString());
+            QString notation = NSettings::instance()->value("KeyNotation").toString();
+            QString tag = m_reader->getTag(ch).trimmed();
+            if (!tag.isEmpty()) {
+                return NUtils::formatKey(tag, notation);
+            }
+            QString key;
+            double bpm = 0;
+            if (NBpmCache::instance()->lookup(m_fileInfo.absoluteFilePath(), &bpm, &key) &&
+                !key.isEmpty()) {
+                // detected by TrackDeck, not from the tag
+                return NUtils::formatKey(key, notation == "camelot" || notation == "musical"
+                                                  ? notation
+                                                  : QString("camelot")) + "*";
+            }
+            return "";
         }
         default:
             // the tag reader plugin holds a single open file shared by all

@@ -47,7 +47,7 @@ public:
 
 signals:
     // ok is false if the file couldn't be decoded
-    void finished(const QString &file, const NTrackAnalysis &analysis, qreal bpm, bool ok);
+    void finished(const QString &file, const NTrackAnalysis &analysis, qreal bpm, const QString &key, bool ok);
 
 private slots:
     void poll();
