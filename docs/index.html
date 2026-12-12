@@ -269,10 +269,9 @@
     <tbody>
       <tr>
         <td class="platform">macOS</td>
-        <td class="mono">macOS 15 Sequoia or newer<br>Apple Silicon (M1+) or Intel<br><span id="mac-12-note" style="display: none">Older Intel Mac: macOS 12 Monterey or newer</span></td>
+        <td class="mono">Apple Silicon (M1+): macOS 15 Sequoia or newer<br>Intel: macOS 12 Monterey or newer</td>
         <td><a class="btn" id="dl-mac" href="https://github.com/khoshekh-dj/trackdeck/releases/latest"><span>Apple Silicon</span><span>&darr;</span></a>
-          <a class="btn ghost" id="dl-mac-intel" href="https://github.com/khoshekh-dj/trackdeck/releases/latest" style="margin-top: 8px"><span>Intel</span><span>&darr;</span></a>
-          <a class="btn ghost" id="dl-mac-12" href="https://github.com/khoshekh-dj/trackdeck/releases/latest" style="margin-top: 8px; display: none"><span>macOS 12+ Intel</span><span>&darr;</span></a></td>
+          <a class="btn ghost" id="dl-mac-intel" href="https://github.com/khoshekh-dj/trackdeck/releases/latest" style="margin-top: 8px"><span>Intel</span><span>&darr;</span></a></td>
         <td><ol>
           <li>Open the <code>.dmg</code> and drag TrackDeck to Applications.</li>
           <li>It isn't notarized yet, so the first time, right-click it and choose <b>Open</b>, or run:
@@ -330,7 +329,7 @@ scoop install trackdeck/trackdeck</code></pre></li>
   <div class="cols">
     <dl>
       <dt>Format</dt><dd>Desktop app, C++ / Qt</dd>
-      <dt>Platforms</dt><dd>macOS 15+ (Apple Silicon and Intel), macOS 12+ (Intel), Windows 10/11 (x64)</dd>
+      <dt>Platforms</dt><dd>macOS 15+ (Apple Silicon), macOS 12+ (Intel), Windows 10/11 (x64)</dd>
       <dt>Audio</dt><dd>GStreamer, FFmpeg decoders</dd>
       <dt>Tags</dt><dd>TagLib</dd>
       <dt>Tempo</dt><dd>aubio</dd>
@@ -387,24 +386,17 @@ scoop install trackdeck/trackdeck</code></pre></li>
           document.getElementById("catalogue").textContent =
             "Cat. TD-" + version.replace(/\./g, "") + " · " + (rel.published_at || "2026").slice(0, 4);
         }
-        var winSetup = null, winZip = null;
+        var winSetup = null, winZip = null, intel12 = null, intel15 = null;
         (rel.assets || []).forEach(function (a) {
           var url = a.browser_download_url;
           if (/AppleSilicon\.dmg$/i.test(a.name)) {
             document.getElementById("btn-mac").href = url;
             document.getElementById("dl-mac").href = url;
           }
-          if (/macOS-Intel\.dmg$/i.test(a.name)) {
-            document.getElementById("dl-mac-intel").href = url;
-          }
-          // macOS 12 build from the self-hosted Monterey Mac: shown only when
-          // the latest release has one
-          if (/macOS12-Intel\.dmg$/i.test(a.name)) {
-            var b12 = document.getElementById("dl-mac-12");
-            b12.href = url;
-            b12.style.display = "";
-            document.getElementById("mac-12-note").style.display = "";
-          }
+          // Intel: the macOS 12 build (runs on 12 and newer); older releases
+          // also had a macOS 15 Intel build, used only if there's no macOS 12 one
+          if (/macOS12-Intel\.dmg$/i.test(a.name)) intel12 = url;
+          if (/macOS-Intel\.dmg$/i.test(a.name)) intel15 = url;
           // Linux AppImage: the row and the hero link appear only when the release has one
           if (/Linux-x86_64\.AppImage$/i.test(a.name)) {
             document.getElementById("dl-linux").href = url;
@@ -420,6 +412,7 @@ scoop install trackdeck/trackdeck</code></pre></li>
             document.getElementById("dl-win-setup").href = url;
           }
         });
+        if (intel12 || intel15) document.getElementById("dl-mac-intel").href = intel12 || intel15;
         // the main button offers the installer, or the zip for releases without one
         if (winSetup || winZip) document.getElementById("btn-win").href = winSetup || winZip;
         if (!winSetup && winZip) document.getElementById("btn-win-kind").innerHTML = ".zip &darr;";
