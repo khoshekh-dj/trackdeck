@@ -81,7 +81,11 @@ void NCore::cArgs(int *argc, const char ***argv)
 
 QString NCore::applicationBinaryName()
 {
-    return QFileInfo(QCoreApplication::arguments().first()).completeBaseName();
+    QString name = QFileInfo(QCoreApplication::arguments().first()).completeBaseName();
+    if (name == "AppRun") { // an AppImage starts the app through its AppRun launcher
+        return "trackdeck";
+    }
+    return name;
 }
 
 QString NCore::applicationBasenameName()
