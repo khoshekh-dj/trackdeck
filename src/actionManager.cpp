@@ -547,6 +547,51 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
         m_playlistContextMenu->addAction(tagEditorAction);
     }
 
+    {
+        NAction *copyNameAction = new NAction(tr("Copy Artist - Title"), player);
+        copyNameAction->setObjectName("CopyTrackNameAction");
+        copyNameAction->setStatusTip(tr("Copy the artist and title of the selected tracks"));
+        copyNameAction->setCustomizable(true);
+        connect(copyNameAction, &NAction::triggered, [player]() {
+            player->copyTrackNames(player->playlistWidget()->selectedFiles());
+        });
+        m_playlistContextMenu->addAction(copyNameAction);
+
+        NAction *searchAction = new NAction(tr("Search Online"), player);
+        searchAction->setObjectName("SearchOnlineAction");
+        searchAction->setStatusTip(
+            tr("Search the web for the artist and title, in your default browser"));
+        searchAction->setCustomizable(true);
+        connect(searchAction, &NAction::triggered, [player]() {
+            player->searchOnline(player->playlistWidget()->selectedFiles());
+        });
+        m_playlistContextMenu->addAction(searchAction);
+    }
+
+    {
+        NAction *analyseAction = new NAction(tr("Analyse Tracks"), player);
+        analyseAction->setObjectName("AnalyseTracksAction");
+        analyseAction->setStatusTip(
+            tr("Measure loudness, dynamic range and clipping of the selected tracks"));
+        analyseAction->setCustomizable(true);
+        connect(analyseAction, &NAction::triggered, [player]() {
+            player->scanTracks(player->playlistWidget()->selectedFiles());
+        });
+        m_playlistContextMenu->addAction(analyseAction);
+
+        NAction *stopAnalysisAction = new NAction(tr("Stop Analysing"), player);
+        stopAnalysisAction->setObjectName("StopAnalysisAction");
+        stopAnalysisAction->setStatusTip(tr("Stop analysing the tracks still waiting"));
+        stopAnalysisAction->setCustomizable(true);
+        stopAnalysisAction->setVisible(false);
+        connect(stopAnalysisAction, &NAction::triggered, [player]() { player->cancelScans(); });
+        m_playlistContextMenu->addAction(stopAnalysisAction);
+        // only offered while there is something to stop
+        connect(m_playlistContextMenu, &QMenu::aboutToShow, [stopAnalysisAction, player]() {
+            stopAnalysisAction->setVisible(player->isScanning());
+        });
+    }
+
     for (int i = 1; i <= 3; ++i) {
         QString num = QString::number(i);
 

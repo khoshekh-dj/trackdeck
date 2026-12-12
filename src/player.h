@@ -21,6 +21,7 @@
 
 #include "global.h"
 
+struct NTrackAnalysis;
 class NLogDialog;
 class NMainWindow;
 class NPlaybackEngineInterface;
@@ -83,7 +84,20 @@ private:
 
     void connectSignals();
     void loadCoverArt(const QString &file);
+    int missingTempoKey(const QString &file);
     void prepareBpmDetection(const QString &file);
+    void prepareAnalysis(const QString &file);
+    void updateClipMarks(const QString &file);
+    void startNextScan();
+    void finishScans();
+
+    // tracks queued by "Analyse" in the playlist menu, scanned one at a time
+    QStringList m_scanQueue;
+    QString m_scanFile;
+    bool m_scanBpm = false;
+    int m_scanTotal = 0;
+    int m_scanDone = 0;
+    int m_scanFailed = 0; // couldn't be decoded, or stalled
     void applyVisualiserSettings();
 
     void loadDefaultPlaylist();
@@ -113,7 +127,10 @@ private slots:
     void on_trayIcon_activated(QSystemTrayIcon::ActivationReason reason);
     void on_trayClickTimer_timeout();
     void trayIconCountClicks(int clicks);
-    void handleBpmDetected(const QString &file, qreal bpm);
+    void handleBpmDetected(const QString &file, qreal bpm, const QString &key);
+    void handleAnalysisDetected(const QString &file, const NTrackAnalysis &analysis);
+    void handleScanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm,
+                            const QString &key, bool ok);
 
 public slots:
     void quit();
@@ -122,6 +139,14 @@ public slots:
     void showAboutDialog();
     void showPreferencesDialog();
     void showTagEditor(const QStringList &files);
+    // measure loudness, dynamic range and clipping of these tracks in the background
+    void scanTracks(const QStringList &files);
+    bool isScanning() const { return !m_scanFile.isEmpty() || !m_scanQueue.isEmpty(); }
+    void cancelScans();
+    // "Artist - Title" of a file (the file name when it has no tags)
+    QString trackName(const QString &file);
+    void copyTrackNames(const QStringList &files);
+    void searchOnline(const QStringList &files);
     void showOpenFileDialog();
     void showOpenDirDialog();
     void showSavePlaylistDialog(); // "Save Playlist As..."

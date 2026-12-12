@@ -14,7 +14,7 @@
 *********************************************************************/
 
 #include "trackInfoReader.h"
-#include "bpmCache.h"
+#include "trackCache.h"
 #include "utils.h"
 #include "pluginLoader.h"
 #include "settings.h"
@@ -130,17 +130,44 @@ QString NTrackInfoReader::getInfo(QChar ch) const
                 return tag;
             }
             double bpm = 0;
-            if (NBpmCache::instance()->lookup(m_fileInfo.absoluteFilePath(), &bpm) && bpm > 0) {
-                return NBpmCache::format(bpm) + "*"; // detected by TrackDeck, not from the tag
+            if (NTrackCache::instance()->lookupTempoKey(m_fileInfo.absoluteFilePath(), &bpm) && bpm > 0) {
+                return NTrackCache::formatBpm(bpm) + "*"; // detected by TrackDeck, not from the tag
             }
             return "";
+        }
+        case 'U': // integrated loudness in LUFS, once the track has been analysed
+        case 'R': // dynamic range ("DR8")
+        case 'X': { // clipping: "No", or the share of samples clipped
+            NTrackAnalysis analysis;
+            if (m_fileInfo.filePath().isEmpty() ||
+                !NTrackCache::instance()->lookupAnalysis(m_fileInfo.absoluteFilePath(), &analysis)) {
+                return "";
+            }
+            if (ch == 'U') {
+                return NTrackCache::formatLufs(analysis);
+            }
+            return ch == 'R' ? NTrackCache::formatDr(analysis)
+                             : NTrackCache::formatClipped(analysis);
         }
         case 'k': { // musical key, in the notation chosen in Preferences
             if (!m_fileInfo.filePath().isEmpty()) {
                 m_reader->setSource(m_fileInfo.filePath());
             }
-            return NUtils::formatKey(m_reader->getTag(ch).trimmed(),
-                                     NSettings::instance()->value("KeyNotation").toString());
+            QString notation = NSettings::instance()->value("KeyNotation").toString();
+            QString tag = m_reader->getTag(ch).trimmed();
+            if (!tag.isEmpty()) {
+                return NUtils::formatKey(tag, notation);
+            }
+            QString key;
+            double bpm = 0;
+            if (NTrackCache::instance()->lookupTempoKey(m_fileInfo.absoluteFilePath(), &bpm, &key) &&
+                !key.isEmpty()) {
+                // detected by TrackDeck, not from the tag
+                return NUtils::formatKey(key, notation == "camelot" || notation == "musical"
+                                                  ? notation
+                                                  : QString("camelot")) + "*";
+            }
+            return "";
         }
         default:
             // the tag reader plugin holds a single open file shared by all
