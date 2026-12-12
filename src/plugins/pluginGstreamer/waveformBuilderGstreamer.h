@@ -52,9 +52,10 @@ private slots:
     void update();
 
 signals:
-    void bpmDetected(const QString &file, qreal bpm);
+    void bpmDetected(const QString &file, qreal bpm, const QString &key);
     void analysisDetected(const QString &file, const NTrackAnalysis &analysis);
-    void scanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm, bool ok);
+    void scanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm,
+                      const QString &key, bool ok);
 
 public:
     NWaveformBuilderGstreamer(QObject *parent = NULL)

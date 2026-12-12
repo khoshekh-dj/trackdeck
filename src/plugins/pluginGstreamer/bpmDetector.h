@@ -17,6 +17,8 @@
 
 #include <QVector>
 
+#include "keyDetector.h"
+
 #include <aubio/aubio.h>
 
 // Feeds decoded audio to two aubio tempo trackers, one on the full mix and one
@@ -42,6 +44,10 @@ public:
     // Call once at the end of the track. Returns 0 if no tempo was found
     // or the track was longer than maxSeconds().
     double finish();
+
+    // The key found by the most recent finish() as a Camelot code, or empty. The key is
+    // measured on the same audio at the same time as the tempo.
+    QString lastKey() const { return m_lastKey; }
 
     bool isAbandoned() const { return m_abandoned; }
     static int maxSeconds() { return 15 * 60; }
@@ -73,6 +79,7 @@ private:
     void createTrackers(int sampleRate);
     void destroyTrackers();
     void runHop();
+    double finishTempo();
     static double bpmFromBeats(const QVector<double> &beats);
 
     int m_sampleRate;
@@ -83,6 +90,8 @@ private:
     Tracker m_kick;
     Biquad m_highPass;
     Biquad m_lowPass;
+    NKeyDetector m_key;
+    QString m_lastKey;
 
     // A second, independent estimate from the onset envelope (energy rises in three bands),
     // used to correct aubio when it locks onto the wrong rhythmic layer. See finish().

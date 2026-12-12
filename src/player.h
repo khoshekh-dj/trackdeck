@@ -84,6 +84,7 @@ private:
 
     void connectSignals();
     void loadCoverArt(const QString &file);
+    bool lacksTempoOrKeyTag(const QString &file);
     void prepareBpmDetection(const QString &file);
     void prepareAnalysis(const QString &file);
     void updateClipMarks(const QString &file);
@@ -125,10 +126,10 @@ private slots:
     void on_trayIcon_activated(QSystemTrayIcon::ActivationReason reason);
     void on_trayClickTimer_timeout();
     void trayIconCountClicks(int clicks);
-    void handleBpmDetected(const QString &file, qreal bpm);
+    void handleBpmDetected(const QString &file, qreal bpm, const QString &key);
     void handleAnalysisDetected(const QString &file, const NTrackAnalysis &analysis);
     void handleScanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm,
-                            bool ok);
+                            const QString &key, bool ok);
 
 public slots:
     void quit();

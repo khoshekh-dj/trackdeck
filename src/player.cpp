@@ -288,13 +288,13 @@ void NPlayer::connectSignals()
                                   Q_ARG(bool, !m_levelMeters.isEmpty()));
     }
     if (QObject *builder = dynamic_cast<QObject *>(NPluginLoader::getPlugin(N::WaveformBuilder))) {
-        connect(builder, SIGNAL(bpmDetected(const QString &, qreal)), this,
-                SLOT(handleBpmDetected(const QString &, qreal)));
+        connect(builder, SIGNAL(bpmDetected(const QString &, qreal, const QString &)), this,
+                SLOT(handleBpmDetected(const QString &, qreal, const QString &)));
         connect(builder, SIGNAL(analysisDetected(const QString &, const NTrackAnalysis &)), this,
                 SLOT(handleAnalysisDetected(const QString &, const NTrackAnalysis &)));
         connect(builder,
-                SIGNAL(scanFinished(const QString &, const NTrackAnalysis &, qreal, bool)), this,
-                SLOT(handleScanFinished(const QString &, const NTrackAnalysis &, qreal, bool)));
+                SIGNAL(scanFinished(const QString &, const NTrackAnalysis &, qreal, const QString &, bool)), this,
+                SLOT(handleScanFinished(const QString &, const NTrackAnalysis &, qreal, const QString &, bool)));
     }
     connect(m_playbackEngine, SIGNAL(tick(qint64)), m_trackInfoWidget,
             SLOT(updatePlaybackLabels(qint64)));
@@ -1345,6 +1345,16 @@ QString NPlayer::trackInfo(const QString &format)
     return m_skinTrackInfoReader->toString(format);
 }
 
+// The tempo and the key are measured together, so a track needs it if either tag is missing.
+bool NPlayer::lacksTempoOrKeyTag(const QString &file)
+{
+    NTagReaderInterface *reader = tagReader();
+    reader->setSource(file);
+    QString bpmTag = reader->getTag('M').trimmed();
+    QString keyTag = reader->getTag('k').trimmed();
+    return bpmTag.isEmpty() || bpmTag.toDouble() <= 0 || keyTag.isEmpty();
+}
+
 void NPlayer::prepareBpmDetection(const QString &file)
 {
     NWaveformBuilderInterface *builder = dynamic_cast<NWaveformBuilderInterface *>(
@@ -1360,9 +1370,8 @@ void NPlayer::prepareBpmDetection(const QString &file)
         // most likely a DJ mix, where one BPM would be meaningless
         NTagReaderInterface *reader = tagReader();
         reader->setSource(file);
-        QString tag = reader->getTag('M').trimmed();
         QString seconds = reader->getTag('D');
-        if (!tag.isEmpty() && tag.toDouble() > 0) {
+        if (!lacksTempoOrKeyTag(file)) {
             wanted = false;
         } else if (!seconds.isEmpty() && seconds.toInt() >= 15 * 60) {
             wanted = false;
@@ -1461,10 +1470,7 @@ void NPlayer::startNextScan()
         bool bpm = m_settings->value("BpmDetection").toBool() &&
                    !NBpmCache::instance()->lookup(file, NULL);
         if (bpm) {
-            NTagReaderInterface *reader = tagReader();
-            reader->setSource(file);
-            QString tag = reader->getTag('M').trimmed();
-            bpm = tag.isEmpty() || tag.toDouble() <= 0;
+            bpm = lacksTempoOrKeyTag(file);
         }
         if (builder->scanFile(file, bpm)) {
             m_scanFile = file;
@@ -1488,13 +1494,13 @@ void NPlayer::finishScans()
 }
 
 void NPlayer::handleScanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm,
-                                 bool ok)
+                                 const QString &key, bool ok)
 {
     ++m_scanDone;
     if (ok) {
         NAnalysisCache::instance()->insert(file, analysis);
         if (m_scanBpm) {
-            NBpmCache::instance()->insert(file, bpm);
+            NBpmCache::instance()->insert(file, bpm, key);
         }
         m_playlistWidget->refreshItemsForFile(file);
         NPlaylistWidgetItem *playing = m_playlistWidget->playingItem();
@@ -1513,9 +1519,9 @@ void NPlayer::handleScanFinished(const QString &file, const NTrackAnalysis &anal
     }
 }
 
-void NPlayer::handleBpmDetected(const QString &file, qreal bpm)
+void NPlayer::handleBpmDetected(const QString &file, qreal bpm, const QString &key)
 {
-    NBpmCache::instance()->insert(file, bpm);
+    NBpmCache::instance()->insert(file, bpm, key);
     m_playlistWidget->refreshItemsForFile(file);
     NPlaylistWidgetItem *playing = m_playlistWidget->playingItem();
     if (playing && playing->data(N::PathRole).toString() == file) {

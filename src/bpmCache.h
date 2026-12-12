@@ -19,7 +19,7 @@
 #include <QHash>
 #include <QString>
 
-// Detected BPMs, keyed by file path and checked against the file's
+// Detected BPMs and musical keys, keyed by file path and checked against the file's
 // modification time. Stored next to the waveform cache, so tracks are only
 // analysed once. A value of 0 means "analysed, no tempo" (e.g. a DJ mix over
 // the length limit), so those aren't retried either.
@@ -29,8 +29,9 @@ public:
     static NBpmCache *instance();
 
     // true if the file has been analysed (bpm may still be 0)
-    bool lookup(const QString &file, double *bpm);
-    void insert(const QString &file, double bpm);
+    // key is a Camelot code ("8A"), empty if none was found
+    bool lookup(const QString &file, double *bpm, QString *key = NULL);
+    void insert(const QString &file, double bpm, const QString &key = QString());
 
     // "122", "122.5": whole numbers without decimals
     static QString format(double bpm);
@@ -40,6 +41,7 @@ private:
     {
         qint64 modified;
         double bpm;
+        QString key;
     };
 
     NBpmCache();

@@ -35,8 +35,8 @@ public:
     virtual const NWaveformPeaks &peaks() const = 0;
 
     // Ask the next start() to also detect the track's BPM. Builders that support
-    // it emit bpmDetected(QString file, qreal bpm) when the track has been
-    // decoded; bpm is 0 when no tempo was found or the track was too long.
+    // it emit bpmDetected(QString file, qreal bpm, QString key) when the track has been
+    // decoded; bpm is 0 when no tempo was found or the track was too long; key is a Camelot code or empty.
     virtual void setBpmDetection(bool enabled) { Q_UNUSED(enabled); }
 
     // Ask the next start() to also measure loudness, dynamic range and clipping. Builders
@@ -46,7 +46,7 @@ public:
 
     // Analyse another file in the background without touching the current waveform. Returns
     // false if a scan is already running or the builder can't scan. Emits
-    // scanFinished(QString file, NTrackAnalysis analysis, qreal bpm, bool ok).
+    // scanFinished(QString file, NTrackAnalysis analysis, qreal bpm, QString key, bool ok).
     virtual bool scanFile(const QString &file, bool detectBpm)
     {
         Q_UNUSED(file);

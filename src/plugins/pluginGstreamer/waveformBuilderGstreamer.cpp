@@ -229,6 +229,7 @@ void NWaveformBuilderGstreamer::update()
             case GST_MESSAGE_EOS: {
                 m_peaks.complete();
                 double bpm = 0;
+                QString key;
                 bool reportBpm = false;
                 bool reportAnalysis = false;
                 NTrackAnalysis analysis;
@@ -236,6 +237,7 @@ void NWaveformBuilderGstreamer::update()
                     QMutexLocker locker(&_mutex);
                     if (m_bpmActive) {
                         bpm = m_bpmDetector.finish();
+                        key = m_bpmDetector.lastKey();
                         m_bpmActive = false;
                         reportBpm = true;
                     }
@@ -252,7 +254,7 @@ void NWaveformBuilderGstreamer::update()
                 QString file = m_currentFile;
                 stop();
                 if (reportBpm) {
-                    emit bpmDetected(file, bpm);
+                    emit bpmDetected(file, bpm, key);
                 }
                 if (reportAnalysis) {
                     emit analysisDetected(file, analysis);
