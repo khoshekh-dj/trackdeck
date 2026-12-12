@@ -703,7 +703,6 @@ void NPreferencesDialog::loadSettings()
             QListWidgetItem *item = new QListWidgetItem(spec.section('|', 0, 0),
                                                         ui.playlistColumnsList);
             item->setData(Qt::UserRole, spec);
-            item->setToolTip(spec.section('|', 1).remove(QRegExp("\\|r$")));
             item->setFlags((item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsDragEnabled) &
                            ~Qt::ItemIsDropEnabled);
             item->setCheckState(enabled.contains(spec) ? Qt::Checked : Qt::Unchecked);

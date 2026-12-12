@@ -1304,9 +1304,6 @@ padding: 5px;</string>
          <property name="defaultDropAction">
           <enum>Qt::MoveAction</enum>
          </property>
-         <property name="alternatingRowColors">
-          <bool>true</bool>
-         </property>
         </widget>
        </item>
        <item>
