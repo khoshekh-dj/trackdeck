@@ -93,10 +93,6 @@ private slots:
         QFETCH(bool, minor);
         QFETCH(QString, expected);
         QString found = detect(progression(tonic, minor, 40));
-        if (tonic == 11 && minor) {
-            // known: this progression (i-VI-VII-i) sits as well in the relative major, G
-            QEXPECT_FAIL("", "known: read as the relative major", Continue);
-        }
         QVERIFY2(found == expected,
                  qPrintable(QString("expected %1, got %2").arg(expected, found)));
     }
