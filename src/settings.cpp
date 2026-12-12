@@ -155,6 +155,8 @@ NSettings::NSettings(QObject *parent)
     initValue("AmbientBackground", true);
     initValue("BpmDetection", true);
     initValue("TrackAnalysis", true);
+    // where "Search Online" goes; %s is replaced by the artist and title
+    initValue("SearchUrl", "https://www.google.com/search?q=%s");
     initValue("TrackAnalysisMaxMinutes", N_ANALYSIS_DEFAULT_MAX_MINUTES); // loudness, dynamic range and clipping when a track loads
     initValue("PlaylistsFolder", QString("~/Music/TrackDeck Playlists"));
     initValue("OpenPlaylistBehaviour", QString("ask")); // ask, replace, add
