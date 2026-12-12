@@ -152,6 +152,7 @@ NSettings::NSettings(QObject *parent)
     }
     initValue("AmbientBackground", true);
     initValue("BpmDetection", true);
+    initValue("TrackAnalysis", true); // loudness, dynamic range and clipping when a track loads
     initValue("PlaylistsFolder", QString("~/Music/TrackDeck Playlists"));
     initValue("OpenPlaylistBehaviour", QString("ask")); // ask, replace, add
     initValue("RecentPlaylists", QStringList());

@@ -21,6 +21,7 @@
 
 #include "global.h"
 
+struct NTrackAnalysis;
 class NLogDialog;
 class NMainWindow;
 class NPlaybackEngineInterface;
@@ -84,6 +85,17 @@ private:
     void connectSignals();
     void loadCoverArt(const QString &file);
     void prepareBpmDetection(const QString &file);
+    void prepareAnalysis(const QString &file);
+    void updateClipMarks(const QString &file);
+    void startNextScan();
+    void finishScans();
+
+    // tracks queued by "Analyse" in the playlist menu, scanned one at a time
+    QStringList m_scanQueue;
+    QString m_scanFile;
+    bool m_scanBpm = false;
+    int m_scanTotal = 0;
+    int m_scanDone = 0;
     void applyVisualiserSettings();
 
     void loadDefaultPlaylist();
@@ -114,6 +126,9 @@ private slots:
     void on_trayClickTimer_timeout();
     void trayIconCountClicks(int clicks);
     void handleBpmDetected(const QString &file, qreal bpm);
+    void handleAnalysisDetected(const QString &file, const NTrackAnalysis &analysis);
+    void handleScanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm,
+                            bool ok);
 
 public slots:
     void quit();
@@ -122,6 +137,8 @@ public slots:
     void showAboutDialog();
     void showPreferencesDialog();
     void showTagEditor(const QStringList &files);
+    // measure loudness, dynamic range and clipping of these tracks in the background
+    void scanTracks(const QStringList &files);
     void showOpenFileDialog();
     void showOpenDirDialog();
     void showSavePlaylistDialog(); // "Save Playlist As..."

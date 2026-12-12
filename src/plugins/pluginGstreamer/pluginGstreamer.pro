@@ -8,8 +8,8 @@ CONFIG += link_pkgconfig
 PKGCONFIG += gstreamer-1.0 gstreamer-pbutils-1.0 aubio
 mac:LIBS += -framework CoreAudio
 
-HEADERS += $$files(*.h)
-SOURCES += $$files(*.cpp)
+HEADERS += $$files(*.h) $$SRC_DIR/trackAnalyzer.h
+SOURCES += $$files(*.cpp) $$SRC_DIR/trackAnalyzer.cpp
 
 gstreamer-tagreader {
     DEFINES += _N_GSTREAMER_TAGREADER_PLUGIN_

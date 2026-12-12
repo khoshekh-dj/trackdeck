@@ -51,6 +51,7 @@ NWaveformSlider::NWaveformSlider(QWidget *parent) : QAbstractSlider(parent)
     m_colorScheme = NSettings::instance()->value("WaveformStyle").toString();
     m_rgbMode = m_colorScheme != "skin";
     m_accentColor = QColor(NSettings::instance()->value("AccentColor").toString());
+    m_clipDuration = 0;
 
     setMinimum(0);
     setMaximum(10000);
@@ -164,6 +165,7 @@ void NWaveformSlider::checkForUpdate()
             painter.drawPath(fullPath);
             painter.end();
         }
+        drawClipMarks(waveImage);
         // << waveform
 
         // main background >>
@@ -276,6 +278,70 @@ void NWaveformSlider::drawRgbWave(QImage &image)
         qreal x = (c + 0.5) / dpr;
         painter.drawLine(QPointF(x, (1 + neg) * halfHeight), QPointF(x, (1 + pos) * halfHeight));
     }
+}
+
+// Red lines through the waveform wherever the track clips (Audacity's "show clipping").
+void NWaveformSlider::drawClipMarks(QImage &image)
+{
+    if (m_clipTimeline.isEmpty() || m_clipDuration <= 0) {
+        return;
+    }
+    const NWaveformPeaks &peaks = m_waveBuilder->peaks();
+    int nPeaks = qMin(m_oldBuilderIndex, peaks.size());
+    if (nPeaks <= 0) {
+        return;
+    }
+
+    qreal dpr = image.devicePixelRatio();
+    qreal totalColumns = width() * dpr;
+    int nColumns = qCeil(m_oldBuilderPos * totalColumns); // device pixels already built
+    qreal halfHeight = height() / 2.0;
+    int nBins = m_clipTimeline.size();
+
+    QPainter painter(&image);
+    QPen pen(QColor(255, 45, 45));
+    pen.setWidthF(1.0 / dpr);
+    pen.setCapStyle(Qt::FlatCap);
+    painter.setPen(pen);
+
+    for (int c = 0; c < nColumns; ++c) {
+        // the stretch of the track this column stands for
+        int b0 = qBound(0, (int)(c / totalColumns * m_clipDuration / N_CLIP_BIN_SECONDS),
+                        nBins - 1);
+        int b1 = qBound(b0, (int)((c + 1) / totalColumns * m_clipDuration / N_CLIP_BIN_SECONDS),
+                        nBins - 1);
+        bool clipped = false;
+        for (int b = b0; b <= b1 && !clipped; ++b) {
+            clipped = m_clipTimeline.at(b) != 0;
+        }
+        if (!clipped) {
+            continue;
+        }
+
+        int i0 = qFloor((qreal)c / nColumns * nPeaks);
+        int i1 = qMin(nPeaks, qMax(i0 + 1, qFloor((qreal)(c + 1) / nColumns * nPeaks)));
+        if (i0 >= nPeaks) {
+            break;
+        }
+        qreal pos = 0, neg = 0;
+        for (int i = i0; i < i1; ++i) {
+            pos = qMax(pos, peaks.positive(i));
+            neg = qMin(neg, peaks.negative(i));
+        }
+        qreal x = (c + 0.5) / dpr;
+        painter.drawLine(QPointF(x, (1 + neg) * halfHeight), QPointF(x, (1 + pos) * halfHeight));
+    }
+}
+
+void NWaveformSlider::setClipTimeline(const QByteArray &timeline, double durationSec)
+{
+    if (timeline == m_clipTimeline && durationSec == m_clipDuration) {
+        return;
+    }
+    m_clipTimeline = timeline;
+    m_clipDuration = durationSec;
+    m_needsUpdate = true;
+    checkForUpdate();
 }
 
 // 3-Band: the low, mid and high bands as three overlaid waveforms, drawn back to front

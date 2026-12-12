@@ -71,6 +71,26 @@ void NWaveformBuilderGstreamer::handleBuffer(gint16 *pcmBuffer, int nChannels, i
     if (m_bpmActive) {
         m_bpmDetector.process(pcmBuffer, nChannels, nSamples, rate);
     }
+    if (m_analysisActive) {
+        m_analyzer.process(pcmBuffer, nChannels, nSamples, rate);
+    }
+}
+
+bool NWaveformBuilderGstreamer::scanFile(const QString &file, bool detectBpm)
+{
+    init();
+    if (!m_scanner) {
+        m_scanner = new NTrackScanner(this);
+        connect(m_scanner, &NTrackScanner::finished, this, &NWaveformBuilderGstreamer::scanFinished);
+    }
+    return m_scanner->start(file, detectBpm);
+}
+
+void NWaveformBuilderGstreamer::cancelScan()
+{
+    if (m_scanner) {
+        m_scanner->cancel();
+    }
 }
 
 void NWaveformBuilderGstreamer::init()
@@ -134,11 +154,13 @@ void NWaveformBuilderGstreamer::start(const QString &file)
 {
     stop();
 
-    // a cached waveform is enough unless the BPM is wanted too, which needs
-    // the audio decoded again
+    // a cached waveform is enough unless the BPM or the analysis is wanted too, which
+    // need the audio decoded again
     bool wantBpm = m_bpmRequested;
+    bool wantAnalysis = m_analysisRequested;
     m_bpmRequested = false;
-    if (!wantBpm && peaksFindFromCache(file)) {
+    m_analysisRequested = false;
+    if (!wantBpm && !wantAnalysis && peaksFindFromCache(file)) {
         return;
     }
     if (!QFileInfo(file).exists()) {
@@ -149,6 +171,8 @@ void NWaveformBuilderGstreamer::start(const QString &file)
         QMutexLocker locker(&_mutex);
         m_bpmDetector.reset();
         m_bpmActive = wantBpm;
+        m_analyzer.reset();
+        m_analysisActive = wantAnalysis;
     }
 
     m_playbin = gst_parse_launch("uridecodebin name=w_uridecodebin \
@@ -206,12 +230,19 @@ void NWaveformBuilderGstreamer::update()
                 m_peaks.complete();
                 double bpm = 0;
                 bool reportBpm = false;
+                bool reportAnalysis = false;
+                NTrackAnalysis analysis;
                 {
                     QMutexLocker locker(&_mutex);
                     if (m_bpmActive) {
                         bpm = m_bpmDetector.finish();
                         m_bpmActive = false;
                         reportBpm = true;
+                    }
+                    if (m_analysisActive) {
+                        analysis = m_analyzer.finish();
+                        m_analysisActive = false;
+                        reportAnalysis = true;
                     }
                 }
 #if defined(QT_DEBUG) && !defined(QT_NO_DEBUG)
@@ -222,6 +253,9 @@ void NWaveformBuilderGstreamer::update()
                 stop();
                 if (reportBpm) {
                     emit bpmDetected(file, bpm);
+                }
+                if (reportAnalysis) {
+                    emit analysisDetected(file, analysis);
                 }
                 break;
             }

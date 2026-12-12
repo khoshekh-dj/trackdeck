@@ -18,6 +18,7 @@
 
 #include <QtCore>
 
+#include "trackAnalyzer.h"
 #include "waveformPeaks.h"
 
 #define WAVEFORM_INTERFACE "Nulloy/NWaveformBuilderInterface/0.8"
@@ -37,6 +38,22 @@ public:
     // it emit bpmDetected(QString file, qreal bpm) when the track has been
     // decoded; bpm is 0 when no tempo was found or the track was too long.
     virtual void setBpmDetection(bool enabled) { Q_UNUSED(enabled); }
+
+    // Ask the next start() to also measure loudness, dynamic range and clipping. Builders
+    // that support it emit analysisDetected(QString file, NTrackAnalysis) when the track has
+    // been decoded (valid is false for tracks that are too long or silent).
+    virtual void setAnalysis(bool enabled) { Q_UNUSED(enabled); }
+
+    // Analyse another file in the background without touching the current waveform. Returns
+    // false if a scan is already running or the builder can't scan. Emits
+    // scanFinished(QString file, NTrackAnalysis analysis, qreal bpm, bool ok).
+    virtual bool scanFile(const QString &file, bool detectBpm)
+    {
+        Q_UNUSED(file);
+        Q_UNUSED(detectBpm);
+        return false;
+    }
+    virtual void cancelScan() {}
 
     static QString interfaceString() { return WAVEFORM_INTERFACE; }
 };
