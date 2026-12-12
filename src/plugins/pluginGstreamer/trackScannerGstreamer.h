@@ -22,6 +22,7 @@
 #include <QObject>
 #include <QTimer>
 
+#include "analysisThrottle.h"
 #include "bpmDetector.h"
 #include "trackAnalyzer.h"
 
@@ -63,6 +64,7 @@ private:
     QMutex m_mutex; // guards the two detectors, which the streaming thread feeds
     NTrackAnalyzer m_analyzer;
     NBpmDetector m_bpmDetector;
+    NAnalysisThrottle m_throttle;
 };
 
 #endif

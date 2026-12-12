@@ -19,6 +19,7 @@
 #include <gst/gst.h>
 
 #include "abstractWaveformBuilder.h"
+#include "analysisThrottle.h"
 #include "bpmDetector.h"
 #include "trackAnalyzer.h"
 #include "trackScannerGstreamer.h"
@@ -42,6 +43,7 @@ private:
     bool m_bpmRequested;
     bool m_bpmActive;
     NBpmDetector m_bpmDetector;
+    NAnalysisThrottle m_throttle;
     bool m_analysisRequested;
     bool m_analysisActive;
     NTrackAnalyzer m_analyzer;
