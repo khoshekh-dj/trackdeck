@@ -27,6 +27,9 @@
 
 // Decodes one file in its own pipeline (no playback, no waveform) and measures it. One file
 // at a time; the caller queues.
+// BPM is only detected in tracks shorter than this
+#define N_BPM_MAX_SECONDS (15 * 60)
+
 class NTrackScanner : public QObject
 {
     Q_OBJECT
@@ -60,7 +63,6 @@ private:
     QMutex m_mutex; // guards the two detectors, which the streaming thread feeds
     NTrackAnalyzer m_analyzer;
     NBpmDetector m_bpmDetector;
-    bool m_tooLong;
 };
 
 #endif

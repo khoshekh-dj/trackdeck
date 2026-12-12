@@ -214,9 +214,6 @@ NTrackAnalysis NTrackAnalyzer::finish()
     int bins = (int)(m_frames / m_binFrames) + 1;
     m_clipBins.resize(bins);
     result.clipTimeline = QByteArray((const char *)m_clipBins.constData(), bins);
-    if (result.durationSec >= N_ANALYSIS_MAX_SECONDS) {
-        return result; // too long to say anything useful (a mix); valid stays false
-    }
 
     // integrated loudness, with the two gates
     QVector<double> gated;

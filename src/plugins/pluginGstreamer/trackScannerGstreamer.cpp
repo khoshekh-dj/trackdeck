@@ -46,7 +46,7 @@ static void _scanBuffer(GstPad *pad, GstPadProbeInfo *info, gpointer userData)
 }
 
 NTrackScanner::NTrackScanner(QObject *parent)
-    : QObject(parent), m_pipeline(NULL), m_wantBpm(false), m_tooLong(false)
+    : QObject(parent), m_pipeline(NULL), m_wantBpm(false)
 {
     connect(&m_timer, &QTimer::timeout, this, &NTrackScanner::poll);
 }
@@ -59,9 +59,9 @@ NTrackScanner::~NTrackScanner()
 void NTrackScanner::handleBuffer(gint16 *pcm, int channels, int frames, int rate)
 {
     QMutexLocker locker(&m_mutex);
-    if (m_analyzer.secondsProcessed() >= N_ANALYSIS_MAX_SECONDS) {
-        m_tooLong = true; // poll() stops the decode; no point reading a whole mix
-        return;
+    if (m_wantBpm && m_analyzer.secondsProcessed() >= N_BPM_MAX_SECONDS) {
+        // a mix: one tempo says little, so BPM stops here (the analysis carries on)
+        m_wantBpm = false;
     }
     m_analyzer.process(pcm, channels, frames, rate);
     if (m_wantBpm) {
@@ -79,7 +79,6 @@ bool NTrackScanner::start(const QString &file, bool detectBpm)
         m_analyzer.reset();
         m_bpmDetector.reset();
         m_wantBpm = detectBpm;
-        m_tooLong = false;
     }
     m_file = file;
 
@@ -133,7 +132,7 @@ void NTrackScanner::finish(bool ok)
     {
         QMutexLocker locker(&m_mutex);
         analysis = m_analyzer.finish();
-        if (m_wantBpm && ok && !m_tooLong) {
+        if (m_wantBpm && ok) {
             bpm = m_bpmDetector.finish();
         }
     }
@@ -145,16 +144,6 @@ void NTrackScanner::poll()
     if (!m_pipeline) {
         return;
     }
-    bool tooLong;
-    {
-        QMutexLocker locker(&m_mutex);
-        tooLong = m_tooLong;
-    }
-    if (tooLong) {
-        finish(true); // analysis stays invalid: too long to be meaningful
-        return;
-    }
-
     GstBus *bus = gst_pipeline_get_bus(GST_PIPELINE(m_pipeline));
     GstMessage *msg = gst_bus_pop_filtered(bus, GstMessageType(GST_MESSAGE_EOS | GST_MESSAGE_ERROR));
     gst_object_unref(bus);

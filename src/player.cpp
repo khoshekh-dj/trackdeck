@@ -1342,7 +1342,8 @@ void NPlayer::prepareAnalysis(const QString &file)
         NTagReaderInterface *reader = tagReader();
         reader->setSource(file);
         QString seconds = reader->getTag('D');
-        if (!seconds.isEmpty() && seconds.toInt() >= N_ANALYSIS_MAX_SECONDS) {
+        int limit = m_settings->value("TrackAnalysisMaxMinutes").toInt() * 60;
+        if (limit > 0 && !seconds.isEmpty() && seconds.toInt() >= limit) {
             wanted = false;
         }
     }
@@ -1376,8 +1377,7 @@ void NPlayer::handleAnalysisDetected(const QString &file, const NTrackAnalysis &
 
 void NPlayer::scanTracks(const QStringList &files)
 {
-    int skippedLong = 0, skippedDone = 0;
-    NTagReaderInterface *reader = tagReader();
+    int skippedDone = 0;
     for (const QString &file : files) {
         if (!QFileInfo(file).isFile() || m_scanQueue.contains(file) || file == m_scanFile) {
             continue;
@@ -1386,19 +1386,10 @@ void NPlayer::scanTracks(const QStringList &files)
             ++skippedDone;
             continue;
         }
-        reader->setSource(file);
-        QString seconds = reader->getTag('D');
-        if (!seconds.isEmpty() && seconds.toInt() >= N_ANALYSIS_MAX_SECONDS) {
-            ++skippedLong;
-            continue;
-        }
         m_scanQueue << file;
     }
 
     QStringList notes;
-    if (skippedLong > 0) {
-        notes << tr("%n track(s) of 15 minutes or more skipped", "", skippedLong);
-    }
     if (skippedDone > 0) {
         notes << tr("%n already analysed", "", skippedDone);
     }
