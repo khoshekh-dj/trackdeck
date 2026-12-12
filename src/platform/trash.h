@@ -18,9 +18,14 @@
 
 #include <QString>
 
+#include <QStringList>
+
 namespace NTrash
 {
-    QStringList moveToTrash(QStringList files);
+    // Asks first (unless turned off in Preferences, or if any file is in a
+    // synced cloud folder), then moves the files to the Trash. Returns the
+    // files that are gone: trashed, or deleted after the user agreed.
+    QStringList moveToTrash(const QStringList &files);
 }
 
 #endif

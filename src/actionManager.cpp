@@ -525,8 +525,8 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
                 return;
             }
 
-            QStringList deleted = NTrash::moveToTrash(files);
-            player->playlistWidget()->removeFiles(deleted);
+            QStringList gone = NTrash::moveToTrash(files);
+            player->playlistWidget()->removeFiles(gone);
         });
         m_playlistContextMenu->addAction(trashSelectedAction);
     }

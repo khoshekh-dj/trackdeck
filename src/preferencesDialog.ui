@@ -944,6 +944,20 @@ padding: 5px;</string>
             </widget>
            </item>
            <item>
+            <widget class="QCheckBox" name="displayMoveToTrashConfirmDialogCheckBox">
+             <property name="text">
+              <string>Ask before moving files to the Trash</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QCheckBox" name="displayTagEditorConfirmDialogCheckBox">
+             <property name="text">
+              <string>Ask before saving tags</string>
+             </property>
+            </widget>
+           </item>
+           <item>
             <widget class="QWidget" name="customTrashContainer" native="true">
              <property name="minimumSize">
               <size>
