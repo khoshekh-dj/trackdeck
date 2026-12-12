@@ -26,10 +26,9 @@ jobs:
           - runner: [self-hosted, macOS, applesilicon]
             title: Apple Silicon
             label: AppleSilicon
-          # Intel build; the .dmg needs at least the runner's macOS (15)
-          - runner: macos-15-intel
-            title: Intel
-            label: Intel
+          # No Intel build here: GitHub's macos-15-intel jobs kept stalling in Homebrew until
+          # the six-hour limit. The Intel .dmg comes from macos-12.yml (MacPorts, on the
+          # maintainer's Intel Mac), which runs on macOS 12 and later.
     runs-on: ${{ matrix.runner }}
     # SECURITY: the Apple Silicon build runs on a personal Mac, so code from forks must never
     # reach it: pull requests only from branches in this repository (which only people with
