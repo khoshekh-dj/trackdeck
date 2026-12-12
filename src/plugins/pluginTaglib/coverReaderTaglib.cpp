@@ -35,19 +35,21 @@ void NCoverReaderTaglib::init()
 
 void NCoverReaderTaglib::setSource(const QString &file)
 {
-    if (NTaglib::_filePath == file) {
+    if (NTaglib::_filePath == file && NTaglib::_tagRef) {
+        NTaglib::closeSoon(); // still in use
+        return;
+    }
+    NTaglib::close();
+    if (file.isEmpty()) {
         return;
     }
     NTaglib::_filePath = file;
-
-    if (NTaglib::_tagRef) {
-        delete NTaglib::_tagRef;
-    }
 #ifdef WIN32
     NTaglib::_tagRef = new TagLib::FileRef(reinterpret_cast<const wchar_t *>(file.constData()));
 #else
     NTaglib::_tagRef = new TagLib::FileRef(file.toUtf8().data());
 #endif
+    NTaglib::closeSoon();
 }
 
 NCoverReaderTaglib::~NCoverReaderTaglib()
