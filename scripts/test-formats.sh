@@ -22,6 +22,10 @@ cp -R "$APP" "$WORK/app"
 BIN="$WORK/app/$BIN_REL"
 BIN_DIR=$(dirname "$BIN")
 CFG="$BIN_DIR/$(basename "$BIN" .exe).cfg"
+# macOS keeps settings in ~/Library/Application Support unless a "portable" file sits next to
+# the binary. Without it, the test would read and overwrite the settings, playlist and caches of
+# whoever runs it (or hand the files to their running TrackDeck), e.g. on a self-hosted runner.
+case "$(uname -s)" in Darwin) touch "$BIN_DIR/portable" ;; esac
 
 # --- generate test files ------------------------------------------------------
 # name | ffmpeg codec options | expected decoder element(s) (regex)

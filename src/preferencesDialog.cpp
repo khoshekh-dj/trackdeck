@@ -81,6 +81,13 @@ static const QList<_ComboOption> _comboOptions = {
       {"vivid", QT_TRANSLATE_NOOP("NPreferencesDialog", "Vivid RGB")},
       {"accent", QT_TRANSLATE_NOOP("NPreferencesDialog", "Accent colour")},
       {"skin", QT_TRANSLATE_NOOP("NPreferencesDialog", "Single colour (from the skin)")}}},
+    {"trackAnalysisLimitComboBox", "TrackAnalysisMaxMinutes",
+     {
+      {"15", QT_TRANSLATE_NOOP("NPreferencesDialog", "15 minutes")},
+      {"30", QT_TRANSLATE_NOOP("NPreferencesDialog", "30 minutes")},
+      {"60", QT_TRANSLATE_NOOP("NPreferencesDialog", "1 hour")},
+      {"120", QT_TRANSLATE_NOOP("NPreferencesDialog", "2 hours")},
+      {"0", QT_TRANSLATE_NOOP("NPreferencesDialog", "No limit")}}},
     {"openPlaylistBehaviourComboBox", "OpenPlaylistBehaviour",
      {
       {"ask", QT_TRANSLATE_NOOP("NPreferencesDialog", "Ask each time")},
@@ -578,6 +585,8 @@ static const QStringList _playlistColumnCatalog = {
     "Artist|%a",       "Title|{%t|%F}",  "Album|%A",           "Genre|%g",
     "Key|%k",          "Label|%l",       "BPM|%M|r",           "Year|%y|r",
     "Track|%n|r",      "Bitrate|{%B kbps}|r", "Duration|%d|r",
+    "LUFS|%U|r",       "DR|%R|r",        "Clipped|%X|r",
+    "Format|%E",
 };
 
 void NPreferencesDialog::loadSettings()
@@ -694,7 +703,6 @@ void NPreferencesDialog::loadSettings()
             QListWidgetItem *item = new QListWidgetItem(spec.section('|', 0, 0),
                                                         ui.playlistColumnsList);
             item->setData(Qt::UserRole, spec);
-            item->setToolTip(spec.section('|', 1).remove(QRegExp("\\|r$")));
             item->setFlags((item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsDragEnabled) &
                            ~Qt::ItemIsDropEnabled);
             item->setCheckState(enabled.contains(spec) ? Qt::Checked : Qt::Unchecked);

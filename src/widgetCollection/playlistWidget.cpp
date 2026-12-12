@@ -201,7 +201,7 @@ void NPlaylistWidget::applyAutoColumnWidths()
             w = 35;
         } else if (header == "artist" || header == "album") {
             w = 25;
-        } else if (header == "bpm" || header == "key" || header == "year" ||
+        } else if (header == "bpm" || header == "key" || header == "year" || header == "format" ||
                    m_columnAlignments.value(i) == Qt::AlignRight) {
             w = 8;
         }
@@ -410,7 +410,12 @@ void NPlaylistWidget::removeFiles(const QStringList &files)
 
     std::reverse(rowsToRemove.begin(), rowsToRemove.end());
     for (int row : rowsToRemove) {
-        delete takeItem(row);
+        NPlaylistWidgetItem *removed = reinterpret_cast<NPlaylistWidgetItem *>(takeItem(row));
+        if (m_playingItem == removed) {
+            m_playingItem = NULL;
+        }
+        m_itemMap.remove(removed->data(N::IdRole).toInt()); // no stale pointer left to look up
+        delete removed;
     }
 
     viewport()->update();
@@ -767,11 +772,19 @@ void NPlaylistWidget::addItems(const QList<NPlaylistDataItem> &dataItems)
     emit itemsChanged();
 }
 
+// Deletes every item. The id map must go with them: the engine can still report an id from the
+// old list (the next track it had queued), and looking that up would hand back a freed item.
+void NPlaylistWidget::clearItems()
+{
+    m_playingItem = NULL;
+    m_itemMap.clear();
+    clear();
+}
+
 void NPlaylistWidget::setFiles(const QStringList &files)
 {
     clearSortState();
-    clear();
-    m_playingItem = NULL;
+    clearItems();
     foreach (QString path, files)
         addItem(new NPlaylistWidgetItem(QFileInfo(path)));
 
@@ -784,8 +797,7 @@ void NPlaylistWidget::setFiles(const QStringList &files)
 void NPlaylistWidget::setItems(const QList<NPlaylistDataItem> &dataItems)
 {
     clearSortState();
-    clear();
-    m_playingItem = NULL;
+    clearItems();
 
     foreach (NPlaylistDataItem dataItem, dataItems)
         addItem(new NPlaylistWidgetItem(dataItem));
@@ -799,8 +811,7 @@ void NPlaylistWidget::setItems(const QList<NPlaylistDataItem> &dataItems)
 bool NPlaylistWidget::setPlaylist(const QString &file)
 {
     clearSortState();
-    clear();
-    m_playingItem = NULL;
+    clearItems();
 
     QList<NPlaylistDataItem> dataItemsList = NPlaylistStorage::readM3u(file);
 
@@ -1250,7 +1261,7 @@ SortKind sortKindForFormat(const QString &format)
     if (format.contains("%k")) {
         return SortKey;
     }
-    for (const char *tag : {"%M", "%y", "%n", "%B", "%s", "%b", "%C"}) {
+    for (const char *tag : {"%M", "%y", "%n", "%B", "%s", "%b", "%C", "%U", "%R", "%X"}) {
         if (format.contains(tag)) {
             return SortNumber;
         }
@@ -1280,6 +1291,9 @@ double parseDuration(const QString &text)
 // first number in the text ("320 kbps" -> 320); NaN-free: -1 if none
 double parseNumber(const QString &text)
 {
+    if (text == "No") { // the Clipped column: not clipped sorts below any amount of clipping
+        return 0;
+    }
     static const QRegularExpression number("[-+]?\\d+(?:[.,]\\d+)?");
     QRegularExpressionMatch m = number.match(text);
     if (!m.hasMatch()) {

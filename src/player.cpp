@@ -15,7 +15,11 @@
 
 #include "player.h"
 
+#include <QClipboard>
+#include <QDesktopServices>
 #include <QFile>
+#include <QGuiApplication>
+#include <QUrl>
 #include <QLabel>
 #include <QTimer>
 
@@ -24,7 +28,7 @@
 #include <QPainter>
 
 #include "aboutDialog.h"
-#include "bpmCache.h"
+#include "trackCache.h"
 #include "action.h"
 #include "actionManager.h"
 #include "common.h"
@@ -283,8 +287,13 @@ void NPlayer::connectSignals()
                                   Q_ARG(bool, !m_levelMeters.isEmpty()));
     }
     if (QObject *builder = dynamic_cast<QObject *>(NPluginLoader::getPlugin(N::WaveformBuilder))) {
-        connect(builder, SIGNAL(bpmDetected(const QString &, qreal)), this,
-                SLOT(handleBpmDetected(const QString &, qreal)));
+        connect(builder, SIGNAL(bpmDetected(const QString &, qreal, const QString &)), this,
+                SLOT(handleBpmDetected(const QString &, qreal, const QString &)));
+        connect(builder, SIGNAL(analysisDetected(const QString &, const NTrackAnalysis &)), this,
+                SLOT(handleAnalysisDetected(const QString &, const NTrackAnalysis &)));
+        connect(builder,
+                SIGNAL(scanFinished(const QString &, const NTrackAnalysis &, qreal, const QString &, bool)), this,
+                SLOT(handleScanFinished(const QString &, const NTrackAnalysis &, qreal, const QString &, bool)));
     }
     connect(m_playbackEngine, SIGNAL(tick(qint64)), m_trackInfoWidget,
             SLOT(updatePlaybackLabels(qint64)));
@@ -402,6 +411,46 @@ NTagReaderInterface *NPlayer::tagReader()
     return dynamic_cast<NTagReaderInterface *>(NPluginLoader::getPlugin(N::TagReader));
 }
 
+QString NPlayer::trackName(const QString &file)
+{
+    NTagReaderInterface *reader = tagReader();
+    reader->setSource(file);
+    QString artist = reader->getTag('a').trimmed();
+    QString title = reader->getTag('t').trimmed();
+    if (title.isEmpty()) {
+        return QFileInfo(file).completeBaseName(); // often "Artist - Title" already
+    }
+    return artist.isEmpty() ? title : artist + " - " + title;
+}
+
+void NPlayer::copyTrackNames(const QStringList &files)
+{
+    QStringList names;
+    for (const QString &file : files) {
+        names << trackName(file);
+    }
+    if (names.isEmpty()) {
+        return;
+    }
+    QGuiApplication::clipboard()->setText(names.join("\n"));
+    showNotice(names.size() == 1 ? tr("Copied: %1").arg(names.first())
+                                 : tr("Copied %n track name(s)", "", names.size()));
+}
+
+void NPlayer::searchOnline(const QStringList &files)
+{
+    if (files.isEmpty()) {
+        return;
+    }
+    // one search for the first selected track: opening a tab per track would be a flood
+    QString query = QString::fromUtf8(QUrl::toPercentEncoding(trackName(files.first())));
+    QString url = m_settings->value("SearchUrl").toString();
+    url.replace("%s", query);
+    if (!QDesktopServices::openUrl(QUrl(url))) {
+        showNotice(tr("Couldn't open the web browser"));
+    }
+}
+
 NCoverWidget *NPlayer::coverWidget()
 {
     return m_coverWidget;
@@ -511,7 +560,9 @@ void NPlayer::loadDefaultPlaylist()
             loadCoverArt(file);
 
             prepareBpmDetection(file);
+            prepareAnalysis(file);
             m_waveformSlider->setMedia(file);
+            updateClipMarks(file);
             m_waveformSlider->setValue(pos);
             m_waveformSlider->setPausedState(true);
             m_trackInfoWidget->updateFileLabels(file);
@@ -703,7 +754,9 @@ void NPlayer::on_playbackEngine_mediaChanged(const QString &file, int)
     m_systemTray->setToolTip(title);
 
     prepareBpmDetection(file);
+    prepareAnalysis(file);
     m_waveformSlider->setMedia(file);
+    updateClipMarks(file);
     m_trackInfoWidget->updateFileLabels(file);
     loadCoverArt(file);
 
@@ -1291,6 +1344,29 @@ QString NPlayer::trackInfo(const QString &format)
     return m_skinTrackInfoReader->toString(format);
 }
 
+// What still has to be measured for a file: N_DETECT_TEMPO if it has no BPM tag, N_DETECT_KEY if it
+// has no key tag (as written by Mixed In Key, rekordbox exports, Beatport and so on), and
+// nothing if the setting is off or it has been measured already.
+int NPlayer::missingTempoKey(const QString &file)
+{
+    if (!m_settings->value("BpmDetection").toBool() ||
+        NTrackCache::instance()->lookupTempoKey(file)) {
+        return 0;
+    }
+    NTagReaderInterface *reader = tagReader();
+    reader->setSource(file);
+    QString bpmTag = reader->getTag('M').trimmed();
+    QString keyTag = reader->getTag('k').trimmed();
+    int what = 0;
+    if (bpmTag.isEmpty() || bpmTag.toDouble() <= 0) {
+        what |= N_DETECT_TEMPO;
+    }
+    if (keyTag.isEmpty()) {
+        what |= N_DETECT_KEY;
+    }
+    return what;
+}
+
 void NPlayer::prepareBpmDetection(const QString &file)
 {
     NWaveformBuilderInterface *builder = dynamic_cast<NWaveformBuilderInterface *>(
@@ -1299,27 +1375,186 @@ void NPlayer::prepareBpmDetection(const QString &file)
         return;
     }
 
-    bool wanted = m_settings->value("BpmDetection").toBool() && !file.isEmpty() &&
-                  QFileInfo(file).isFile() && !NBpmCache::instance()->lookup(file, NULL);
+    int wanted = (!file.isEmpty() && QFileInfo(file).isFile()) ? missingTempoKey(file) : 0;
     if (wanted) {
-        // tagged tracks don't need it, and anything 15 minutes or longer is
-        // most likely a DJ mix, where one BPM would be meaningless
+        // anything 15 minutes or longer is most likely a DJ mix, where one BPM would be meaningless
         NTagReaderInterface *reader = tagReader();
         reader->setSource(file);
-        QString tag = reader->getTag('M').trimmed();
         QString seconds = reader->getTag('D');
-        if (!tag.isEmpty() && tag.toDouble() > 0) {
-            wanted = false;
-        } else if (!seconds.isEmpty() && seconds.toInt() >= 15 * 60) {
-            wanted = false;
+        if (!seconds.isEmpty() && seconds.toInt() >= 15 * 60) {
+            wanted = 0;
         }
     }
     builder->setBpmDetection(wanted);
 }
 
-void NPlayer::handleBpmDetected(const QString &file, qreal bpm)
+// Measure loudness, dynamic range and clipping while the track is decoded for its waveform
+// (tracks of 15 minutes or more are most likely mixes and are left alone).
+void NPlayer::prepareAnalysis(const QString &file)
 {
-    NBpmCache::instance()->insert(file, bpm);
+    NWaveformBuilderInterface *builder = dynamic_cast<NWaveformBuilderInterface *>(
+        NPluginLoader::getPlugin(N::WaveformBuilder));
+    if (!builder) {
+        return;
+    }
+    bool wanted = m_settings->value("TrackAnalysis").toBool() && !file.isEmpty() &&
+                  QFileInfo(file).isFile() && !NTrackCache::instance()->lookupAnalysis(file);
+    if (wanted) {
+        NTagReaderInterface *reader = tagReader();
+        reader->setSource(file);
+        QString seconds = reader->getTag('D');
+        int limit = m_settings->value("TrackAnalysisMaxMinutes").toInt() * 60;
+        if (limit > 0 && !seconds.isEmpty() && seconds.toInt() >= limit) {
+            wanted = false;
+        }
+    }
+    builder->setAnalysis(wanted);
+}
+
+// Red marks on the waveform where the track clips, if it has been analysed
+void NPlayer::updateClipMarks(const QString &file)
+{
+    NTrackAnalysis analysis;
+    if (m_settings->value("TrackAnalysis").toBool() && !file.isEmpty() &&
+        NTrackCache::instance()->lookupAnalysis(file, &analysis) && analysis.valid &&
+        analysis.clipEvents > 0) {
+        m_waveformSlider->setClipTimeline(analysis.clipTimeline, analysis.durationSec);
+    } else {
+        m_waveformSlider->setClipTimeline(QByteArray(), 0);
+    }
+}
+
+void NPlayer::handleAnalysisDetected(const QString &file, const NTrackAnalysis &analysis)
+{
+    NTrackCache::instance()->insertAnalysis(file, analysis);
+    m_playlistWidget->refreshItemsForFile(file);
+    NPlaylistWidgetItem *playing = m_playlistWidget->playingItem();
+    if (playing && playing->data(N::PathRole).toString() == file) {
+        updateClipMarks(file);
+        m_trackInfoWidget->updateFileLabels(file);
+        emit trackInfoChanged();
+    }
+}
+
+void NPlayer::scanTracks(const QStringList &files)
+{
+    int skippedDone = 0;
+    for (const QString &file : files) {
+        if (!QFileInfo(file).isFile() || m_scanQueue.contains(file) || file == m_scanFile) {
+            continue;
+        }
+        if (NTrackCache::instance()->lookupAnalysis(file) && !missingTempoKey(file)) {
+            ++skippedDone;
+            continue;
+        }
+        m_scanQueue << file;
+    }
+
+    QStringList notes;
+    if (skippedDone > 0) {
+        notes << tr("%n already analysed", "", skippedDone);
+    }
+    if (m_scanQueue.isEmpty()) {
+        if (!notes.isEmpty() && m_scanFile.isEmpty()) {
+            showNotice(notes.join(", "));
+        }
+        return;
+    }
+    m_scanTotal += m_scanQueue.size();
+    showNotice((tr("Analysing %n track(s)...", "", m_scanQueue.size()) +
+                (notes.isEmpty() ? QString() : " (" + notes.join(", ") + ")")));
+    if (m_scanFile.isEmpty()) {
+        startNextScan();
+    }
+}
+
+void NPlayer::startNextScan()
+{
+    NWaveformBuilderInterface *builder = dynamic_cast<NWaveformBuilderInterface *>(
+        NPluginLoader::getPlugin(N::WaveformBuilder));
+    while (builder && !m_scanQueue.isEmpty()) {
+        QString file = m_scanQueue.takeFirst();
+        // the BPM comes along for untagged tracks, as it does when a track is loaded
+        int bpm = missingTempoKey(file);
+        if (builder->scanFile(file, bpm)) {
+            m_scanFile = file;
+            m_scanBpm = bpm != 0;
+            return;
+        }
+        ++m_scanDone; // couldn't start (gone, or no decoder): move on
+    }
+    finishScans();
+}
+
+void NPlayer::finishScans()
+{
+    if (m_scanTotal > 0) {
+        QString text = tr("Analysed %n track(s)", "", m_scanDone - m_scanFailed);
+        if (m_scanFailed > 0) {
+            text += " (" + tr("%n couldn't be read", "", m_scanFailed) + ")";
+        }
+        showNotice(text);
+    }
+    m_scanFile.clear();
+    m_scanQueue.clear();
+    m_scanTotal = 0;
+    m_scanDone = 0;
+    m_scanFailed = 0;
+}
+
+// "Stop Analysing" in the playlist menu: the track being measured is dropped (nothing is
+// cached for it, so it can be analysed again later) and the queue is emptied
+void NPlayer::cancelScans()
+{
+    if (!isScanning()) {
+        return;
+    }
+    NWaveformBuilderInterface *builder = dynamic_cast<NWaveformBuilderInterface *>(
+        NPluginLoader::getPlugin(N::WaveformBuilder));
+    if (builder) {
+        builder->cancelScan();
+    }
+    int done = m_scanDone - m_scanFailed;
+    m_scanFile.clear();
+    m_scanQueue.clear();
+    m_scanTotal = 0;
+    m_scanDone = 0;
+    m_scanFailed = 0;
+    showNotice(tr("Analysis stopped (%n track(s) done)", "", done));
+}
+
+void NPlayer::handleScanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm,
+                                 const QString &key, bool ok)
+{
+    ++m_scanDone;
+    if (!ok) {
+        ++m_scanFailed;
+    }
+    if (ok) {
+        NTrackCache::instance()->insertAnalysis(file, analysis);
+        if (m_scanBpm) {
+            NTrackCache::instance()->insertTempoKey(file, bpm, key);
+        }
+        m_playlistWidget->refreshItemsForFile(file);
+        NPlaylistWidgetItem *playing = m_playlistWidget->playingItem();
+        if (playing && playing->data(N::PathRole).toString() == file) {
+            updateClipMarks(file);
+            m_trackInfoWidget->updateFileLabels(file);
+            emit trackInfoChanged();
+        }
+    }
+    m_scanFile.clear();
+    if (!m_scanQueue.isEmpty()) {
+        showNotice(tr("Analysing... %1 of %2").arg(m_scanDone + 1).arg(m_scanTotal), 2500);
+        startNextScan();
+    } else {
+        finishScans();
+    }
+}
+
+void NPlayer::handleBpmDetected(const QString &file, qreal bpm, const QString &key)
+{
+    NTrackCache::instance()->insertTempoKey(file, bpm, key);
     m_playlistWidget->refreshItemsForFile(file);
     NPlaylistWidgetItem *playing = m_playlistWidget->playingItem();
     if (playing && playing->data(N::PathRole).toString() == file) {

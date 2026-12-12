@@ -28,32 +28,36 @@ static QMutex _mutex;
 
 static void _handleBuffer(GstPad *pad, GstPadProbeInfo *info, gpointer userData)
 {
-    QMutexLocker locker(&_mutex);
-
-    int nChannels = 0;
-    int rate = 0;
-    GstCaps *caps = gst_pad_get_current_caps(pad);
-    if (!caps) {
-        return;
-    }
-    GstStructure *structure = gst_caps_get_structure(caps, 0);
-    gst_structure_get_int(structure, "channels", &nChannels);
-    gst_structure_get_int(structure, "rate", &rate);
-    gst_caps_unref(caps);
-    if (nChannels <= 0) {
-        return;
-    }
-
-    GstBuffer *buffer = GST_PAD_PROBE_INFO_BUFFER(info);
-    GstMapInfo mapInfo;
-    gst_buffer_map(buffer, &mapInfo, GST_MAP_READ);
-    gint16 *pcmBuffer = (gint16 *)mapInfo.data;
-    int nSamples = (mapInfo.size / sizeof(gint16)) / nChannels;
-
     NWaveformBuilderGstreamer *obj = reinterpret_cast<NWaveformBuilderGstreamer *>(userData);
-    obj->setSampleRate(rate);
-    obj->handleBuffer(pcmBuffer, nChannels, nSamples, rate);
-    gst_buffer_unmap(buffer, &mapInfo);
+    {
+        QMutexLocker locker(&_mutex);
+
+        int nChannels = 0;
+        int rate = 0;
+        GstCaps *caps = gst_pad_get_current_caps(pad);
+        if (!caps) {
+            return;
+        }
+        GstStructure *structure = gst_caps_get_structure(caps, 0);
+        gst_structure_get_int(structure, "channels", &nChannels);
+        gst_structure_get_int(structure, "rate", &rate);
+        gst_caps_unref(caps);
+        if (nChannels <= 0) {
+            return;
+        }
+
+        GstBuffer *buffer = GST_PAD_PROBE_INFO_BUFFER(info);
+        GstMapInfo mapInfo;
+        gst_buffer_map(buffer, &mapInfo, GST_MAP_READ);
+        gint16 *pcmBuffer = (gint16 *)mapInfo.data;
+        int nSamples = (mapInfo.size / sizeof(gint16)) / nChannels;
+
+        obj->setSampleRate(rate);
+        obj->handleBuffer(pcmBuffer, nChannels, nSamples, rate);
+        gst_buffer_unmap(buffer, &mapInfo);
+    }
+    // the UI thread takes _mutex when a track starts or finishes: never sleep holding it
+    obj->paceAnalysis();
 }
 
 void NWaveformBuilderGstreamer::handleBuffer(gint16 *pcmBuffer, int nChannels, int nSamples, int rate)
@@ -68,8 +72,32 @@ void NWaveformBuilderGstreamer::handleBuffer(gint16 *pcmBuffer, int nChannels, i
         m_peaks.append(realValue);
     }
 
-    if (m_bpmActive) {
-        m_bpmDetector.process(pcmBuffer, nChannels, nSamples, rate);
+    if (m_bpmActive || m_analysisActive) {
+        m_throttle.start();
+        if (m_bpmActive) {
+            m_bpmDetector.process(pcmBuffer, nChannels, nSamples, rate);
+        }
+        if (m_analysisActive) {
+            m_analyzer.process(pcmBuffer, nChannels, nSamples, rate);
+        }
+        m_throttle.stop(); // the sleep comes in paceAnalysis(), outside the lock
+    }
+}
+
+bool NWaveformBuilderGstreamer::scanFile(const QString &file, int detect)
+{
+    init();
+    if (!m_scanner) {
+        m_scanner = new NTrackScanner(this);
+        connect(m_scanner, &NTrackScanner::finished, this, &NWaveformBuilderGstreamer::scanFinished);
+    }
+    return m_scanner->start(file, detect);
+}
+
+void NWaveformBuilderGstreamer::cancelScan()
+{
+    if (m_scanner) {
+        m_scanner->cancel();
     }
 }
 
@@ -134,11 +162,14 @@ void NWaveformBuilderGstreamer::start(const QString &file)
 {
     stop();
 
-    // a cached waveform is enough unless the BPM is wanted too, which needs
-    // the audio decoded again
-    bool wantBpm = m_bpmRequested;
-    m_bpmRequested = false;
-    if (!wantBpm && peaksFindFromCache(file)) {
+    // a cached waveform is enough unless the BPM or the analysis is wanted too, which
+    // need the audio decoded again
+    int detect = m_bpmRequested;
+    bool wantBpm = detect != 0;
+    bool wantAnalysis = m_analysisRequested;
+    m_bpmRequested = 0;
+    m_analysisRequested = false;
+    if (!wantBpm && !wantAnalysis && peaksFindFromCache(file)) {
         return;
     }
     if (!QFileInfo(file).exists()) {
@@ -148,7 +179,10 @@ void NWaveformBuilderGstreamer::start(const QString &file)
     {
         QMutexLocker locker(&_mutex);
         m_bpmDetector.reset();
+        m_bpmDetector.setWanted(detect & N_DETECT_TEMPO, detect & N_DETECT_KEY);
         m_bpmActive = wantBpm;
+        m_analyzer.reset();
+        m_analysisActive = wantAnalysis;
     }
 
     m_playbin = gst_parse_launch("uridecodebin name=w_uridecodebin \
@@ -205,13 +239,22 @@ void NWaveformBuilderGstreamer::update()
             case GST_MESSAGE_EOS: {
                 m_peaks.complete();
                 double bpm = 0;
+                QString key;
                 bool reportBpm = false;
+                bool reportAnalysis = false;
+                NTrackAnalysis analysis;
                 {
                     QMutexLocker locker(&_mutex);
                     if (m_bpmActive) {
                         bpm = m_bpmDetector.finish();
+                        key = m_bpmDetector.lastKey();
                         m_bpmActive = false;
                         reportBpm = true;
+                    }
+                    if (m_analysisActive) {
+                        analysis = m_analyzer.finish();
+                        m_analysisActive = false;
+                        reportAnalysis = true;
                     }
                 }
 #if defined(QT_DEBUG) && !defined(QT_NO_DEBUG)
@@ -221,7 +264,10 @@ void NWaveformBuilderGstreamer::update()
                 QString file = m_currentFile;
                 stop();
                 if (reportBpm) {
-                    emit bpmDetected(file, bpm);
+                    emit bpmDetected(file, bpm, key);
+                }
+                if (reportAnalysis) {
+                    emit analysisDetected(file, analysis);
                 }
                 break;
             }
