@@ -299,10 +299,9 @@ void NWaveformSlider::drawClipMarks(QImage &image)
     int nBins = m_clipTimeline.size();
 
     QPainter painter(&image);
-    QPen pen(QColor(255, 45, 45));
+    QPen pen;
     pen.setWidthF(1.0 / dpr);
     pen.setCapStyle(Qt::FlatCap);
-    painter.setPen(pen);
 
     for (int c = 0; c < nColumns; ++c) {
         // the stretch of the track this column stands for
@@ -310,13 +309,16 @@ void NWaveformSlider::drawClipMarks(QImage &image)
                         nBins - 1);
         int b1 = qBound(b0, (int)((c + 1) / totalColumns * m_clipDuration / N_CLIP_BIN_SECONDS),
                         nBins - 1);
-        bool clipped = false;
-        for (int b = b0; b <= b1 && !clipped; ++b) {
-            clipped = m_clipTimeline.at(b) != 0;
+        int clipped = 0; // the most clipped samples in any bin under this column
+        for (int b = b0; b <= b1; ++b) {
+            clipped = qMax(clipped, (int)(quint8)m_clipTimeline.at(b));
         }
-        if (!clipped) {
+        if (clipped == 0) {
             continue;
         }
+        // a little clipping is a faint mark, a lot is solid red
+        pen.setColor(QColor(255, 45, 45, 90 + qMin(165, clipped * 6)));
+        painter.setPen(pen);
 
         int i0 = qFloor((qreal)c / nColumns * nPeaks);
         int i1 = qMin(nPeaks, qMax(i0 + 1, qFloor((qreal)(c + 1) / nColumns * nPeaks)));
