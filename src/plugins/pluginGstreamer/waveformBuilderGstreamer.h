@@ -83,6 +83,8 @@ public:
     const NWaveformPeaks &peaks() const { return NAbstractWaveformBuilder::peaks(); }
 
     void setSampleRate(int rate) { m_peaks.setSampleRate(rate); }
+    // spreads the analysis work out (see analysisThrottle.h); call with no lock held
+    void paceAnalysis() { m_throttle.sleepIfDue(); }
     void handleBuffer(gint16 *pcmBuffer, int nChannels, int nSamples, int rate);
 };
 

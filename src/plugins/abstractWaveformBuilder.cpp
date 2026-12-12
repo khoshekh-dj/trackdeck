@@ -21,109 +21,152 @@
 
 #include "common.h"
 
-// Written before the compressed payload. Bump CACHE_VERSION whenever the
-// NWaveformPeaks serialization format changes; mismatching caches are ignored.
+// Each track's waveform is a file of its own in <name>-waveforms/, named after a hash of the
+// track's path: magic, version, the track's modification time, then the compressed peaks. Bump
+// CACHE_VERSION whenever the NWaveformPeaks serialization changes; other versions are ignored.
 #define CACHE_MAGIC 0x4E50454B // "NPEK"
 #define CACHE_VERSION 2
 
 NAbstractWaveformBuilder::NAbstractWaveformBuilder()
 {
-    m_cacheLoaded = false;
-    m_cacheFile = NCore::rcDir() + "/" + NCore::applicationBinaryName() + ".peaks";
+    m_cacheReady = false;
+    m_oldIndex = 0;
+    m_oldPos = 0;
 }
 
 NAbstractWaveformBuilder::~NAbstractWaveformBuilder() {}
 
-void NAbstractWaveformBuilder::cacheLoad()
+void NAbstractWaveformBuilder::prepareCache()
 {
-    QFile cache(m_cacheFile);
-
-    if (m_cacheLoaded || !cache.exists()) {
+    if (m_cacheReady) {
         return;
     }
+    m_cacheReady = true;
+    QString base = NCore::rcDir() + "/" + NCore::applicationBinaryName();
+    m_cacheDir = base + "-waveforms";
+    m_legacyFile = base + ".peaks";
+    QDir().mkpath(m_cacheDir);
+    if (QFileInfo::exists(m_legacyFile)) {
+        importLegacyCache();
+    }
+}
 
-    QByteArray compressed;
-    cache.open(QIODevice::ReadOnly);
+// Older versions kept every waveform in one file that was read whole and rewritten after each
+// track, and held only the last 100. Move those into the new layout once.
+void NAbstractWaveformBuilder::importLegacyCache()
+{
+    QFile cache(m_legacyFile);
+    if (!cache.open(QIODevice::ReadOnly)) {
+        return;
+    }
     QDataStream inFile(&cache);
     quint32 magic = 0;
     quint32 version = 0;
+    QByteArray compressed;
     inFile >> magic >> version;
-    if (magic != CACHE_MAGIC || version != CACHE_VERSION) {
-        // old or foreign format, will be overwritten on next save
-        cache.close();
-        m_cacheLoaded = true;
-        return;
+    bool ok = magic == CACHE_MAGIC && version == CACHE_VERSION;
+    if (ok) {
+        inFile >> compressed;
     }
-    inFile >> compressed;
     cache.close();
-
-    QByteArray buffer = qUncompress(compressed);
-    QDataStream inBuffer(&buffer, QIODevice::ReadOnly);
-
-    QList<QByteArray> hashes;
-    QList<NWaveformPeaks> peaks;
-    inBuffer >> hashes >> peaks >> m_dateHash;
-
-    Q_ASSERT(hashes.count() == peaks.count());
-    m_peaksCache.clear();
-    for (int i = 0; i < hashes.count(); ++i) {
-        m_peaksCache.insert(hashes.at(i), new NWaveformPeaks(peaks.at(i)));
+    if (ok) {
+        QByteArray buffer = qUncompress(compressed);
+        QDataStream inBuffer(&buffer, QIODevice::ReadOnly);
+        QList<QByteArray> hashes;
+        QList<NWaveformPeaks> peaks;
+        QHash<QByteArray, QString> dates;
+        inBuffer >> hashes >> peaks >> dates;
+        if (inBuffer.status() != QDataStream::Ok || hashes.count() != peaks.count()) {
+            return; // keep the old file; nothing is lost, the waveforms are rebuilt as played
+        }
+        for (int i = 0; i < hashes.count(); ++i) {
+            if (dates.contains(hashes.at(i)) &&
+                !writeCacheFile(hashes.at(i), dates.value(hashes.at(i)), peaks.at(i))) {
+                return;
+            }
+        }
     }
-
-    m_cacheLoaded = true;
+    QFile::remove(m_legacyFile); // imported, or in a format no version reads any more
 }
 
-void NAbstractWaveformBuilder::cacheSave()
+// Hashed relative to the settings folder, so a portable install keeps its waveforms when its
+// drive letter or mount point changes (as the single-file cache did).
+QByteArray NAbstractWaveformBuilder::pathHash(const QString &file) const
+{
+    QDir dir(NCore::rcDir());
+    QString path = dir.relativeFilePath(QFileInfo(file).absoluteFilePath());
+    return QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha1);
+}
+
+QString NAbstractWaveformBuilder::cacheFileFor(const QByteArray &hash) const
+{
+    return m_cacheDir + "/" + QString::fromLatin1(hash.toHex());
+}
+
+QString NAbstractWaveformBuilder::modifiedStamp(const QString &file)
+{
+    return QFileInfo(file).lastModified().toString(Qt::ISODate);
+}
+
+bool NAbstractWaveformBuilder::writeCacheFile(const QByteArray &hash, const QString &modified,
+                                              const NWaveformPeaks &peaks) const
 {
     QByteArray buffer;
-    QDataStream outBuffer(&buffer, QIODevice::WriteOnly);
-
-    QList<QByteArray> hashes = m_peaksCache.keys();
-    QList<NWaveformPeaks> peaks;
-    foreach (QByteArray hash, hashes) {
-        peaks << *m_peaksCache.object(hash);
+    {
+        QDataStream out(&buffer, QIODevice::WriteOnly);
+        out << peaks;
     }
-
-    outBuffer << hashes << peaks << m_dateHash;
-    QByteArray compressed = qCompress(buffer);
-
-    QFile cache(m_cacheFile);
-    QDataStream outFile(&cache);
-    cache.open(QIODevice::WriteOnly);
-    outFile << (quint32)CACHE_MAGIC << (quint32)CACHE_VERSION << compressed;
-    cache.close();
+    QSaveFile f(cacheFileFor(hash)); // written whole or not at all
+    if (!f.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+    QDataStream out(&f);
+    out << (quint32)CACHE_MAGIC << (quint32)CACHE_VERSION << modified << qCompress(buffer);
+    return f.commit();
 }
 
 bool NAbstractWaveformBuilder::peaksFindFromCache(const QString &file)
 {
-    cacheLoad();
-    if (!m_cacheLoaded) {
-        return false;
-    }
+    prepareCache();
+    QByteArray hash = pathHash(file);
+    QString modified = modifiedStamp(file);
 
-    QDir dir(QFileInfo(m_cacheFile).absolutePath());
-    QString path = dir.relativeFilePath(QFileInfo(file).absoluteFilePath());
-
-    QByteArray pathHash = QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha1);
-    QString modifDate = m_dateHash.value(pathHash);
-    if (modifDate.isEmpty()) {
-        return false;
-    }
-
-    if (modifDate == QFileInfo(file).lastModified().toString(Qt::ISODate)) {
-        NWaveformPeaks *peaks = m_peaksCache.object(pathHash);
-        if (peaks) {
-            m_peaks = NWaveformPeaks(*peaks);
+    if (CachedPeaks *cached = m_peaksCache.object(hash)) {
+        if (cached->modified == modified) {
+            m_peaks = cached->peaks;
             return true;
-        } else {
-            m_dateHash.remove(pathHash);
-            return false;
         }
-    } else {
-        m_peaksCache.remove(pathHash);
-        m_dateHash.remove(pathHash);
+        m_peaksCache.remove(hash);
+    }
+
+    QFile f(cacheFileFor(hash));
+    if (!f.open(QIODevice::ReadOnly)) {
         return false;
     }
+    QDataStream in(&f);
+    quint32 magic = 0, version = 0;
+    QString stored;
+    QByteArray compressed;
+    in >> magic >> version;
+    if (magic != CACHE_MAGIC || version != CACHE_VERSION) {
+        return false;
+    }
+    in >> stored >> compressed;
+    if (in.status() != QDataStream::Ok || stored != modified) {
+        return false; // the track has changed since (or the file is damaged): rebuild
+    }
+    QByteArray buffer = qUncompress(compressed);
+    QDataStream inBuffer(&buffer, QIODevice::ReadOnly);
+    CachedPeaks *cached = new CachedPeaks;
+    inBuffer >> cached->peaks;
+    if (inBuffer.status() != QDataStream::Ok || !cached->peaks.isCompleted()) {
+        delete cached;
+        return false;
+    }
+    cached->modified = modified;
+    m_peaks = cached->peaks;
+    m_peaksCache.insert(hash, cached);
+    return true;
 }
 
 void NAbstractWaveformBuilder::peaksAppendToCache(const QString &file)
@@ -131,15 +174,11 @@ void NAbstractWaveformBuilder::peaksAppendToCache(const QString &file)
     if (!m_peaks.isCompleted()) {
         return;
     }
-
-    QDir dir(QFileInfo(m_cacheFile).absolutePath());
-    QString path = dir.relativeFilePath(QFileInfo(file).absoluteFilePath());
-
-    QByteArray pathHash = QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha1);
-    m_peaksCache.insert(pathHash, new NWaveformPeaks(m_peaks));
-    m_dateHash.insert(pathHash, QFileInfo(file).lastModified().toString(Qt::ISODate));
-
-    cacheSave();
+    prepareCache();
+    QByteArray hash = pathHash(file);
+    QString modified = modifiedStamp(file);
+    writeCacheFile(hash, modified, m_peaks);
+    m_peaksCache.insert(hash, new CachedPeaks{modified, m_peaks});
 }
 
 void NAbstractWaveformBuilder::reset()
