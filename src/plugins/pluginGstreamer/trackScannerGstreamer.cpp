@@ -15,6 +15,8 @@
 
 #include "trackScannerGstreamer.h"
 
+#include "waveformBuilderInterface.h" // N_DETECT_TEMPO, N_DETECT_KEY
+
 #include <QDebug>
 #include <QFileInfo>
 #include <QMutexLocker>
@@ -73,7 +75,7 @@ void NTrackScanner::handleBuffer(gint16 *pcm, int channels, int frames, int rate
     m_throttle.pace(); // outside the lock: this only slows the decoder down
 }
 
-bool NTrackScanner::start(const QString &file, bool detectBpm)
+bool NTrackScanner::start(const QString &file, int detect)
 {
     if (m_pipeline || !QFileInfo(file).isFile()) {
         return false;
@@ -82,7 +84,8 @@ bool NTrackScanner::start(const QString &file, bool detectBpm)
         QMutexLocker locker(&m_mutex);
         m_analyzer.reset();
         m_bpmDetector.reset();
-        m_wantBpm = detectBpm;
+        m_wantBpm = detect != 0;
+        m_bpmDetector.setWanted(detect & N_DETECT_TEMPO, detect & N_DETECT_KEY);
         m_throttle.start();
     }
     m_file = file;

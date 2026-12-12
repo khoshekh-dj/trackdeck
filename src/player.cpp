@@ -1344,21 +1344,27 @@ QString NPlayer::trackInfo(const QString &format)
     return m_skinTrackInfoReader->toString(format);
 }
 
-// The tempo and the key are measured together, so a track needs it if either tag is missing.
-bool NPlayer::lacksTempoOrKeyTag(const QString &file)
+// What still has to be measured for a file: N_DETECT_TEMPO if it has no BPM tag, N_DETECT_KEY if it
+// has no key tag (as written by Mixed In Key, rekordbox exports, Beatport and so on), and
+// nothing if the setting is off or it has been measured already.
+int NPlayer::missingTempoKey(const QString &file)
 {
+    if (!m_settings->value("BpmDetection").toBool() ||
+        NTrackCache::instance()->lookupTempoKey(file)) {
+        return 0;
+    }
     NTagReaderInterface *reader = tagReader();
     reader->setSource(file);
     QString bpmTag = reader->getTag('M').trimmed();
     QString keyTag = reader->getTag('k').trimmed();
-    return bpmTag.isEmpty() || bpmTag.toDouble() <= 0 || keyTag.isEmpty();
-}
-
-// Whether the BPM and key still have to be measured: wanted, not cached, and not in the tags
-bool NPlayer::needsTempoKeyDetection(const QString &file)
-{
-    return m_settings->value("BpmDetection").toBool() &&
-           !NTrackCache::instance()->lookupTempoKey(file) && lacksTempoOrKeyTag(file);
+    int what = 0;
+    if (bpmTag.isEmpty() || bpmTag.toDouble() <= 0) {
+        what |= N_DETECT_TEMPO;
+    }
+    if (keyTag.isEmpty()) {
+        what |= N_DETECT_KEY;
+    }
+    return what;
 }
 
 void NPlayer::prepareBpmDetection(const QString &file)
@@ -1369,18 +1375,14 @@ void NPlayer::prepareBpmDetection(const QString &file)
         return;
     }
 
-    bool wanted = m_settings->value("BpmDetection").toBool() && !file.isEmpty() &&
-                  QFileInfo(file).isFile() && !NTrackCache::instance()->lookupTempoKey(file);
+    int wanted = (!file.isEmpty() && QFileInfo(file).isFile()) ? missingTempoKey(file) : 0;
     if (wanted) {
-        // tagged tracks don't need it, and anything 15 minutes or longer is
-        // most likely a DJ mix, where one BPM would be meaningless
+        // anything 15 minutes or longer is most likely a DJ mix, where one BPM would be meaningless
         NTagReaderInterface *reader = tagReader();
         reader->setSource(file);
         QString seconds = reader->getTag('D');
-        if (!lacksTempoOrKeyTag(file)) {
-            wanted = false;
-        } else if (!seconds.isEmpty() && seconds.toInt() >= 15 * 60) {
-            wanted = false;
+        if (!seconds.isEmpty() && seconds.toInt() >= 15 * 60) {
+            wanted = 0;
         }
     }
     builder->setBpmDetection(wanted);
@@ -1441,7 +1443,7 @@ void NPlayer::scanTracks(const QStringList &files)
         if (!QFileInfo(file).isFile() || m_scanQueue.contains(file) || file == m_scanFile) {
             continue;
         }
-        if (NTrackCache::instance()->lookupAnalysis(file) && !needsTempoKeyDetection(file)) {
+        if (NTrackCache::instance()->lookupAnalysis(file) && !missingTempoKey(file)) {
             ++skippedDone;
             continue;
         }
@@ -1473,10 +1475,10 @@ void NPlayer::startNextScan()
     while (builder && !m_scanQueue.isEmpty()) {
         QString file = m_scanQueue.takeFirst();
         // the BPM comes along for untagged tracks, as it does when a track is loaded
-        bool bpm = needsTempoKeyDetection(file);
+        int bpm = missingTempoKey(file);
         if (builder->scanFile(file, bpm)) {
             m_scanFile = file;
-            m_scanBpm = bpm;
+            m_scanBpm = bpm != 0;
             return;
         }
         ++m_scanDone; // couldn't start (gone, or no decoder): move on

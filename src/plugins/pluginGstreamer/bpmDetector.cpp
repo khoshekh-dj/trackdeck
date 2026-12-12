@@ -161,7 +161,16 @@ void NBpmDetector::process(const short *pcm, int nChannels, int nFrames, int sam
         return;
     }
 
-    m_key.process(pcm, nChannels, nFrames, sampleRate);
+    if (m_wantKey) {
+        m_key.process(pcm, nChannels, nFrames, sampleRate);
+    }
+    if (!m_wantTempo) {
+        m_frames += nFrames;
+        if (m_frames > (qint64)maxSeconds() * sampleRate) { // most likely a DJ mix
+            m_abandoned = true;
+        }
+        return;
+    }
     for (int i = 0; i < nFrames; ++i) {
         int sum = 0;
         for (int c = 0; c < nChannels; ++c) {
@@ -339,8 +348,11 @@ double NBpmDetector::bpmFromBeats(const QVector<double> &beats)
 double NBpmDetector::finish()
 {
     // a track too long to be a single piece (a mix) has no single key either
-    QString key = m_abandoned ? QString() : m_key.finish();
-    double bpm = finishTempo();
+    QString key = (m_abandoned || !m_wantKey) ? QString() : m_key.finish();
+    double bpm = m_wantTempo ? finishTempo() : 0;
+    if (!m_wantTempo) {
+        reset();
+    }
     m_lastKey = key;
     return bpm;
 }

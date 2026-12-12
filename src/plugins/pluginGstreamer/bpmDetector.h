@@ -38,6 +38,14 @@ public:
     // Discards any state and starts a new track.
     void reset();
 
+    // Which of the tempo and the key to work out (both by default). Each is skipped, and
+    // costs nothing, when it isn't wanted. Call after reset(), before the first process().
+    void setWanted(bool tempo, bool key)
+    {
+        m_wantTempo = tempo;
+        m_wantKey = key;
+    }
+
     // Interleaved signed 16-bit samples.
     void process(const short *pcm, int nChannels, int nFrames, int sampleRate);
 
@@ -91,6 +99,8 @@ private:
     Biquad m_highPass;
     Biquad m_lowPass;
     NKeyDetector m_key;
+    bool m_wantTempo = true;
+    bool m_wantKey = true;
     QString m_lastKey;
 
     // A second, independent estimate from the onset envelope (energy rises in three bands),

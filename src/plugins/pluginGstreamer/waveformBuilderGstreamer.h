@@ -40,7 +40,7 @@ private:
     GstElement *m_playbin;
     QString m_currentFile;
     QTimer *m_timer;
-    bool m_bpmRequested;
+    int m_bpmRequested; // N_DETECT_TEMPO and/or N_DETECT_KEY
     bool m_bpmActive;
     NBpmDetector m_bpmDetector;
     NAnalysisThrottle m_throttle;
@@ -61,7 +61,7 @@ signals:
 
 public:
     NWaveformBuilderGstreamer(QObject *parent = NULL)
-        : NWaveformBuilderInterface(parent), m_bpmRequested(false), m_bpmActive(false),
+        : NWaveformBuilderInterface(parent), m_bpmRequested(0), m_bpmActive(false),
           m_analysisRequested(false), m_analysisActive(false), m_scanner(NULL)
     {}
     ~NWaveformBuilderGstreamer();
@@ -71,9 +71,9 @@ public:
     N::PluginType type() const { return N::WaveformBuilder; }
 
     void start(const QString &file);
-    void setBpmDetection(bool enabled) { m_bpmRequested = enabled; }
+    void setBpmDetection(int what) { m_bpmRequested = what; }
     void setAnalysis(bool enabled) { m_analysisRequested = enabled; }
-    bool scanFile(const QString &file, bool detectBpm);
+    bool scanFile(const QString &file, int detect);
     void cancelScan();
     void stop();
     void positionAndIndex(float &pos, int &index)
