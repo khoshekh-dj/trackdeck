@@ -1322,9 +1322,40 @@ padding: 5px;</string>
           <string>Measures loudness (LUFS), dynamic range (DR) and clipping while a track loads, for the LUFS, DR and Clipped columns, and marks clipping in red on the waveform. Tracks can also be analysed from the playlist's right-click menu.</string>
          </property>
          <property name="text">
-          <string>Analyse loudness, dynamic range and clipping when a track loads (tracks under 15 minutes)</string>
+          <string>Analyse loudness, dynamic range and clipping when a track loads</string>
          </property>
         </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="trackAnalysisLimitLayout">
+         <item>
+          <widget class="QLabel" name="trackAnalysisLimitLabel">
+           <property name="text">
+            <string>Only for tracks shorter than:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="trackAnalysisLimitComboBox">
+           <property name="toolTip">
+            <string>Longer tracks take longer to analyse: the whole file is decoded once. Right-click &gt; Analyse Tracks ignores this limit.</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="trackAnalysisLimitSpacer">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>10</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
        </item>
        <item>
         <layout class="QHBoxLayout" name="waveformColorSchemeLayout">

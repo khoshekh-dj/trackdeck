@@ -125,13 +125,16 @@ private slots:
         QCOMPARE(r.clipEvents, 0);
     }
 
-    void tracksOverTheLimitAreNotAnalysed()
+    // two hours: the analyzer has no length limit of its own, the player decides what to analyse
+    void longTracksAreAnalysed()
     {
-        NTrackAnalysis r = analyse(1, 8000, N_ANALYSIS_MAX_SECONDS + 5, [](qint64 n, int) {
-            return 0.3 * std::sin(2 * PI * 440.0 * n / 8000.0);
+        NTrackAnalysis r = analyse(1, 8000, 2 * 3600, [](qint64 n, int) {
+            return 0.3 * std::sin(2 * PI * 997.0 * n / 8000.0);
         });
-        QVERIFY(!r.valid);
-        QVERIFY(r.durationSec >= N_ANALYSIS_MAX_SECONDS);
+        QVERIFY(r.valid);
+        QVERIFY(r.durationSec >= 2 * 3600);
+        QVERIFY(qAbs(r.lufs - (-13.5)) < 0.5); // 0.3 amplitude sine, mono
+        QCOMPARE(r.clipTimeline.size(), (int)(r.durationSec / N_CLIP_BIN_SECONDS) + 1);
     }
 
     // a full-scale sine has no dynamics: DR 0

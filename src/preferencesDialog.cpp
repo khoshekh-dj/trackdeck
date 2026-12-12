@@ -81,6 +81,13 @@ static const QList<_ComboOption> _comboOptions = {
       {"vivid", QT_TRANSLATE_NOOP("NPreferencesDialog", "Vivid RGB")},
       {"accent", QT_TRANSLATE_NOOP("NPreferencesDialog", "Accent colour")},
       {"skin", QT_TRANSLATE_NOOP("NPreferencesDialog", "Single colour (from the skin)")}}},
+    {"trackAnalysisLimitComboBox", "TrackAnalysisMaxMinutes",
+     {
+      {"15", QT_TRANSLATE_NOOP("NPreferencesDialog", "15 minutes")},
+      {"30", QT_TRANSLATE_NOOP("NPreferencesDialog", "30 minutes")},
+      {"60", QT_TRANSLATE_NOOP("NPreferencesDialog", "1 hour")},
+      {"120", QT_TRANSLATE_NOOP("NPreferencesDialog", "2 hours")},
+      {"0", QT_TRANSLATE_NOOP("NPreferencesDialog", "No limit")}}},
     {"openPlaylistBehaviourComboBox", "OpenPlaylistBehaviour",
      {
       {"ask", QT_TRANSLATE_NOOP("NPreferencesDialog", "Ask each time")},

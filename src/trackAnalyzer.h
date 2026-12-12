@@ -20,16 +20,17 @@
 #include <QVector>
 #include <QtGlobal>
 
-// Tracks of this length or longer (DJ mixes) are not analysed: one loudness or dynamic
-// range figure would say little about them, and decoding them takes a while.
-#define N_ANALYSIS_MAX_SECONDS (15 * 60)
+// Tracks of this many minutes or more are not analysed automatically, unless the user raises
+// the limit in Preferences; a manual scan ignores it. The setting is TrackAnalysisMaxMinutes
+// (0 = no limit).
+#define N_ANALYSIS_DEFAULT_MAX_MINUTES 15
 // resolution of the clipping timeline
 #define N_CLIP_BIN_SECONDS 0.5
 
 // What the analysis found out about one track.
 struct NTrackAnalysis
 {
-    bool valid = false;        // false: too long, silent, or the decode failed
+    bool valid = false;        // false: silent, or the decode failed
     double durationSec = 0;
     double lufs = 0;           // integrated loudness (EBU R128 / ITU BS.1770), LUFS
     double dr = 0;             // dynamic range, dB (the "DR" figure, approximate)
