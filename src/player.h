@@ -139,6 +139,10 @@ public slots:
     void showTagEditor(const QStringList &files);
     // measure loudness, dynamic range and clipping of these tracks in the background
     void scanTracks(const QStringList &files);
+    // "Artist - Title" of a file (the file name when it has no tags)
+    QString trackName(const QString &file);
+    void copyTrackNames(const QStringList &files);
+    void searchOnline(const QStringList &files);
     void showOpenFileDialog();
     void showOpenDirDialog();
     void showSavePlaylistDialog(); // "Save Playlist As..."

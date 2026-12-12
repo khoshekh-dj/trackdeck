@@ -15,7 +15,11 @@
 
 #include "player.h"
 
+#include <QClipboard>
+#include <QDesktopServices>
 #include <QFile>
+#include <QGuiApplication>
+#include <QUrl>
 #include <QLabel>
 #include <QTimer>
 
@@ -406,6 +410,46 @@ NPlaylistWidget *NPlayer::playlistWidget()
 NTagReaderInterface *NPlayer::tagReader()
 {
     return dynamic_cast<NTagReaderInterface *>(NPluginLoader::getPlugin(N::TagReader));
+}
+
+QString NPlayer::trackName(const QString &file)
+{
+    NTagReaderInterface *reader = tagReader();
+    reader->setSource(file);
+    QString artist = reader->getTag('a').trimmed();
+    QString title = reader->getTag('t').trimmed();
+    if (title.isEmpty()) {
+        return QFileInfo(file).completeBaseName(); // often "Artist - Title" already
+    }
+    return artist.isEmpty() ? title : artist + " - " + title;
+}
+
+void NPlayer::copyTrackNames(const QStringList &files)
+{
+    QStringList names;
+    for (const QString &file : files) {
+        names << trackName(file);
+    }
+    if (names.isEmpty()) {
+        return;
+    }
+    QGuiApplication::clipboard()->setText(names.join("\n"));
+    showNotice(names.size() == 1 ? tr("Copied: %1").arg(names.first())
+                                 : tr("Copied %n track name(s)", "", names.size()));
+}
+
+void NPlayer::searchOnline(const QStringList &files)
+{
+    if (files.isEmpty()) {
+        return;
+    }
+    // one search for the first selected track: opening a tab per track would be a flood
+    QString query = QString::fromUtf8(QUrl::toPercentEncoding(trackName(files.first())));
+    QString url = m_settings->value("SearchUrl").toString();
+    url.replace("%s", query);
+    if (!QDesktopServices::openUrl(QUrl(url))) {
+        showNotice(tr("Couldn't open the web browser"));
+    }
 }
 
 NCoverWidget *NPlayer::coverWidget()

@@ -548,6 +548,27 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
     }
 
     {
+        NAction *copyNameAction = new NAction(tr("Copy Artist - Title"), player);
+        copyNameAction->setObjectName("CopyTrackNameAction");
+        copyNameAction->setStatusTip(tr("Copy the artist and title of the selected tracks"));
+        copyNameAction->setCustomizable(true);
+        connect(copyNameAction, &NAction::triggered, [player]() {
+            player->copyTrackNames(player->playlistWidget()->selectedFiles());
+        });
+        m_playlistContextMenu->addAction(copyNameAction);
+
+        NAction *searchAction = new NAction(tr("Search Online"), player);
+        searchAction->setObjectName("SearchOnlineAction");
+        searchAction->setStatusTip(
+            tr("Search the web for the artist and title, in your default browser"));
+        searchAction->setCustomizable(true);
+        connect(searchAction, &NAction::triggered, [player]() {
+            player->searchOnline(player->playlistWidget()->selectedFiles());
+        });
+        m_playlistContextMenu->addAction(searchAction);
+    }
+
+    {
         NAction *analyseAction = new NAction(tr("Analyse Tracks"), player);
         analyseAction->setObjectName("AnalyseTracksAction");
         analyseAction->setStatusTip(
