@@ -48,8 +48,8 @@ NWaveformSlider::NWaveformSlider(QWidget *parent) : QAbstractSlider(parent)
     m_pausedComposition = QPainter::CompositionMode_Screen;
     m_fileDropBorderColor = QColor(Qt::transparent);
     m_fileDropBackground = QBrush(Qt::NoBrush);
-    m_rgbMode = NSettings::instance()->value("WaveformRgb").toBool();
-    m_colorScheme = NSettings::instance()->value("WaveformColorScheme").toString();
+    m_colorScheme = NSettings::instance()->value("WaveformStyle").toString();
+    m_rgbMode = m_colorScheme != "skin";
     m_accentColor = QColor(NSettings::instance()->value("AccentColor").toString());
 
     setMinimum(0);
@@ -136,7 +136,9 @@ void NWaveformSlider::checkForUpdate()
 
         // waveform >>
         waveImage.fill(0);
-        if (m_rgbMode) {
+        if (m_rgbMode && m_colorScheme == "3band") {
+            drawThreeBandWave(waveImage);
+        } else if (m_rgbMode) {
             drawRgbWave(waveImage);
         } else {
             painter.begin(&waveImage);
@@ -276,6 +278,64 @@ void NWaveformSlider::drawRgbWave(QImage &image)
     }
 }
 
+// 3-Band: the low, mid and high bands as three overlaid waveforms, drawn back to front
+// in rekordbox's colours (low blue, mid amber, high white)
+void NWaveformSlider::drawThreeBandWave(QImage &image)
+{
+    const NWaveformPeaks &peaks = m_waveBuilder->peaks();
+    int nPeaks = qMin(m_oldBuilderIndex, peaks.size());
+    if (nPeaks <= 0) {
+        return;
+    }
+
+    qreal maxLevel[3] = {0, 0, 0};
+    for (int i = 0; i < nPeaks; ++i) {
+        maxLevel[0] = qMax(maxLevel[0], peaks.low(i));
+        maxLevel[1] = qMax(maxLevel[1], peaks.mid(i));
+        maxLevel[2] = qMax(maxLevel[2], peaks.high(i));
+    }
+    for (qreal &level : maxLevel) {
+        if (level <= 0) {
+            level = 1;
+        }
+    }
+
+    const QColor colors[3] = {QColor(0x2F, 0x6B, 0xFF), QColor(0xF2, 0xA3, 0x3A),
+                              QColor(0xFF, 0xFF, 0xFF)};
+    qreal dpr = image.devicePixelRatio();
+    int nColumns = qCeil(m_oldBuilderPos * width() * dpr); // device pixels already built
+    qreal halfHeight = height() / 2.0;
+
+    QPainter painter(&image);
+    QPen pen;
+    pen.setWidthF(1.0 / dpr);
+    pen.setCapStyle(Qt::FlatCap);
+
+    for (int c = 0; c < nColumns; ++c) {
+        int i0 = qFloor((qreal)c / nColumns * nPeaks);
+        int i1 = qMax(i0 + 1, qFloor((qreal)(c + 1) / nColumns * nPeaks));
+        i1 = qMin(i1, nPeaks);
+        if (i0 >= nPeaks) {
+            break;
+        }
+
+        qreal level[3] = {0, 0, 0};
+        for (int i = i0; i < i1; ++i) {
+            level[0] = qMax(level[0], peaks.low(i));
+            level[1] = qMax(level[1], peaks.mid(i));
+            level[2] = qMax(level[2], peaks.high(i));
+        }
+
+        qreal x = (c + 0.5) / dpr;
+        for (int band = 0; band < 3; ++band) {
+            qreal extent = qBound(0.0, level[band] / maxLevel[band], 1.0) * halfHeight;
+            pen.setColor(colors[band]);
+            painter.setPen(pen);
+            painter.drawLine(QPointF(x, halfHeight - extent), QPointF(x, halfHeight + extent));
+        }
+    }
+}
+
 // low/mid/high are band levels normalised to 0..1
 QColor NWaveformSlider::bandColor(qreal low, qreal mid, qreal high) const
 {
@@ -296,12 +356,13 @@ QColor NWaveformSlider::bandColor(qreal low, qreal mid, qreal high) const
         return QColor::fromRgbF(r, g, b);
     }
 
-    if (m_colorScheme == "accent" && m_accentColor.isValid()) {
-        // accent colour, brighter (towards white) where there's more top end
+    if (m_colorScheme == "blue" || (m_colorScheme == "accent" && m_accentColor.isValid())) {
+        // one colour, brighter (towards white) where there's more top end
+        QColor base = m_colorScheme == "blue" ? QColor(0x2F, 0x6B, 0xFF) : m_accentColor;
         qreal t = 0.7 * high / (low + mid + high);
-        return QColor::fromRgbF(m_accentColor.redF() + (1 - m_accentColor.redF()) * t,
-                                m_accentColor.greenF() + (1 - m_accentColor.greenF()) * t,
-                                m_accentColor.blueF() + (1 - m_accentColor.blueF()) * t);
+        return QColor::fromRgbF(base.redF() + (1 - base.redF()) * t,
+                                base.greenF() + (1 - base.greenF()) * t,
+                                base.blueF() + (1 - base.blueF()) * t);
     }
 
     return QColor::fromRgbF(r, g, b); // "rgb": balanced, as before

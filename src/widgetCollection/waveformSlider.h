@@ -58,11 +58,12 @@ private:
     bool m_hasMedia;
     bool m_needsUpdate;
     bool m_rgbMode;
-    QString m_colorScheme; // "rgb", "vivid" or "accent"
+    QString m_colorScheme; // "rgb", "vivid", "accent", "blue", "3band" or "skin"
     QColor m_accentColor;
     QColor bandColor(qreal low, qreal mid, qreal high) const;
 
     void drawRgbWave(QImage &image);
+    void drawThreeBandWave(QImage &image);
     void mousePressEvent(QMouseEvent *event);
     void wheelEvent(QWheelEvent *event);
     void paintEvent(QPaintEvent *event);
