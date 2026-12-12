@@ -33,6 +33,9 @@ static const int MIN_RUN_BEATS = 8;
 // Results are folded into this range by doubling or halving.
 static const double MIN_BPM = 75.0;
 static const double MAX_BPM = 185.0;
+// A tempo is only doubled up to this value (drum & bass at 174 is the case this is for)
+static const double FAST_MIN_BPM = 160.0; // only tempos this fast get doubled
+static const double FAST_MAX_BPM = 180.0;
 
 void NBpmDetector::Biquad::setHighPass(double freq, double rate)
 {
@@ -108,11 +111,30 @@ void NBpmDetector::createTrackers(int sampleRate)
     m_highPass.setHighPass(30, sampleRate);
     m_lowPass.setLowPass(200, sampleRate);
     m_fill = 0;
+
+    m_env[0][0].setLowPass(180, sampleRate);
+    m_env[0][1].setLowPass(180, sampleRate);
+    m_env[1][0].setHighPass(180, sampleRate);
+    m_env[1][1].setLowPass(2500, sampleRate);
+    m_env[2][0].setHighPass(2500, sampleRate);
+    m_env[2][1].setHighPass(2500, sampleRate);
+    m_blockLen = qMax(1, (int)(sampleRate * 0.0116));
+    m_envFps = (double)sampleRate / m_blockLen;
+    m_blockFill = 0;
+    for (int k = 0; k < 3; ++k) {
+        m_bandEnergy[k] = 0;
+        m_bandLog[k].clear();
+        m_bandLog[k].reserve(8192);
+    }
 }
 
 void NBpmDetector::reset()
 {
     destroyTrackers();
+    for (int k = 0; k < 3; ++k) {
+        m_bandLog[k].clear();
+    }
+    m_ac.clear();
     m_sampleRate = 0;
     m_frames = 0;
     m_abandoned = false;
@@ -145,6 +167,7 @@ void NBpmDetector::process(const short *pcm, int nChannels, int nFrames, int sam
         float mono = (float)sum / nChannels / 32768.0f;
         m_full.in->data[m_fill] = mono;
         m_kick.in->data[m_fill] = m_lowPass.process(m_highPass.process(mono));
+        feedEnvelope(mono);
         if (++m_fill == HOP_SIZE) {
             runHop();
             m_fill = 0;
@@ -166,6 +189,106 @@ void NBpmDetector::runHop()
             t->beats.append(aubio_tempo_get_last_s(t->tempo));
         }
     }
+}
+
+void NBpmDetector::feedEnvelope(float mono)
+{
+    for (int k = 0; k < 3; ++k) {
+        double v = m_env[k][1].process((float)m_env[k][0].process(mono));
+        m_bandEnergy[k] += v * v;
+    }
+    if (++m_blockFill == m_blockLen) {
+        for (int k = 0; k < 3; ++k) {
+            m_bandLog[k].append((float)std::log(1e-6 + m_bandEnergy[k] / m_blockLen));
+            m_bandEnergy[k] = 0;
+        }
+        m_blockFill = 0;
+    }
+}
+
+double NBpmDetector::envelopeScore(double bpm) const
+{
+    if (m_ac.isEmpty() || m_ac[0] <= 0 || bpm <= 0) {
+        return 0;
+    }
+    auto at = [&](double lag) {
+        int i = (int)lag;
+        double f = lag - i;
+        if (i + 1 >= m_ac.size()) {
+            return 0.0;
+        }
+        return (m_ac[i] * (1 - f) + m_ac[i + 1] * f) / m_ac[0];
+    };
+    double lag = m_envFps * 60.0 / bpm;
+    return at(lag) + 0.5 * at(2 * lag) + 0.33 * at(3 * lag) + 0.25 * at(4 * lag);
+}
+
+double NBpmDetector::envelopeTempo(double *strength)
+{
+    *strength = 0;
+    int frames = m_bandLog[0].size();
+    if (frames < (int)(m_envFps * 20)) {
+        return 0; // under 20 seconds: not enough to say
+    }
+    // onset strength: positive rise of each band's log energy, each band scaled by its own
+    // average so that none dominates, then the local average (about 1 s) taken away
+    QVector<double> env(frames, 0.0);
+    const double weight[3] = {1.0, 0.6, 0.6};
+    for (int k = 0; k < 3; ++k) {
+        QVector<double> flux(frames, 0.0);
+        double mean = 0;
+        for (int f = 1; f < frames; ++f) {
+            flux[f] = std::max(0.0f, m_bandLog[k][f] - m_bandLog[k][f - 1]);
+            mean += flux[f];
+        }
+        mean /= frames;
+        if (mean <= 0) {
+            continue;
+        }
+        for (int f = 0; f < frames; ++f) {
+            env[f] += flux[f] / mean * weight[k];
+        }
+    }
+    int half = (int)(m_envFps * 0.5);
+    QVector<double> prefix(frames + 1, 0.0);
+    for (int f = 0; f < frames; ++f) {
+        prefix[f + 1] = prefix[f] + env[f];
+    }
+    QVector<double> d(frames);
+    for (int f = 0; f < frames; ++f) {
+        int a = std::max(0, f - half), b = std::min(frames, f + half);
+        d[f] = std::max(0.0, env[f] - (prefix[b] - prefix[a]) / (b - a));
+    }
+    int maxLag = (int)(m_envFps * 60.0 / 50.0) + 8;
+    m_ac.fill(0, maxLag + 1);
+    for (int l = 0; l <= maxLag; ++l) {
+        double s = 0;
+        for (int f = 0; f + l < frames; ++f) {
+            s += d[f] * d[f + l];
+        }
+        m_ac[l] = s / (frames - l);
+    }
+    if (m_ac[0] <= 1e-12) {
+        return 0;
+    }
+    double best = 0, bestBpm = 0;
+    double prev2 = 0, prev1 = 0;
+    QVector<double> scores;
+    const double step = 0.25;
+    for (double bpm = 60; bpm <= 200; bpm += step) {
+        scores.append(envelopeScore(bpm));
+    }
+    for (int i = 2; i + 2 < scores.size(); ++i) { // strongest local maximum
+        if (scores[i] > scores[i - 1] && scores[i] >= scores[i + 1] && scores[i] > scores[i - 2] &&
+            scores[i] >= scores[i + 2] && scores[i] > best) {
+            best = scores[i];
+            bestBpm = 60 + i * step;
+        }
+    }
+    Q_UNUSED(prev1);
+    Q_UNUSED(prev2);
+    *strength = best;
+    return bestBpm;
 }
 
 double NBpmDetector::bpmFromBeats(const QVector<double> &beats)
@@ -219,7 +342,8 @@ double NBpmDetector::finish()
 
     double full = bpmFromBeats(m_full.beats);
     double kick = bpmFromBeats(m_kick.beats);
-    reset();
+    double pulseStrength = 0;
+    double pulse = envelopeTempo(&pulseStrength); // keeps m_ac for envelopeScore() below
 
     double bpm = full > 0 ? full : kick;
     // aubio sometimes locks onto half the tempo of fast tracks on the full
@@ -228,6 +352,7 @@ double NBpmDetector::finish()
         bpm = 2 * full;
     }
     if (bpm <= 0) {
+        reset();
         return 0;
     }
     while (bpm < MIN_BPM) {
@@ -236,5 +361,21 @@ double NBpmDetector::finish()
     while (bpm > MAX_BPM) {
         bpm /= 2;
     }
+
+    if (pulse > 0) {
+        // aubio sometimes locks onto two thirds of the real tempo (three of its beats to every
+        // two real ones). The onset envelope sees the real pulse: when its strongest tempo is
+        // 1.5 times aubio's, it is right.
+        if (std::fabs(pulse / bpm - 1.5) < 0.03) {
+            bpm = pulse;
+        }
+        // Fast tracks (drum & bass) are counted at half speed by aubio; take the full tempo when
+        // it is in range and the envelope supports it better.
+        double doubled = 2 * bpm;
+        if (doubled >= FAST_MIN_BPM && doubled <= FAST_MAX_BPM && envelopeScore(doubled) > 1.1 * envelopeScore(bpm)) {
+            bpm = doubled;
+        }
+    }
+    reset();
     return bpm;
 }

@@ -83,6 +83,21 @@ private:
     Tracker m_kick;
     Biquad m_highPass;
     Biquad m_lowPass;
+
+    // A second, independent estimate from the onset envelope (energy rises in three bands),
+    // used to correct aubio when it locks onto the wrong rhythmic layer. See finish().
+    void feedEnvelope(float mono);
+    // Best tempo in 60-200 BPM from the envelope's autocorrelation; 0 if there is no pulse.
+    // score(bpm) is the strength of a given tempo, 0..~1.5.
+    double envelopeTempo(double *strength);
+    double envelopeScore(double bpm) const;
+    Biquad m_env[3][2];       // low, mid and high band filters (two stages each)
+    int m_blockLen = 0;       // samples per envelope frame (about 11.6 ms)
+    int m_blockFill = 0;
+    double m_bandEnergy[3] = {0, 0, 0};
+    QVector<float> m_bandLog[3]; // log energy per frame and band
+    QVector<double> m_ac;     // autocorrelation of the onset envelope, set by envelopeTempo()
+    double m_envFps = 0;
 };
 
 #endif
