@@ -208,8 +208,8 @@
   <div class="side-head" id="side-b"><h2>Side B: know it</h2><span class="mono soft">B1&ndash;B4</span></div>
 
   <div class="row">
-    <span class="no">B1</span><h3>BPM detection</h3>
-    <div class="body"><p>Tracks without a BPM tag get one: TrackDeck measures the tempo with aubio the first time you play them and remembers it. Anything 15 minutes or longer is treated as a mix and skipped.</p><p class="note">Detected tempos are marked with a * (e.g. 126.1*), so you can tell them from your tags.</p></div>
+    <span class="no">B1</span><h3>BPM and key detection</h3>
+    <div class="body"><p>Tracks without a BPM tag get one: TrackDeck measures the tempo the first time you play them and remembers it. Anything 15 minutes or longer is treated as a mix and skipped.</p><p>From 1.3.5, tracks without a key tag get a key too, in the notation you choose, and drum &amp; bass reads at full speed (174, not 87). Tags always win: if Mixed In Key or your DJ software has already written the BPM and key, TrackDeck uses them and skips the work.</p><p class="note">Detected values are marked with a * (126.1*, 8A*), so you can tell them from your tags &middot; key detection new in 1.3.5: on our test tracks it matched the key tag exactly about 7 times in 10, and was one step round the wheel in most of the rest</p></div>
   </div>
 
   <div class="row">
@@ -321,6 +321,7 @@ scoop install trackdeck/trackdeck</code></pre></li>
       <dt>Audio</dt><dd>GStreamer, FFmpeg decoders</dd>
       <dt>Tags</dt><dd>TagLib</dd>
       <dt>Tempo</dt><dd>aubio</dd>
+      <dt>Key</dt><dd>QM-DSP</dd>
       <dt>Licence</dt><dd>GPL-3.0 &middot; skins CC-BY-SA 3.0</dd>
       <dt>Price</dt><dd>Free</dd>
       <dt>Scope</dt><dd>One deck, for listening and preparing: no mixing, cue points or beat grids</dd>
@@ -330,6 +331,7 @@ scoop install trackdeck/trackdeck</code></pre></li>
       <p><span class="mono">Made with</span>AI assistance (Claude), directed, reviewed and tested by Khoshekh.</p>
       <p><span class="mono">Based on</span><a href="https://github.com/nulloy/nulloy">Nulloy</a> by Sergey Vlasov. TrackDeck isn't affiliated with or endorsed by the Nulloy project.</p>
       <p><span class="mono">Tempo detection</span><a href="https://aubio.org">aubio</a>.</p>
+      <p><span class="mono">Key detection</span><a href="https://github.com/c4dm/qm-dsp">QM-DSP</a>, Centre for Digital Music, Queen Mary University of London.</p>
       <p><span class="mono">Screenshots</span>A demo playlist with fictional artists, titles and labels. Cover art generated in the Khoshekh style. The video (Fig. 1) was recorded with tracks from the author's own library.</p>
       <p><span class="mono">Get involved</span><a href="https://github.com/khoshekh-dj/trackdeck/issues/new">Report a bug or suggest a feature</a>, or <a href="https://github.com/khoshekh-dj/trackdeck#build-instructions">build it from source</a>.</p>
       <p><span class="mono">Support</span><a href="https://ko-fi.com/dj_khoshekh" rel="noopener">Buy me a coffee on Ko-fi</a>.</p>
