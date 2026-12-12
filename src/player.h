@@ -97,6 +97,7 @@ private:
     bool m_scanBpm = false;
     int m_scanTotal = 0;
     int m_scanDone = 0;
+    int m_scanFailed = 0; // couldn't be decoded, or stalled
     void applyVisualiserSettings();
 
     void loadDefaultPlaylist();
@@ -140,6 +141,8 @@ public slots:
     void showTagEditor(const QStringList &files);
     // measure loudness, dynamic range and clipping of these tracks in the background
     void scanTracks(const QStringList &files);
+    bool isScanning() const { return !m_scanFile.isEmpty() || !m_scanQueue.isEmpty(); }
+    void cancelScans();
     // "Artist - Title" of a file (the file name when it has no tags)
     QString trackName(const QString &file);
     void copyTrackNames(const QStringList &files);

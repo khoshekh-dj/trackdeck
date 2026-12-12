@@ -1489,18 +1489,47 @@ void NPlayer::startNextScan()
 void NPlayer::finishScans()
 {
     if (m_scanTotal > 0) {
-        showNotice(tr("Analysed %n track(s)", "", m_scanDone));
+        QString text = tr("Analysed %n track(s)", "", m_scanDone - m_scanFailed);
+        if (m_scanFailed > 0) {
+            text += " (" + tr("%n couldn't be read", "", m_scanFailed) + ")";
+        }
+        showNotice(text);
     }
     m_scanFile.clear();
     m_scanQueue.clear();
     m_scanTotal = 0;
     m_scanDone = 0;
+    m_scanFailed = 0;
+}
+
+// "Stop Analysing" in the playlist menu: the track being measured is dropped (nothing is
+// cached for it, so it can be analysed again later) and the queue is emptied
+void NPlayer::cancelScans()
+{
+    if (!isScanning()) {
+        return;
+    }
+    NWaveformBuilderInterface *builder = dynamic_cast<NWaveformBuilderInterface *>(
+        NPluginLoader::getPlugin(N::WaveformBuilder));
+    if (builder) {
+        builder->cancelScan();
+    }
+    int done = m_scanDone - m_scanFailed;
+    m_scanFile.clear();
+    m_scanQueue.clear();
+    m_scanTotal = 0;
+    m_scanDone = 0;
+    m_scanFailed = 0;
+    showNotice(tr("Analysis stopped (%n track(s) done)", "", done));
 }
 
 void NPlayer::handleScanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm,
                                  const QString &key, bool ok)
 {
     ++m_scanDone;
+    if (!ok) {
+        ++m_scanFailed;
+    }
     if (ok) {
         NTrackCache::instance()->insertAnalysis(file, analysis);
         if (m_scanBpm) {
