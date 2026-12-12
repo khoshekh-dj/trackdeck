@@ -68,7 +68,7 @@ decoders_used() {
 # several seconds) from failing the test, and makes passing files quick.
 play_file() { # file log expect
   rm -f "$RC_DIR"/*.cfg "$RC_DIR"/*.m3u "$RC_DIR"/*.peaks "$2"
-  printf '[General]\nSingleInstance=false\nAutoCheckUpdates=false\n' > "$CFG"
+  printf '[General]\nSettingsVersion=0.8\nSingleInstance=false\nAutoCheckUpdates=false\n' > "$CFG"
   GST_DEBUG="GST_ELEMENT_FACTORY:4" GST_DEBUG_NO_COLOR=1 GST_DEBUG_FILE="$(native_path "$2")" \
     "$BIN" "$(native_path "$1")" >/dev/null 2>&1 &
   local pid=$! waited=0
