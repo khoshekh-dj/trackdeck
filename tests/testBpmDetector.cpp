@@ -102,9 +102,9 @@ private slots:
     {
         QFETCH(double, bpm);
         double found = detect(fourOnTheFloor(), 4, bpm, 60);
-        // Known weakness, measured here: very fast tempos come out at about half, and 75 BPM
+        // Known weakness, measured here: 180 comes out at about half, and 75 BPM
         // (the edge of the folding range) comes out as 100. Remove an entry once it is fixed.
-        if (bpm == 75 || bpm >= 170) {
+        if (bpm == 75 || bpm >= 180) {
             QEXPECT_FAIL("", "known: not detected correctly at this tempo", Continue);
         }
         QVERIFY2(std::fabs(found - bpm) <= 0.5,
