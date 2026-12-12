@@ -201,7 +201,7 @@ void NPlaylistWidget::applyAutoColumnWidths()
             w = 35;
         } else if (header == "artist" || header == "album") {
             w = 25;
-        } else if (header == "bpm" || header == "key" || header == "year" ||
+        } else if (header == "bpm" || header == "key" || header == "year" || header == "format" ||
                    m_columnAlignments.value(i) == Qt::AlignRight) {
             w = 8;
         }
