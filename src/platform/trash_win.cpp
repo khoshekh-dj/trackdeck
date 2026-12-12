@@ -18,6 +18,7 @@
 #include <shellapi.h>
 // clang-format on
 
+#include <QDir>
 #include <QString>
 
 int _trash(const QString &file, QString *error)
@@ -36,4 +37,17 @@ int _trash(const QString &file, QString *error)
     shfo.pTo = NULL;
     shfo.lpszProgressTitle = NULL;
     return SHFileOperation(&shfo);
+}
+
+QString _cloudService(const QString &file)
+{
+    // OneDrive syncs deletions: its folders are in these variables
+    QString path = QDir::fromNativeSeparators(file);
+    for (const char *var : {"OneDrive", "OneDriveConsumer", "OneDriveCommercial"}) {
+        QString root = QDir::fromNativeSeparators(qEnvironmentVariable(var));
+        if (!root.isEmpty() && path.startsWith(root + "/", Qt::CaseInsensitive)) {
+            return "OneDrive";
+        }
+    }
+    return QString();
 }
