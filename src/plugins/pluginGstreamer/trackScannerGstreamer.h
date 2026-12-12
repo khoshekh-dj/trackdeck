@@ -40,7 +40,8 @@ public:
     ~NTrackScanner();
 
     bool isBusy() const { return m_pipeline != NULL; }
-    bool start(const QString &file, bool detectBpm);
+    // detect: N_DETECT_TEMPO and/or N_DETECT_KEY, or 0
+    bool start(const QString &file, int detect);
     void cancel();
 
     // called on GStreamer's streaming thread

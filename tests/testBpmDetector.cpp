@@ -42,7 +42,7 @@ struct Hit
     double gain;
 };
 
-static double detect(const QVector<Hit> &bar, int beatsPerBar, double bpm, double seconds)
+static QVector<short> render(const QVector<Hit> &bar, int beatsPerBar, double bpm, double seconds)
 {
     QVector<float> mix((int)(seconds * RATE) + RATE, 0.0f);
     double beatSec = 60.0 / bpm;
@@ -59,12 +59,25 @@ static double detect(const QVector<Hit> &bar, int beatsPerBar, double bpm, doubl
         short s = (short)qBound(-32767.0f, mix[i] * 20000.0f, 32767.0f);
         pcm[2 * i] = pcm[2 * i + 1] = s;
     }
+    return pcm;
+}
+
+static double detect(const QVector<Hit> &bar, int beatsPerBar, double bpm, double seconds,
+                     bool wantTempo = true, bool wantKey = true, QString *key = NULL)
+{
+    QVector<short> pcm = render(bar, beatsPerBar, bpm, seconds);
     NBpmDetector detector;
+    detector.setWanted(wantTempo, wantKey);
     const int chunk = 4096;
-    for (int i = 0; i < mix.size(); i += chunk) {
-        detector.process(pcm.constData() + 2 * i, 2, qMin(chunk, (int)mix.size() - i), RATE);
+    int frames = pcm.size() / 2;
+    for (int i = 0; i < frames; i += chunk) {
+        detector.process(pcm.constData() + 2 * i, 2, qMin(chunk, frames - i), RATE);
     }
-    return detector.finish();
+    double bpmFound = detector.finish();
+    if (key) {
+        *key = detector.lastKey();
+    }
+    return bpmFound;
 }
 
 // four on the floor: a kick on every beat, a hat on the off-beat
@@ -137,6 +150,22 @@ private slots:
         NBpmDetector detector;
         detector.process(pcm.constData(), 2, RATE * 20, RATE);
         QCOMPARE(detector.finish(), 0.0);
+    }
+
+    // a track that has a BPM tag but no key is measured for its key only, and the other way round
+    void onlyWhatIsWantedIsMeasured()
+    {
+        QString key = "unset";
+        double bpm = detect(fourOnTheFloor(), 4, 124, 60, true, false, &key);
+        QVERIFY2(std::fabs(bpm - 124) <= 0.5, qPrintable(QString::number(bpm)));
+        QVERIFY(key.isEmpty());
+
+        bpm = detect(fourOnTheFloor(), 4, 124, 60, false, true, &key);
+        QCOMPARE(bpm, 0.0); // no tempo asked for, none given
+
+        bpm = detect(fourOnTheFloor(), 4, 124, 60, false, false, &key);
+        QCOMPARE(bpm, 0.0);
+        QVERIFY(key.isEmpty());
     }
 
     void aSteadyToneHasNoTempo()

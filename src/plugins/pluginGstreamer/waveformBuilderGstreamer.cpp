@@ -80,14 +80,14 @@ void NWaveformBuilderGstreamer::handleBuffer(gint16 *pcmBuffer, int nChannels, i
     }
 }
 
-bool NWaveformBuilderGstreamer::scanFile(const QString &file, bool detectBpm)
+bool NWaveformBuilderGstreamer::scanFile(const QString &file, int detect)
 {
     init();
     if (!m_scanner) {
         m_scanner = new NTrackScanner(this);
         connect(m_scanner, &NTrackScanner::finished, this, &NWaveformBuilderGstreamer::scanFinished);
     }
-    return m_scanner->start(file, detectBpm);
+    return m_scanner->start(file, detect);
 }
 
 void NWaveformBuilderGstreamer::cancelScan()
@@ -160,9 +160,10 @@ void NWaveformBuilderGstreamer::start(const QString &file)
 
     // a cached waveform is enough unless the BPM or the analysis is wanted too, which
     // need the audio decoded again
-    bool wantBpm = m_bpmRequested;
+    int detect = m_bpmRequested;
+    bool wantBpm = detect != 0;
     bool wantAnalysis = m_analysisRequested;
-    m_bpmRequested = false;
+    m_bpmRequested = 0;
     m_analysisRequested = false;
     if (!wantBpm && !wantAnalysis && peaksFindFromCache(file)) {
         return;
@@ -174,6 +175,7 @@ void NWaveformBuilderGstreamer::start(const QString &file)
     {
         QMutexLocker locker(&_mutex);
         m_bpmDetector.reset();
+        m_bpmDetector.setWanted(detect & N_DETECT_TEMPO, detect & N_DETECT_KEY);
         m_bpmActive = wantBpm;
         m_analyzer.reset();
         m_analysisActive = wantAnalysis;
