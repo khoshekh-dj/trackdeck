@@ -35,6 +35,7 @@ private:
     bool m_isValid;
     int m_id3v2Version;
     bool saveFile();
+    bool valid() const;
     void fixMp4Key(const TagLib::PropertyMap &properties);
     QTextCodec *m_codec;
     QTextCodec *m_utf8Codec;
