@@ -162,7 +162,7 @@
         <a class="btn" id="btn-win" href="https://github.com/khoshekh-dj/trackdeck/releases/latest"><span>Download for Windows</span><span id="btn-win-kind">installer &darr;</span></a>
         <a class="btn ghost" href="https://github.com/khoshekh-dj/trackdeck"><span>Source code on GitHub</span><span>&rarr;</span></a>
       </div>
-      <div class="facts mono soft"><a href="#download">Intel Mac?</a><span id="version">Latest release</span><span>Free</span><span>Open source</span><span>No account</span></div>
+      <div class="facts mono soft"><a href="#download">Intel Mac?</a><a href="#download" id="linux-link" style="display: none">Linux?</a><span id="version">Latest release</span><span>Free</span><span>Open source</span><span>No account</span></div>
     </div>
   </section>
 
@@ -296,6 +296,19 @@
 scoop install trackdeck/trackdeck</code></pre></li>
         </ol></td>
       </tr>
+      <!-- shown only when the latest release has an AppImage (see the script below) -->
+      <tr id="linux-row" style="display: none">
+        <td class="platform">Linux</td>
+        <td class="mono">x86-64, glibc 2.35 or newer<br>Ubuntu 22.04, Debian 12, Fedora 36 or newer</td>
+        <td><a class="btn" id="dl-linux" href="https://github.com/khoshekh-dj/trackdeck/releases/latest"><span>AppImage</span><span>&darr;</span></a></td>
+        <td><ol>
+          <li>Make it executable and run it, nothing to install:
+            <pre><code>chmod +x TrackDeck-*-Linux-x86_64.AppImage
+./TrackDeck-*-Linux-x86_64.AppImage</code></pre></li>
+          <li>AppImages need FUSE 2. If it doesn't start, install it (Ubuntu 24.04: <code>sudo apt install libfuse2t64</code>, 22.04: <code>libfuse2</code>), or run it with <code>--appimage-extract-and-run</code>.</li>
+          <li>It keeps its settings in <code>~/.trackdeck</code>.</li>
+        </ol></td>
+      </tr>
     </tbody>
   </table>
   <p class="mono soft">Each file has a SHA-256 checksum &middot; <a href="https://github.com/khoshekh-dj/trackdeck/releases">All releases and notes</a></p>
@@ -391,6 +404,12 @@ scoop install trackdeck/trackdeck</code></pre></li>
             b12.href = url;
             b12.style.display = "";
             document.getElementById("mac-12-note").style.display = "";
+          }
+          // Linux AppImage: the row and the hero link appear only when the release has one
+          if (/Linux-x86_64\.AppImage$/i.test(a.name)) {
+            document.getElementById("dl-linux").href = url;
+            document.getElementById("linux-row").style.display = "";
+            document.getElementById("linux-link").style.display = "";
           }
           if (/Windows.*\.zip$/i.test(a.name)) {
             winZip = url;
