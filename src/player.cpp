@@ -1355,6 +1355,13 @@ bool NPlayer::lacksTempoOrKeyTag(const QString &file)
     return bpmTag.isEmpty() || bpmTag.toDouble() <= 0 || keyTag.isEmpty();
 }
 
+// Whether the BPM and key still have to be measured: wanted, not cached, and not in the tags
+bool NPlayer::needsTempoKeyDetection(const QString &file)
+{
+    return m_settings->value("BpmDetection").toBool() &&
+           !NBpmCache::instance()->lookup(file, NULL) && lacksTempoOrKeyTag(file);
+}
+
 void NPlayer::prepareBpmDetection(const QString &file)
 {
     NWaveformBuilderInterface *builder = dynamic_cast<NWaveformBuilderInterface *>(
@@ -1435,7 +1442,7 @@ void NPlayer::scanTracks(const QStringList &files)
         if (!QFileInfo(file).isFile() || m_scanQueue.contains(file) || file == m_scanFile) {
             continue;
         }
-        if (NAnalysisCache::instance()->lookup(file, NULL)) {
+        if (NAnalysisCache::instance()->lookup(file, NULL) && !needsTempoKeyDetection(file)) {
             ++skippedDone;
             continue;
         }
@@ -1467,11 +1474,7 @@ void NPlayer::startNextScan()
     while (builder && !m_scanQueue.isEmpty()) {
         QString file = m_scanQueue.takeFirst();
         // the BPM comes along for untagged tracks, as it does when a track is loaded
-        bool bpm = m_settings->value("BpmDetection").toBool() &&
-                   !NBpmCache::instance()->lookup(file, NULL);
-        if (bpm) {
-            bpm = lacksTempoOrKeyTag(file);
-        }
+        bool bpm = needsTempoKeyDetection(file);
         if (builder->scanFile(file, bpm)) {
             m_scanFile = file;
             m_scanBpm = bpm;
