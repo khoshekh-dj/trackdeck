@@ -44,7 +44,7 @@ static void _copyOldMacSettings(const QString &rcDir)
         if (!QFileInfo::exists(dir + "/" + name + ".cfg")) {
             continue;
         }
-        for (const QString &ext : {"cfg", "m3u", "bpm", "peaks"}) {
+        for (const QString &ext : {"cfg", "m3u", "tracks", "analysis", "bpm", "peaks"}) {
             QString from = dir + "/" + name + "." + ext;
             if (QFileInfo::exists(from)) {
                 QFile::copy(from, rcDir + "/" + name + "." + ext);

@@ -28,8 +28,7 @@
 #include <QPainter>
 
 #include "aboutDialog.h"
-#include "analysisCache.h"
-#include "bpmCache.h"
+#include "trackCache.h"
 #include "action.h"
 #include "actionManager.h"
 #include "common.h"
@@ -1359,7 +1358,7 @@ bool NPlayer::lacksTempoOrKeyTag(const QString &file)
 bool NPlayer::needsTempoKeyDetection(const QString &file)
 {
     return m_settings->value("BpmDetection").toBool() &&
-           !NBpmCache::instance()->lookup(file, NULL) && lacksTempoOrKeyTag(file);
+           !NTrackCache::instance()->lookupTempoKey(file) && lacksTempoOrKeyTag(file);
 }
 
 void NPlayer::prepareBpmDetection(const QString &file)
@@ -1371,7 +1370,7 @@ void NPlayer::prepareBpmDetection(const QString &file)
     }
 
     bool wanted = m_settings->value("BpmDetection").toBool() && !file.isEmpty() &&
-                  QFileInfo(file).isFile() && !NBpmCache::instance()->lookup(file, NULL);
+                  QFileInfo(file).isFile() && !NTrackCache::instance()->lookupTempoKey(file);
     if (wanted) {
         // tagged tracks don't need it, and anything 15 minutes or longer is
         // most likely a DJ mix, where one BPM would be meaningless
@@ -1397,7 +1396,7 @@ void NPlayer::prepareAnalysis(const QString &file)
         return;
     }
     bool wanted = m_settings->value("TrackAnalysis").toBool() && !file.isEmpty() &&
-                  QFileInfo(file).isFile() && !NAnalysisCache::instance()->lookup(file, NULL);
+                  QFileInfo(file).isFile() && !NTrackCache::instance()->lookupAnalysis(file);
     if (wanted) {
         NTagReaderInterface *reader = tagReader();
         reader->setSource(file);
@@ -1415,7 +1414,7 @@ void NPlayer::updateClipMarks(const QString &file)
 {
     NTrackAnalysis analysis;
     if (m_settings->value("TrackAnalysis").toBool() && !file.isEmpty() &&
-        NAnalysisCache::instance()->lookup(file, &analysis) && analysis.valid &&
+        NTrackCache::instance()->lookupAnalysis(file, &analysis) && analysis.valid &&
         analysis.clipEvents > 0) {
         m_waveformSlider->setClipTimeline(analysis.clipTimeline, analysis.durationSec);
     } else {
@@ -1425,7 +1424,7 @@ void NPlayer::updateClipMarks(const QString &file)
 
 void NPlayer::handleAnalysisDetected(const QString &file, const NTrackAnalysis &analysis)
 {
-    NAnalysisCache::instance()->insert(file, analysis);
+    NTrackCache::instance()->insertAnalysis(file, analysis);
     m_playlistWidget->refreshItemsForFile(file);
     NPlaylistWidgetItem *playing = m_playlistWidget->playingItem();
     if (playing && playing->data(N::PathRole).toString() == file) {
@@ -1442,7 +1441,7 @@ void NPlayer::scanTracks(const QStringList &files)
         if (!QFileInfo(file).isFile() || m_scanQueue.contains(file) || file == m_scanFile) {
             continue;
         }
-        if (NAnalysisCache::instance()->lookup(file, NULL) && !needsTempoKeyDetection(file)) {
+        if (NTrackCache::instance()->lookupAnalysis(file) && !needsTempoKeyDetection(file)) {
             ++skippedDone;
             continue;
         }
@@ -1501,9 +1500,9 @@ void NPlayer::handleScanFinished(const QString &file, const NTrackAnalysis &anal
 {
     ++m_scanDone;
     if (ok) {
-        NAnalysisCache::instance()->insert(file, analysis);
+        NTrackCache::instance()->insertAnalysis(file, analysis);
         if (m_scanBpm) {
-            NBpmCache::instance()->insert(file, bpm, key);
+            NTrackCache::instance()->insertTempoKey(file, bpm, key);
         }
         m_playlistWidget->refreshItemsForFile(file);
         NPlaylistWidgetItem *playing = m_playlistWidget->playingItem();
@@ -1524,7 +1523,7 @@ void NPlayer::handleScanFinished(const QString &file, const NTrackAnalysis &anal
 
 void NPlayer::handleBpmDetected(const QString &file, qreal bpm, const QString &key)
 {
-    NBpmCache::instance()->insert(file, bpm, key);
+    NTrackCache::instance()->insertTempoKey(file, bpm, key);
     m_playlistWidget->refreshItemsForFile(file);
     NPlaylistWidgetItem *playing = m_playlistWidget->playingItem();
     if (playing && playing->data(N::PathRole).toString() == file) {
