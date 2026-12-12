@@ -14,6 +14,7 @@
 *********************************************************************/
 
 #include "trackInfoReader.h"
+#include "analysisCache.h"
 #include "bpmCache.h"
 #include "utils.h"
 #include "pluginLoader.h"
@@ -134,6 +135,20 @@ QString NTrackInfoReader::getInfo(QChar ch) const
                 return NBpmCache::format(bpm) + "*"; // detected by TrackDeck, not from the tag
             }
             return "";
+        }
+        case 'U': // integrated loudness in LUFS, once the track has been analysed
+        case 'R': // dynamic range ("DR8")
+        case 'X': { // clipping: "No", or the share of samples clipped
+            NTrackAnalysis analysis;
+            if (m_fileInfo.filePath().isEmpty() ||
+                !NAnalysisCache::instance()->lookup(m_fileInfo.absoluteFilePath(), &analysis)) {
+                return "";
+            }
+            if (ch == 'U') {
+                return NAnalysisCache::formatLufs(analysis);
+            }
+            return ch == 'R' ? NAnalysisCache::formatDr(analysis)
+                             : NAnalysisCache::formatClipped(analysis);
         }
         case 'k': { // musical key, in the notation chosen in Preferences
             if (!m_fileInfo.filePath().isEmpty()) {

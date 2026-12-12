@@ -578,6 +578,7 @@ static const QStringList _playlistColumnCatalog = {
     "Artist|%a",       "Title|{%t|%F}",  "Album|%A",           "Genre|%g",
     "Key|%k",          "Label|%l",       "BPM|%M|r",           "Year|%y|r",
     "Track|%n|r",      "Bitrate|{%B kbps}|r", "Duration|%d|r",
+    "LUFS|%U|r",       "DR|%R|r",        "Clipped|%X|r",
 };
 
 void NPreferencesDialog::loadSettings()

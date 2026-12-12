@@ -547,6 +547,18 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
         m_playlistContextMenu->addAction(tagEditorAction);
     }
 
+    {
+        NAction *analyseAction = new NAction(tr("Analyse Tracks"), player);
+        analyseAction->setObjectName("AnalyseTracksAction");
+        analyseAction->setStatusTip(
+            tr("Measure loudness, dynamic range and clipping of the selected tracks"));
+        analyseAction->setCustomizable(true);
+        connect(analyseAction, &NAction::triggered, [player]() {
+            player->scanTracks(player->playlistWidget()->selectedFiles());
+        });
+        m_playlistContextMenu->addAction(analyseAction);
+    }
+
     for (int i = 1; i <= 3; ++i) {
         QString num = QString::number(i);
 

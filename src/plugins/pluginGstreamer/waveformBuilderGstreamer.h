@@ -20,6 +20,8 @@
 
 #include "abstractWaveformBuilder.h"
 #include "bpmDetector.h"
+#include "trackAnalyzer.h"
+#include "trackScannerGstreamer.h"
 #include "global.h"
 #include "plugin.h"
 #include "waveformBuilderInterface.h"
@@ -40,6 +42,10 @@ private:
     bool m_bpmRequested;
     bool m_bpmActive;
     NBpmDetector m_bpmDetector;
+    bool m_analysisRequested;
+    bool m_analysisActive;
+    NTrackAnalyzer m_analyzer;
+    NTrackScanner *m_scanner;
     qreal position() const;
 
 private slots:
@@ -47,10 +53,13 @@ private slots:
 
 signals:
     void bpmDetected(const QString &file, qreal bpm);
+    void analysisDetected(const QString &file, const NTrackAnalysis &analysis);
+    void scanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm, bool ok);
 
 public:
     NWaveformBuilderGstreamer(QObject *parent = NULL)
-        : NWaveformBuilderInterface(parent), m_bpmRequested(false), m_bpmActive(false)
+        : NWaveformBuilderInterface(parent), m_bpmRequested(false), m_bpmActive(false),
+          m_analysisRequested(false), m_analysisActive(false), m_scanner(NULL)
     {}
     ~NWaveformBuilderGstreamer();
 
@@ -60,6 +69,9 @@ public:
 
     void start(const QString &file);
     void setBpmDetection(bool enabled) { m_bpmRequested = enabled; }
+    void setAnalysis(bool enabled) { m_analysisRequested = enabled; }
+    bool scanFile(const QString &file, bool detectBpm);
+    void cancelScan();
     void stop();
     void positionAndIndex(float &pos, int &index)
     {

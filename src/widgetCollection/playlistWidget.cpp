@@ -1250,7 +1250,7 @@ SortKind sortKindForFormat(const QString &format)
     if (format.contains("%k")) {
         return SortKey;
     }
-    for (const char *tag : {"%M", "%y", "%n", "%B", "%s", "%b", "%C"}) {
+    for (const char *tag : {"%M", "%y", "%n", "%B", "%s", "%b", "%C", "%U", "%R", "%X"}) {
         if (format.contains(tag)) {
             return SortNumber;
         }
@@ -1280,6 +1280,9 @@ double parseDuration(const QString &text)
 // first number in the text ("320 kbps" -> 320); NaN-free: -1 if none
 double parseNumber(const QString &text)
 {
+    if (text == "No") { // the Clipped column: not clipped sorts below any amount of clipping
+        return 0;
+    }
     static const QRegularExpression number("[-+]?\\d+(?:[.,]\\d+)?");
     QRegularExpressionMatch m = number.match(text);
     if (!m.hasMatch()) {
