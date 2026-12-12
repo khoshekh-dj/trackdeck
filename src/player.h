@@ -85,6 +85,7 @@ private:
     void connectSignals();
     void loadCoverArt(const QString &file);
     bool lacksTempoOrKeyTag(const QString &file);
+    bool needsTempoKeyDetection(const QString &file);
     void prepareBpmDetection(const QString &file);
     void prepareAnalysis(const QString &file);
     void updateClipMarks(const QString &file);
