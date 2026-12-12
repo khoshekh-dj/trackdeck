@@ -75,6 +75,7 @@
 
   .styles { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 28px 0 8px; }
   .pair { display: grid; grid-template-columns: 5fr 7fr; gap: 48px; padding: 36px 0 8px; align-items: start; }
+  .pair + .row { margin-top: 28px; border-top: var(--rule); } /* a row after a picture keeps its rule */
   .pair ul { margin: 0; padding: 0; list-style: none; border-top: var(--rule); }
   .pair li { padding: 12px 0; border-bottom: var(--rule); }
   .pair li b { display: inline-block; min-width: 7.5em; }
@@ -204,7 +205,7 @@
   </div>
 
   <!-- SIDE B -->
-  <div class="side-head" id="side-b"><h2>Side B: know it</h2><span class="mono soft">B1&ndash;B3</span></div>
+  <div class="side-head" id="side-b"><h2>Side B: know it</h2><span class="mono soft">B1&ndash;B4</span></div>
 
   <div class="row">
     <span class="no">B1</span><h3>BPM detection</h3>
@@ -223,7 +224,7 @@
 
   <div class="row">
     <span class="no">B3</span><h3>Columns from your tags</h3>
-    <div class="body"><p>Artist, Title, Album, Genre, Key, Label, BPM, Year, Bitrate and Duration. Pick the ones you want and drag them into order. BPM and Year sort as numbers, Duration as time, and empty cells go last.</p></div>
+    <div class="body"><p>Artist, Title, Album, Genre, Key, Label, BPM, Year, Bitrate and Duration, plus LUFS, DR, Clipped and Format from 1.3.5. Pick the ones you want and drag them into order. BPM and Year sort as numbers, Duration as time, and empty cells go last.</p></div>
   </div>
 
   <div class="pair">
@@ -234,6 +235,15 @@
       <li><b>Playback</b> follows the order you see</li>
     </ul>
     <figure><img src="assets/keysort.jpg" width="1600" height="733" alt="Playlist sorted by key: 2A, 4A, 5A, 7A, 8A, 9A, 11A, 12A" loading="lazy"><figcaption class="mono"><span>Fig. 3 &mdash; Playlist in Camelot order, orange accent</span></figcaption></figure>
+  </div>
+
+  <div class="row">
+    <span class="no">B4</span><h3>Loudness, dynamics, clipping</h3>
+    <div class="body">
+      <p>See how loud each track is mastered, how much dynamic range it keeps, and whether it clips, before it goes anywhere near a set. TrackDeck measures it while the track loads, or for a whole selection with Analyse Tracks, and remembers the result.</p>
+      <p>Clipped passages show as red marks on the waveform: the more clipping, the brighter the mark.</p>
+      <p class="note">New in 1.3.5 &middot; LUFS (EBU R128) &middot; DR &middot; share of samples clipped &middot; sortable columns</p>
+    </div>
   </div>
 
   <!-- BONUS -->
