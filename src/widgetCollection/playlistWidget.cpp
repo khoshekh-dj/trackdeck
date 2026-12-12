@@ -78,6 +78,11 @@ NPlaylistWidget::NPlaylistWidget(QWidget *parent) : QListWidget(parent)
     m_itemDrag = NULL;
     m_fetchRunning = 0;
     m_sortWaitingForFetch = false;
+    m_sortLoadRow = -1;
+    m_sortLoadTimer = new QTimer(this);
+    m_sortLoadTimer->setSingleShot(true);
+    m_sortLoadTimer->setInterval(0);
+    connect(m_sortLoadTimer, &QTimer::timeout, this, &NPlaylistWidget::continueSortLoad);
     m_pressOnItem = false;
     m_fileDrop = false;
     m_dragStart = DragStartInside;
@@ -1321,6 +1326,7 @@ void NPlaylistWidget::updateSortIndicator()
 
 void NPlaylistWidget::clearSortState()
 {
+    stopSortLoad();
     m_sortWaitingForFetch = false;
     m_presortOrder.clear();
     if (m_sortColumn != -1) {
@@ -1364,6 +1370,7 @@ void NPlaylistWidget::sortByColumn(int column)
 
     // clicks cycle: ascending -> descending -> back to the order before sorting
     if (column == m_sortColumn && m_sortOrder == Qt::DescendingOrder) {
+        stopSortLoad();
         m_sortWaitingForFetch = false;
         QList<QListWidgetItem *> original = m_presortOrder;
         m_presortOrder.clear();
@@ -1386,17 +1393,50 @@ void NPlaylistWidget::sortByColumn(int column)
     m_sortOrder = order;
     updateSortIndicator();
 
-    // every row needs its column values, not only the visible ones; files
-    // still being fetched from the cloud are sorted once they arrive
-    QString titleFormat = NSettings::instance()->value("PlaylistTrackInfo").toString();
-    for (int i = 0; i < count(); ++i) {
-        refreshItemData(itemAtRow(i), titleFormat);
+    // every row needs its column values, not only the visible ones
+    m_sortWaitingForFetch = false;
+    m_sortLoadRow = 0;
+    viewport()->setCursor(Qt::BusyCursor);
+    continueSortLoad();
+}
+
+void NPlaylistWidget::stopSortLoad()
+{
+    if (m_sortLoadRow < 0) {
+        return;
     }
+    m_sortLoadTimer->stop();
+    m_sortLoadRow = -1;
+    viewport()->unsetCursor();
+}
+
+void NPlaylistWidget::continueSortLoad()
+{
+    if (m_sortLoadRow < 0 || m_sortColumn < 0) {
+        stopSortLoad();
+        return;
+    }
+
+    // reading tags takes milliseconds a file (longer on USB or network
+    // drives): read for at most 25 ms, then let the window repaint
+    QString titleFormat = NSettings::instance()->value("PlaylistTrackInfo").toString();
+    QElapsedTimer budget;
+    budget.start();
+    while (m_sortLoadRow < count()) {
+        refreshItemData(itemAtRow(m_sortLoadRow++), titleFormat);
+        if (m_sortLoadRow < count() && budget.elapsed() > 25) {
+            m_sortLoadTimer->start();
+            return;
+        }
+    }
+    stopSortLoad();
+
+    // files still being fetched from the cloud are sorted once they arrive
     if (!m_fetchPending.isEmpty()) {
         m_sortWaitingForFetch = true;
         return;
     }
-    sortRows(column, order);
+    sortRows(m_sortColumn, m_sortOrder);
 }
 
 void NPlaylistWidget::sortRows(int column, Qt::SortOrder order)
