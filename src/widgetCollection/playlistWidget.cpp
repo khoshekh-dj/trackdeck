@@ -410,7 +410,12 @@ void NPlaylistWidget::removeFiles(const QStringList &files)
 
     std::reverse(rowsToRemove.begin(), rowsToRemove.end());
     for (int row : rowsToRemove) {
-        delete takeItem(row);
+        NPlaylistWidgetItem *removed = reinterpret_cast<NPlaylistWidgetItem *>(takeItem(row));
+        if (m_playingItem == removed) {
+            m_playingItem = NULL;
+        }
+        m_itemMap.remove(removed->data(N::IdRole).toInt()); // no stale pointer left to look up
+        delete removed;
     }
 
     viewport()->update();
@@ -767,11 +772,19 @@ void NPlaylistWidget::addItems(const QList<NPlaylistDataItem> &dataItems)
     emit itemsChanged();
 }
 
+// Deletes every item. The id map must go with them: the engine can still report an id from the
+// old list (the next track it had queued), and looking that up would hand back a freed item.
+void NPlaylistWidget::clearItems()
+{
+    m_playingItem = NULL;
+    m_itemMap.clear();
+    clear();
+}
+
 void NPlaylistWidget::setFiles(const QStringList &files)
 {
     clearSortState();
-    clear();
-    m_playingItem = NULL;
+    clearItems();
     foreach (QString path, files)
         addItem(new NPlaylistWidgetItem(QFileInfo(path)));
 
@@ -784,8 +797,7 @@ void NPlaylistWidget::setFiles(const QStringList &files)
 void NPlaylistWidget::setItems(const QList<NPlaylistDataItem> &dataItems)
 {
     clearSortState();
-    clear();
-    m_playingItem = NULL;
+    clearItems();
 
     foreach (NPlaylistDataItem dataItem, dataItems)
         addItem(new NPlaylistWidgetItem(dataItem));
@@ -799,8 +811,7 @@ void NPlaylistWidget::setItems(const QList<NPlaylistDataItem> &dataItems)
 bool NPlaylistWidget::setPlaylist(const QString &file)
 {
     clearSortState();
-    clear();
-    m_playingItem = NULL;
+    clearItems();
 
     QList<NPlaylistDataItem> dataItemsList = NPlaylistStorage::readM3u(file);
 
