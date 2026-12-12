@@ -81,6 +81,7 @@ private:
     bool m_sortWaitingForFetch; // a sort is waiting for cloud files to arrive
     void applyOrder(const QList<QListWidgetItem *> &order);
     void clearSortState();
+    void clearItems();
     void updateSortIndicator();
     // << columns mode
 
