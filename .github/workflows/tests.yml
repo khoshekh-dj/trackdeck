@@ -22,7 +22,7 @@ jobs:
           set -e
           mkdir -p /tmp/tests && cd /tmp/tests
           failed=0
-          for t in testTrackAnalyzer testBpmDetector testKeyDetector testTrackCache testTagEditor; do
+          for t in testTrackAnalyzer testBpmDetector testKeyDetector testTrackCache testWaveformCache testTagEditor; do
             mkdir -p $t && (cd $t && qmake "$GITHUB_WORKSPACE/tests/$t.pro" && make -j"$(nproc)")
             echo "::group::$t"
             if ! QT_QPA_PLATFORM=offscreen ./$t/$t; then failed=1; fi

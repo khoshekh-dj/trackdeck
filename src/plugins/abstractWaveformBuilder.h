@@ -17,27 +17,36 @@
 #define N_ABSTRACT_WAVEFORM_BUILDER_H
 
 #include <QCache>
-#include <QHash>
+#include <QString>
 
 #include "waveformPeaks.h"
-
-class QString;
 
 class NAbstractWaveformBuilder
 {
 private:
     int m_oldIndex;
     float m_oldPos;
-    bool m_cacheLoaded;
-    QString m_cacheFile;
+    bool m_cacheReady;
+    QString m_cacheDir;    // one small file per track
+    QString m_legacyFile;  // the single file older versions kept every waveform in
 
-    void cacheLoad();
-    void cacheSave();
+    void prepareCache();
+    void importLegacyCache();
+    QByteArray pathHash(const QString &file) const;
+    QString cacheFileFor(const QByteArray &hash) const;
+    static QString modifiedStamp(const QString &file);
+    bool writeCacheFile(const QByteArray &hash, const QString &modified,
+                        const NWaveformPeaks &peaks) const;
 
 protected:
     NWaveformPeaks m_peaks;
-    QCache<QByteArray, NWaveformPeaks> m_peaksCache;
-    QHash<QByteArray, QString> m_dateHash;
+    struct CachedPeaks
+    {
+        QString modified; // the track's modification time when the waveform was made
+        NWaveformPeaks peaks;
+    };
+    // the most recently used waveforms, in memory (about 80 KB each); the rest are on disk
+    QCache<QByteArray, CachedPeaks> m_peaksCache;
 
     virtual void reset();
     virtual qreal position() const = 0;

@@ -29,19 +29,25 @@ class NAnalysisThrottle
 public:
     NAnalysisThrottle() { m_timer.start(); }
 
-    // Call at the start of the work on a buffer...
+    // Around the work on a buffer: start() before, stop() after.
     void start() { m_timer.restart(); }
+    void stop() { m_busyNs += m_timer.nsecsElapsed(); }
 
-    // ...and after it. Work is added up and the sleep taken in steps of about 10 ms, because
-    // a sleep of less than a few milliseconds lasts much longer than asked.
-    void pace(double factor = 1.0)
+    // Then, with no lock held: sleeps once about 10 ms of work has added up, because a sleep of
+    // less than a few milliseconds lasts much longer than asked.
+    void sleepIfDue(double factor = 1.0)
     {
-        m_busyNs += m_timer.nsecsElapsed();
         if (m_busyNs >= 10000000) {
             QThread::usleep((unsigned long)(m_busyNs / 1000 * factor));
             m_busyNs = 0;
         }
-        m_timer.restart();
+    }
+
+    // stop() and sleepIfDue() together, for callers that hold no lock
+    void pace(double factor = 1.0)
+    {
+        stop();
+        sleepIfDue(factor);
     }
 
 private:
