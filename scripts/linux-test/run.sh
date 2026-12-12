@@ -17,7 +17,10 @@ git ls-files -z --cached --others --exclude-standard \
     | tar --null -T - -czf "$OUT/src.tgz"
 
 echo "== build and test in the container"
-podman run --rm --userns=keep-id \
+# KEEP_BUILD=1 keeps the build in a volume between runs, so reruns only recompile what changed
+BUILD_VOLUME=()
+[ -n "${KEEP_BUILD:-}" ] && BUILD_VOLUME=(-e KEEP_BUILD=1 -v trackdeck-linux-build:/home/tester/build)
+podman run --rm --userns=keep-id "${BUILD_VOLUME[@]}" \
     -v "$OUT":/out:Z \
     -v "$PWD/scripts/linux-test/inside.sh":/inside.sh:ro,Z \
     trackdeck-linux-test bash /inside.sh
