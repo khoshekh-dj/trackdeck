@@ -5,6 +5,9 @@
 #include <QStandardPaths>
 
 #include "plugins/pluginTaglib/tagReaderTaglib.h"
+#include <fileref.h>
+#include <tag.h>
+#include "plugins/pluginTaglib/tagLibFileRef.h"
 
 typedef QMap<QString, QStringList> Tags;
 
@@ -189,6 +192,50 @@ private slots:
         QFile f(file);
         QVERIFY(f.open(QIODevice::ReadOnly));
         QCOMPARE(f.readAll(), before);
+    }
+
+    // The shared file is closed after a moment unused: holding it open stopped USB
+    // drives ejecting, locked it on Windows and hid changes made by other apps.
+    void theFileIsClosedWhenNotInUse()
+    {
+        QString file = work("sample.flac");
+        Tags before = readFresh(file);
+        QVERIFY(!before.contains("Error"));
+        QVERIFY(NTaglib::_tagRef);
+        QTRY_VERIFY_WITH_TIMEOUT(!NTaglib::_tagRef, N_TAGLIB_CLOSE_MS + 2000);
+
+        // and reading again just reopens it
+        m_reader.setSource(file);
+        QVERIFY(NTaglib::_tagRef);
+        QCOMPARE(m_reader.getTags(), before);
+    }
+
+    void readsKeepTheFileOpen()
+    {
+        QString file = work("sample.flac");
+        readFresh(file);
+        for (int i = 0; i < 3; ++i) { // used again before the countdown ends
+            QTest::qWait(N_TAGLIB_CLOSE_MS * 2 / 3);
+            m_reader.setSource(file);
+            QVERIFY(NTaglib::_tagRef);
+        }
+    }
+
+    void changesByAnotherAppAreSeen()
+    {
+        QString file = work("sample.ogg");
+        readFresh(file);
+        QCOMPARE(m_reader.getTags().value("ALBUM"), QStringList("Original Album"));
+        {
+            // another app retags the file
+            TagLib::FileRef other(file.toUtf8().constData());
+            QVERIFY(!other.isNull());
+            other.tag()->setAlbum("Changed Elsewhere");
+            QVERIFY(other.save());
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(!NTaglib::_tagRef, N_TAGLIB_CLOSE_MS + 2000);
+        m_reader.setSource(file);
+        QCOMPARE(m_reader.getTags().value("ALBUM"), QStringList("Changed Elsewhere"));
     }
 };
 

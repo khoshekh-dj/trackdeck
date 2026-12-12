@@ -79,6 +79,12 @@ private:
     void sortByColumn(int column);
     void sortRows(int column, Qt::SortOrder order);
     bool m_sortWaitingForFetch; // a sort is waiting for cloud files to arrive
+    // rows not yet shown have no column values: a sort reads them a slice at a
+    // time between repaints, then sorts; -1 when no sort is reading
+    int m_sortLoadRow;
+    QTimer *m_sortLoadTimer;
+    void continueSortLoad();
+    void stopSortLoad();
     void applyOrder(const QList<QListWidgetItem *> &order);
     void clearSortState();
     void clearItems();

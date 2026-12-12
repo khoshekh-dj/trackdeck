@@ -223,15 +223,23 @@ qreal NWaveformBuilderGstreamer::position() const
         return 0;
     }
 
-    gint64 len, pos;
-    gst_element_query_duration(m_playbin, GST_FORMAT_TIME, &len);
-    gst_element_query_position(m_playbin, GST_FORMAT_TIME, &pos);
+    // either query can fail (still starting, or a broken file): then the
+    // values are unset, and the length can be 0
+    gint64 len = 0, pos = 0;
+    if (!gst_element_query_duration(m_playbin, GST_FORMAT_TIME, &len) ||
+        !gst_element_query_position(m_playbin, GST_FORMAT_TIME, &pos) || len <= 0 || pos < 0) {
+        return 0;
+    }
 
-    return (qreal)pos / len;
+    return qMin((qreal)1, (qreal)pos / len);
 }
 
 void NWaveformBuilderGstreamer::update()
 {
+    if (!m_playbin) {
+        m_timer->stop();
+        return;
+    }
     GstBus *bus = gst_pipeline_get_bus(GST_PIPELINE(m_playbin));
     GstMessage *msg = gst_bus_pop_filtered(bus, GstMessageType(GST_MESSAGE_EOS | GST_MESSAGE_ERROR));
     if (msg) {
@@ -272,17 +280,28 @@ void NWaveformBuilderGstreamer::update()
                 break;
             }
             case GST_MESSAGE_ERROR: {
-                gchar *debug;
+                gchar *debug = NULL;
                 GError *err = NULL;
 
                 gst_message_parse_error(msg, &err, &debug);
                 g_free(debug);
 
-                qWarning() << "WaveformBuilder :: error ::" << QString::fromUtf8(err->message);
+                qWarning() << "WaveformBuilder :: error ::"
+                           << (err ? QString::fromUtf8(err->message) : QString()) << m_currentFile;
                 if (err) {
                     g_error_free(err);
                 }
-                break;
+                // give up on this file: the timer kept polling the broken pipeline
+                // every 100 ms, and the pipeline kept the file open
+                {
+                    QMutexLocker locker(&_mutex);
+                    m_bpmActive = false;
+                    m_analysisActive = false;
+                }
+                gst_message_unref(msg);
+                gst_object_unref(bus);
+                stop();
+                return;
             }
             default:
                 break;

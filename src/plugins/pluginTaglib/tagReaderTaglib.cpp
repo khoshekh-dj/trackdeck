@@ -38,13 +38,35 @@
 #include <wavfile.h>
 #include <wavproperties.h>
 
+#include <QCoreApplication>
 #include <QFileInfo>
+#include <QPointer>
+#include <QTimer>
 #include <QTextCodec>
 
 #include "tagLibFileRef.h"
 
 TagLib::FileRef *NTaglib::_tagRef;
 QString NTaglib::_filePath;
+
+void NTaglib::close()
+{
+    delete _tagRef;
+    _tagRef = NULL;
+    _filePath.clear();
+}
+
+void NTaglib::closeSoon()
+{
+    static QPointer<QTimer> timer; // goes with the application
+    if (!timer) {
+        timer = new QTimer(QCoreApplication::instance());
+        timer->setSingleShot(true);
+        timer->setInterval(N_TAGLIB_CLOSE_MS);
+        QObject::connect(timer, &QTimer::timeout, []() { NTaglib::close(); });
+    }
+    timer->start();
+}
 
 NTagReaderTaglib::NTagReaderTaglib(QObject *parent) : NTagReaderInterface(parent)
 {
@@ -66,7 +88,8 @@ void NTagReaderTaglib::init()
 
 void NTagReaderTaglib::setSource(const QString &file)
 {
-    if (NTaglib::_filePath == file) {
+    if (NTaglib::_filePath == file && NTaglib::_tagRef) {
+        NTaglib::closeSoon(); // still in use
         return;
     }
 
@@ -92,6 +115,13 @@ void NTagReaderTaglib::setSource(const QString &file)
 #endif
 
     m_isValid = NTaglib::_tagRef->file() && NTaglib::_tagRef->file()->isValid();
+    NTaglib::closeSoon();
+}
+
+bool NTagReaderTaglib::valid() const
+{
+    // the shared file may have been closed since, or reopened by the cover reader
+    return m_isValid && NTaglib::_tagRef && !NTaglib::_tagRef->isNull();
 }
 
 void NTagReaderTaglib::setEncoding(const QString &encoding)
@@ -146,7 +176,7 @@ static QString id3v2Name(TagLib::ID3v2::Tag *tag)
 QStringList NTagReaderTaglib::tagFormats() const
 {
     QStringList formats;
-    if (!m_isValid) {
+    if (!valid()) {
         return formats;
     }
     TagLib::File *f = NTaglib::_tagRef->file();
@@ -184,7 +214,7 @@ QStringList NTagReaderTaglib::tagFormats() const
 
 bool NTagReaderTaglib::savesId3v2() const
 {
-    if (!m_isValid) {
+    if (!valid()) {
         return false;
     }
     TagLib::File *f = NTaglib::_tagRef->file();
@@ -194,7 +224,7 @@ bool NTagReaderTaglib::savesId3v2() const
 
 QString NTagReaderTaglib::getTag(QChar ch) const
 {
-    if (!m_isValid) {
+    if (!valid()) {
         return "";
     }
 
@@ -406,7 +436,7 @@ NTagReaderTaglib::QMapToTMap(const QMap<QString, QStringList> &qmap) const
 
 QMap<QString, QStringList> NTagReaderTaglib::getTags() const
 {
-    if (!m_isValid) { // workaround to relay the error
+    if (!valid()) { // workaround to relay the error
         QMap<QString, QStringList> tags;
         tags["Error"] = QStringList() << "Invalid";
         return tags;
@@ -416,6 +446,11 @@ QMap<QString, QStringList> NTagReaderTaglib::getTags() const
 
 QMap<QString, QStringList> NTagReaderTaglib::setTags(const QMap<QString, QStringList> &tags)
 {
+    if (!valid()) {
+        QMap<QString, QStringList> failed;
+        failed["Error"] = QStringList() << "Write";
+        return failed;
+    }
     TagLib::PropertyMap properties(QMapToTMap(tags));
     QMap<QString, QStringList> unsaved = TMapToQMap(
         NTaglib::_tagRef->file()->setProperties(properties));
@@ -432,7 +467,7 @@ QMap<QString, QStringList> NTagReaderTaglib::setTags(const QMap<QString, QString
 QMap<QString, QStringList> NTagReaderTaglib::updateTags(const QMap<QString, QStringList> &changes)
 {
     QMap<QString, QStringList> failed;
-    if (!m_isValid || !NTaglib::_tagRef || NTaglib::_tagRef->isNull()) {
+    if (!valid()) {
         failed["Error"] = QStringList() << "Write";
         return failed;
     }
