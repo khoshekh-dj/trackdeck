@@ -91,11 +91,18 @@ public:
     ModalCloser()
     {
         connect(&m_timer, &QTimer::timeout, this, [this]() {
-            QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-            if (box && !box->property("closedByTest").toBool()) {
-                box->setProperty("closedByTest", true);
+            QWidget *modal = QApplication::activeModalWidget();
+            if (!modal || modal->property("closedByTest").toBool()) {
+                return;
+            }
+            modal->setProperty("closedByTest", true);
+            if (QMessageBox *box = qobject_cast<QMessageBox *>(modal)) {
                 seen << box->text();
                 box->reject();
+            } else { // any other modal window would wait just the same
+                seen << QString("%1 \"%2\"").arg(modal->metaObject()->className(),
+                                                 modal->windowTitle());
+                modal->close();
             }
         });
         m_timer.start(20);
@@ -175,6 +182,11 @@ static QStringList g_problems;
 
 static void childMessageHandler(QtMsgType type, const QMessageLogContext &, const QString &msg)
 {
+    // offscreen on Windows, Qt can't turn the system's menu icons into pixmaps; on a real
+    // display it can, so this isn't a problem with TrackDeck
+    if (msg.startsWith("QPixmap::fromWinHICON")) {
+        return;
+    }
     fprintf(stderr, "%s\n", qPrintable(msg));
     if (msg.startsWith("Skin script error") || (type >= QtCriticalMsg) ||
         msg.contains("QUiLoader") || msg.contains("ReferenceError") ||
@@ -614,7 +626,9 @@ private slots:
         NSettings::instance()->setValue("DisplayMoveToTrashConfirmDialog", true);
         {
             ModalCloser closer; // answers Cancel
+            qInfo("Move To Trash with the question: answering Cancel");
             trash->trigger();
+            qInfo("question answered: %s", qPrintable(closer.seen.join(" | ")));
             QCOMPARE(closer.seen.size(), 1);
         }
         QCOMPARE(playlist()->count(), 3); // was: Cancel removed the selected tracks
@@ -628,7 +642,13 @@ private slots:
         NSettings::instance()->setValue("CustomTrashCommand",
                                         QString("mv '%p' '%1/'").arg(m_dir.filePath("trash")));
         NSettings::instance()->setValue("DisplayMoveToTrashConfirmDialog", false);
-        trash->trigger();
+        qInfo("Move To Trash without the question");
+        {
+            ModalCloser closer; // nothing should ask; if something does, say what
+            trash->trigger();
+            QVERIFY2(closer.seen.isEmpty(), qPrintable("unexpected: " + closer.seen.join(" | ")));
+        }
+        qInfo("trashed");
         QCOMPARE(playlist()->count(), 1); // was: trashed tracks stayed in the playlist
         QCOMPARE(playlist()->itemAtRow(0)->data(N::PathRole).toString(), files.at(1));
         QVERIFY(!QFile::exists(files.at(0)));
