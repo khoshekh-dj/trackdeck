@@ -84,6 +84,11 @@ mv -f "$APPDIR/usr/bin/$(basename "$GSTSCANNER")" "$APPDIR/usr/bin/gst-plugin-sc
 # --- licences ---------------------------------------------------------------
 mkdir -p "$APPDIR/usr/share/licenses/TrackDeck"
 cp LICENSE.GPL3 "$APPDIR/usr/share/licenses/TrackDeck/"
+# QM-DSP (key detection) and its kissfft are compiled into the GStreamer plugin
+mkdir -p "$APPDIR/usr/share/licenses/qm-dsp"
+cp 3rdParty/qm-dsp/COPYING "$APPDIR/usr/share/licenses/qm-dsp/"
+cp 3rdParty/qm-dsp/README-TrackDeck.txt "$APPDIR/usr/share/licenses/qm-dsp/INFO.txt"
+cp 3rdParty/qm-dsp/ext/kissfft/COPYING "$APPDIR/usr/share/licenses/qm-dsp/COPYING-kissfft"
 printf '%s\n' "TrackDeck, based on Nulloy by Sergey Vlasov (https://github.com/nulloy/nulloy)" \
     "License: GPL-3.0. Source: https://github.com/khoshekh-dj/trackdeck" "Skins: CC-BY-SA 3.0." \
     > "$APPDIR/usr/share/licenses/TrackDeck/INFO.txt"
