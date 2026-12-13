@@ -1,3 +1,32 @@
+* 1.3.5, Sun Dec 13 2026
+- New: loudness (LUFS), dynamic range (DR) and clipping are measured while a track loads, shown in new LUFS, DR and Clipped playlist columns, and clipping is marked in red on the waveform (brighter where there's more of it). Preferences > Track Information sets the longest track to analyse automatically, from 15 minutes to no limit, or turns it off
+- New: right-click > Analyse Tracks analyses the selected tracks in the background (LUFS, DR, clipping, and any missing BPM or key) without touching the playing track; Stop Analysing in the same menu stops it, and a file that delivers no audio for 30 s is skipped
+- New: the musical key of tracks without a key tag is detected (QM-DSP, Queen Mary University of London) and shown in the Key column with a *, in the chosen key notation. Tags always win, and only what the tags don't give is measured
+- New: Format column (MP3, FLAC, AIFF, ...)
+- New: Preferences > Track Information > Waveform style: Blue, RGB (balanced), 3-Band (low, mid and high bands in blue, amber and white), Vivid RGB, Accent colour, or the skin's single colour. The visualiser follows it; existing settings carry over
+- New: right-click > Copy Artist - Title (one line per selected track) and Search Online (a web search for the first selected track)
+- New: Preferences > General: "Ask before moving files to the Trash" and "Ask before saving tags", so "Don't ask again" can be undone
+- Change: BPM detection checks aubio's tempo against a second estimate, fixing tracks read at two thirds of their tempo; drum & bass comes out at full speed (174, not 87)
+- Change: analysis uses about half a CPU core instead of a whole one
+- Change: Move To Trash asks once for the whole selection instead of once per file, and warns when files are in iCloud Drive or OneDrive, where the Trash removes them from every device
+- Change: numbers in names sort as numbers on every platform ("Track 2" before "Track 10"; Linux sorted them as text)
+- Fix: Move To Trash: Cancel took the selected tracks out of the playlist, and trashed tracks stayed in it
+- Fix: sorting a column froze the window on long playlists; the tags are now read in short steps between repaints
+- Fix: Windows (since 1.3.3): the skin script stopped partway with an error, so the minimize and close buttons didn't move to the right and part of the window set-up was skipped; 7 of the 10 skins were affected
+- Fix: the waveform or analysis could stop partway through a track (a GStreamer callback returned no value)
+- Fix: a file GStreamer can't decode no longer keeps the waveform builder polling it, or keeps the file open
+- Fix: TrackDeck no longer keeps the last-read file open: a USB drive can be ejected, and on Windows other apps can rename or retag the file; tag changes made by other apps show up
+- Fix: a small memory leak for every track played
+- Fix: a crash after replacing or removing tracks while the next track was queued
+- Fix: macOS dark mode: drop-down text was black on a dark button
+- Fix: Analyse Tracks skipped a track that still needed its BPM or key
+- Change: the BPM, key and loudness results share one cache file per profile (trackdeck.tracks; the old .bpm and .analysis files are imported), and the waveform cache keeps one file per track, written safely, instead of 100 tracks in one file
+- Change: skin script errors are logged with the file and line (in the terminal, or the log file with --log); they were silently ignored
+- Change: TRACKDECK_SETTINGS_DIR puts the settings, playlist and caches in another folder
+- Change: the Intel Mac download is the macOS 12 build (runs on macOS 12 Monterey and newer); the separate macOS 15 Intel build is gone
+- Build: unit tests run with warnings as errors and under AddressSanitizer, UndefinedBehaviorSanitizer and LeakSanitizer; new app-level tests start the real player with every skin and check Preferences, the menus and the playlist window; TrackDeck's own code builds without compiler warnings
+- Build: QM-DSP's licence is included in the macOS and Windows packages
+
 * 1.3.4, Sun Dec 6 2026
 - New: install on macOS with Homebrew: brew install --cask khoshekh-dj/trackdeck/trackdeck
 - New: install on Windows with winget (winget install Khoshekh.TrackDeck) or Scoop (scoop bucket add trackdeck https://github.com/khoshekh-dj/scoop-trackdeck, then scoop install trackdeck)
