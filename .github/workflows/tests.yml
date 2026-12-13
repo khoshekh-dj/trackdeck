@@ -28,7 +28,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y qtbase5-dev qt5-qmake libtag1-dev libaubio-dev pkg-config ffmpeg \
-            libgstreamer1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good
 
       - name: Build and run the tests
         run: scripts/run-unit-tests.sh ${{ matrix.mode }} /tmp/tests
