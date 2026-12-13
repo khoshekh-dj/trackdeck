@@ -21,7 +21,9 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDoubleSpinBox>
+#include <QElapsedTimer>
 #include <QFile>
+#include <QHeaderView>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QProcess>
@@ -36,7 +38,9 @@
 #include "multiLineEdit.h"
 #include "player.h"
 #include "playlistWidget.h"
+#include "playlistWidgetItem.h"
 #include "preferencesDialog.h"
+#include "tagReaderInterface.h"
 #include "settings.h"
 #include "skinFileSystem.h"
 #include "skinLoader.h"
@@ -132,6 +136,26 @@ static QVariant fieldValue(QWidget *w)
     return QVariant();
 }
 
+
+// a short stereo 16-bit WAV (silence is enough: only the tags and length matter)
+static void writeWav(const QString &path, double seconds)
+{
+    const int rate = 44100;
+    QByteArray pcm(int(seconds * rate) * 4, '\0');
+    QFile f(path);
+    f.open(QIODevice::WriteOnly);
+    QDataStream out(&f);
+    out.setByteOrder(QDataStream::LittleEndian);
+    f.write("RIFF");
+    out << (quint32)(36 + pcm.size());
+    f.write("WAVEfmt ");
+    out << (quint32)16 << (quint16)1 << (quint16)2 << (quint32)rate << (quint32)(rate * 4)
+        << (quint16)4 << (quint16)16;
+    f.write("data");
+    out << (quint32)pcm.size();
+    f.write(pcm);
+}
+
 // --- child process: start the player with one skin -------------------------------------
 
 static QStringList g_problems;
@@ -186,6 +210,62 @@ class TestApp : public QObject
 
     QTemporaryDir m_dir;
     NPlayer *m_player = NULL;
+    int m_fileCounter = 0;
+
+    // test tracks, named so they can be found (and taken out of the Trash) afterwards
+    QString makeTrack(const QMap<QString, QStringList> &tags = {}, double seconds = 0.2)
+    {
+        QString path = m_dir.filePath(QString("testApp-%1-%2.wav")
+                                          .arg(QCoreApplication::applicationPid())
+                                          .arg(++m_fileCounter));
+        writeWav(path, seconds);
+        if (!tags.isEmpty()) {
+            NTagReaderInterface *reader = m_player->tagReader();
+            reader->setSource(path);
+            reader->updateTags(tags);
+            reader->setSource("");
+        }
+        return path;
+    }
+
+    NPlaylistWidget *playlist() { return m_player->playlistWidget(); }
+
+    int column(const QString &label)
+    {
+        QHeaderView *header = playlist()->findChild<QHeaderView *>();
+        for (int i = 0; i < header->model()->columnCount(); ++i) {
+            QString text = header->model()->headerData(i, Qt::Horizontal).toString();
+            if (text == label || text.startsWith(label + " ") || text.endsWith(" " + label)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    void clickHeader(int col) { emit playlist()->findChild<QHeaderView *>()->sectionClicked(col); }
+
+    QStringList columnTexts(int col)
+    {
+        QStringList texts;
+        for (int row = 0; row < playlist()->count(); ++row) {
+            texts << playlist()->itemAtRow(row)->data(N::ColumnsRole).toStringList().value(col);
+        }
+        return texts;
+    }
+
+    // waits until every row has its column values and the sort (if any) is done
+    QStringList settledColumn(int col, const QStringList &until = {})
+    {
+        QElapsedTimer t;
+        t.start();
+        QStringList texts;
+        do {
+            QTest::qWait(20);
+            texts = columnTexts(col);
+        } while (t.elapsed() < 20000 && ((!until.isEmpty() && texts != until) ||
+                                         texts.contains(QString())));
+        return texts;
+    }
 
     // runs a child process with its own settings folder; returns its exit code
     int runChild(const QStringList &args, const QString &settingsDir, QString *output)
@@ -392,7 +472,161 @@ private slots:
         QVERIFY(!stop->isVisible());
     }
 
-    void cleanupTestCase() { delete m_player; }
+
+    // --- the playlist window -------------------------------------------------------------
+
+    void sortingCyclesAscendingDescendingOriginal()
+    {
+        QStringList titles = {"Track 2", "track 10", "Track 1", "B", "a", "C"};
+        QStringList files;
+        for (const QString &t : titles) {
+            files << makeTrack({{"TITLE", {t}}, {"ARTIST", {"Artist"}}});
+        }
+        playlist()->setFiles(files);
+        int title = column("Title");
+        QVERIFY(title >= 0);
+        QCOMPARE(settledColumn(title), titles);
+
+        QStringList ascending = {"a", "B", "C", "Track 1", "Track 2", "track 10"};
+        clickHeader(title);
+        QCOMPARE(settledColumn(title, ascending), ascending); // numbers in names sort as numbers
+
+        QStringList descending = ascending;
+        std::reverse(descending.begin(), descending.end());
+        clickHeader(title);
+        QCOMPARE(settledColumn(title, descending), descending);
+
+        clickHeader(title); // the third click puts the original order back
+        QCOMPARE(settledColumn(title, titles), titles);
+    }
+
+    void numbersSortAsNumbersAndEmptyValuesGoLast()
+    {
+        QStringList files = {makeTrack({{"TITLE", {"slow"}}, {"BPM", {"90"}}}),
+                             makeTrack({{"TITLE", {"none"}}}),
+                             makeTrack({{"TITLE", {"fast"}}, {"BPM", {"174"}}}),
+                             makeTrack({{"TITLE", {"mid"}}, {"BPM", {"128"}}})};
+        playlist()->setFiles(files);
+        int bpm = column("BPM"), title = column("Title");
+        QVERIFY(bpm >= 0);
+        settledColumn(title);
+        clickHeader(bpm);
+        QStringList up = {"slow", "mid", "fast", "none"};
+        QCOMPARE(settledColumn(title, up), up);
+        clickHeader(bpm);
+        QStringList down = {"fast", "mid", "slow", "none"}; // empty last both ways
+        QCOMPARE(settledColumn(title, down), down);
+        clickHeader(bpm);
+    }
+
+    void sortingALongPlaylistDoesNotFreezeTheWindow()
+    {
+        QStringList files;
+        for (int i = 0; i < 1000; ++i) {
+            files << makeTrack({}, 0.02);
+        }
+        playlist()->setFiles(files); // only the rows on screen get read now
+        QTest::qWait(100);
+        int title = column("Title");
+
+        QElapsedTimer call;
+        call.start();
+        clickHeader(title);
+        qint64 blocked = call.elapsed();
+        QElapsedTimer all;
+        all.start();
+        settledColumn(title);
+        QTRY_VERIFY_WITH_TIMEOUT(playlist()->viewport()->cursor().shape() != Qt::BusyCursor, 30000);
+        qInfo("click returned after %lld ms; reading and sorting 1000 rows took %lld ms more",
+              blocked, all.elapsed());
+        // the click hands the reading to slices of at most 25 ms between repaints
+        QVERIFY2(blocked < 100, qPrintable(QString("the window was blocked for %1 ms").arg(blocked)));
+        clickHeader(title);
+        clickHeader(title);
+        playlist()->setFiles({});
+        for (const QString &f : files) {
+            QFile::remove(f);
+        }
+    }
+
+    void shuffleKeepsEveryTrack()
+    {
+        QStringList files;
+        for (int i = 0; i < 30; ++i) {
+            files << makeTrack();
+        }
+        playlist()->setFiles(files);
+        playlist()->shufflePlaylist();
+        QStringList after;
+        for (int row = 0; row < playlist()->count(); ++row) {
+            after << playlist()->itemAtRow(row)->data(N::PathRole).toString();
+        }
+        QCOMPARE(after.size(), files.size());
+        QVERIFY(after != files); // 1 in 30! to fail by chance
+        std::sort(after.begin(), after.end());
+        QStringList sorted = files;
+        std::sort(sorted.begin(), sorted.end());
+        QCOMPARE(after, sorted);
+    }
+
+    void aMissingTrackIsReadOnceItTurnsUp()
+    {
+        QString path = m_dir.filePath("testApp-later.wav");
+        playlist()->setFiles({path});
+        int title = column("Title");
+        QTRY_COMPARE(columnTexts(title).value(0), QString("testApp-later.wav")); // the file name
+        // the drive comes back
+        QString made = makeTrack({{"TITLE", {"Back Again"}}});
+        QVERIFY(QFile::rename(made, path));
+        QTRY_COMPARE_WITH_TIMEOUT(columnTexts(title).value(0), QString("Back Again"), 8000);
+    }
+
+    void moveToTrashCancelKeepsTheTracks()
+    {
+        QStringList files = {makeTrack(), makeTrack(), makeTrack()};
+        playlist()->setFiles(files);
+        playlist()->itemAtRow(0)->setSelected(true);
+        playlist()->itemAtRow(2)->setSelected(true);
+        NAction *trash = m_player->findChild<NAction *>("MoveToTrashAction");
+        QVERIFY(trash);
+
+        NSettings::instance()->setValue("DisplayMoveToTrashConfirmDialog", true);
+        {
+            ModalCloser closer; // answers Cancel
+            trash->trigger();
+            QCOMPARE(closer.seen.size(), 1);
+        }
+        QCOMPARE(playlist()->count(), 3); // was: Cancel removed the selected tracks
+        for (const QString &f : files) {
+            QVERIFY(QFile::exists(f));
+        }
+
+        // Linux has no system Trash here: a custom command moves the files into a folder
+        QDir(m_dir.path()).mkpath("trash");
+        NSettings::instance()->setValue("CustomTrash", true);
+        NSettings::instance()->setValue("CustomTrashCommand",
+                                        QString("mv '%p' '%1/'").arg(m_dir.filePath("trash")));
+        NSettings::instance()->setValue("DisplayMoveToTrashConfirmDialog", false);
+        trash->trigger();
+        QCOMPARE(playlist()->count(), 1); // was: trashed tracks stayed in the playlist
+        QCOMPARE(playlist()->itemAtRow(0)->data(N::PathRole).toString(), files.at(1));
+        QVERIFY(!QFile::exists(files.at(0)));
+        QVERIFY(!QFile::exists(files.at(2)));
+        playlist()->setFiles({});
+    }
+
+    void cleanupTestCase()
+    {
+        delete m_player;
+#ifdef Q_OS_MAC
+        // take our test files back out of the user's Trash
+        QDir trash(QDir::home().filePath(".Trash"));
+        QString ours = QString("testApp-%1-*").arg(QCoreApplication::applicationPid());
+        for (const QString &name : trash.entryList(QStringList() << ours, QDir::Files)) {
+            QFile::remove(trash.filePath(name));
+        }
+#endif
+    }
 };
 
 int main(int argc, char *argv[])
@@ -411,6 +645,8 @@ int main(int argc, char *argv[])
     QTemporaryDir own;
     qputenv("TRACKDECK_SETTINGS_DIR", own.path().toLocal8Bit());
     QApplication app(argc, argv);
+    // sorting follows the language; test with one (a bare container has none)
+    QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
     prepareSettingsDir(own.path());
     TestApp test;
     return QTest::qExec(&test, argc, argv);
