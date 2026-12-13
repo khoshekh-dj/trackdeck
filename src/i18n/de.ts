@@ -472,22 +472,22 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+389"/>
+        <location line="+409"/>
         <source>Unknown error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-210"/>
+        <location line="-214"/>
         <source>No such file or directory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>Invalid path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+210"/>
+        <location line="+212"/>
         <source>Missing GStreamer plugin:&lt;br/&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -681,7 +681,7 @@
 <context>
     <name>NPlaylistWidget</name>
     <message>
-        <location filename="../widgetCollection/playlistWidget.cpp" line="+965"/>
+        <location filename="../widgetCollection/playlistWidget.cpp" line="+964"/>
         <source>Drop media here</source>
         <translation>Medien hierher ziehen</translation>
     </message>
@@ -1503,7 +1503,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>Allgemein</translation>
     </message>
     <message>
-        <location line="+176"/>
+        <location line="+179"/>
         <source>Skin:</source>
         <translation>Skin:</translation>
     </message>
@@ -1553,12 +1553,12 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>Lautstärke in Dezibel anzeigen</translation>
     </message>
     <message>
-        <location line="-606"/>
+        <location line="-609"/>
         <source>Language:</source>
         <translation>Sprache:</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+30"/>
         <source>Switching languages requires restart</source>
         <translation>Das Ändern der Sprache erfordert einen Neustart</translation>
     </message>

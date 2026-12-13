@@ -82,6 +82,7 @@ The fields are Title, Artist, Album, Album artist, Remixer, Date, Genre, BPM, Ke
 - **Mac media keys and Now Playing:** F7, F8 and F9, headphone buttons and Control Center can play, pause and skip tracks.
 - **Window stays reachable:** if TrackDeck was last closed on a display that's no longer connected, it opens on your main screen.
 - **Dark pop-up menus** in the Modern skin.
+- **Languages:** TrackDeck is in English. Partial translations from Nulloy (German, Spanish, French, Korean, Lithuanian, Dutch, Polish, Russian, Ukrainian and Chinese) can be chosen in Preferences → Language; the rest of the text stays in English.
 - **Crash fix:** blank global shortcuts were registered as the "A" key system-wide, which made typing "a" pop up the player and could crash it.
 
 ## Credits and licence

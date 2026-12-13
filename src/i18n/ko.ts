@@ -121,7 +121,7 @@
     <message>
         <location line="+11"/>
         <source>Stop</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">중지</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -472,22 +472,22 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+389"/>
+        <location line="+409"/>
         <source>Unknown error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-210"/>
+        <location line="-214"/>
         <source>No such file or directory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>Invalid path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+210"/>
+        <location line="+212"/>
         <source>Missing GStreamer plugin:&lt;br/&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -673,7 +673,7 @@
 <context>
     <name>NPlaylistWidget</name>
     <message>
-        <location filename="../widgetCollection/playlistWidget.cpp" line="+965"/>
+        <location filename="../widgetCollection/playlistWidget.cpp" line="+964"/>
         <source>Drop media here</source>
         <translation>미디어를 여기에 놓습니다</translation>
     </message>
@@ -1280,7 +1280,7 @@ and &quot;Edit as UTF-8&quot; saves it as Unicode.</source>
     <message>
         <location line="+0"/>
         <source>Stop</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">중지</translation>
     </message>
     <message>
         <location line="+19"/>
@@ -1488,7 +1488,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
 <context>
     <name>PreferencesDialog</name>
     <message>
-        <location filename="../preferencesDialog.ui" line="+1474"/>
+        <location filename="../preferencesDialog.ui" line="+1477"/>
         <source>Top</source>
         <translation>상단</translation>
     </message>
@@ -1762,12 +1762,12 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>가운데</translation>
     </message>
     <message>
-        <location line="-1370"/>
+        <location line="-1373"/>
         <source>Language:</source>
         <translation>언어:</translation>
     </message>
     <message>
-        <location line="+1073"/>
+        <location line="+1076"/>
         <source>Playlist item:</source>
         <translation>재생 목록 항목:</translation>
     </message>
@@ -1892,7 +1892,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>오류 발생 시 로그 대화상자 표시</translation>
     </message>
     <message>
-        <location line="-779"/>
+        <location line="-782"/>
         <source>General</source>
         <translation>일반</translation>
     </message>

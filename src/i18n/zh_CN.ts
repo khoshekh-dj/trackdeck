@@ -472,22 +472,22 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+389"/>
+        <location line="+409"/>
         <source>Unknown error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-210"/>
+        <location line="-214"/>
         <source>No such file or directory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>Invalid path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+210"/>
+        <location line="+212"/>
         <source>Missing GStreamer plugin:&lt;br/&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -673,7 +673,7 @@
 <context>
     <name>NPlaylistWidget</name>
     <message>
-        <location filename="../widgetCollection/playlistWidget.cpp" line="+965"/>
+        <location filename="../widgetCollection/playlistWidget.cpp" line="+964"/>
         <source>Drop media here</source>
         <translation>在这里放入媒体</translation>
     </message>
@@ -1488,7 +1488,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
 <context>
     <name>PreferencesDialog</name>
     <message>
-        <location filename="../preferencesDialog.ui" line="+1474"/>
+        <location filename="../preferencesDialog.ui" line="+1477"/>
         <source>Top</source>
         <translation>顶部</translation>
     </message>
@@ -1762,12 +1762,12 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>中心</translation>
     </message>
     <message>
-        <location line="-1370"/>
+        <location line="-1373"/>
         <source>Language:</source>
         <translation>语言:</translation>
     </message>
     <message>
-        <location line="+1073"/>
+        <location line="+1076"/>
         <source>Playlist item:</source>
         <translation>播放列表项:</translation>
     </message>
@@ -1892,7 +1892,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>在错误的情况下显示日志对话框</translation>
     </message>
     <message>
-        <location line="-779"/>
+        <location line="-782"/>
         <source>General</source>
         <translation>一般</translation>
     </message>

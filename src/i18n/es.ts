@@ -121,7 +121,7 @@
     <message>
         <location line="+11"/>
         <source>Stop</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Parar</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -472,22 +472,22 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+389"/>
+        <location line="+409"/>
         <source>Unknown error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-210"/>
+        <location line="-214"/>
         <source>No such file or directory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>Invalid path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+210"/>
+        <location line="+212"/>
         <source>Missing GStreamer plugin:&lt;br/&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -681,7 +681,7 @@
 <context>
     <name>NPlaylistWidget</name>
     <message>
-        <location filename="../widgetCollection/playlistWidget.cpp" line="+965"/>
+        <location filename="../widgetCollection/playlistWidget.cpp" line="+964"/>
         <source>Drop media here</source>
         <translation>Quitar medio aqui</translation>
     </message>
@@ -1290,7 +1290,7 @@ and &quot;Edit as UTF-8&quot; saves it as Unicode.</source>
     <message>
         <location line="+0"/>
         <source>Stop</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Parar</translation>
     </message>
     <message>
         <location line="+19"/>
@@ -1503,7 +1503,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>General</translation>
     </message>
     <message>
-        <location line="+176"/>
+        <location line="+179"/>
         <source>Skin:</source>
         <translation>Skin(Tema):</translation>
     </message>
@@ -1553,12 +1553,12 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>Mostrar volumen en decibelios (utiliza la ley de Stevens)</translation>
     </message>
     <message>
-        <location line="-606"/>
+        <location line="-609"/>
         <source>Language:</source>
         <translation>Idioma:</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+30"/>
         <source>Switching languages requires restart</source>
         <translation>Cambiar el idiomas requiere reiniciar</translation>
     </message>
