@@ -41,6 +41,11 @@ case "$MODE" in
     *) echo "usage: $0 [plain|werror|sanitize] [build-dir]" >&2; exit 2 ;;
 esac
 
+# Windows (MSYS2): one release build in the build folder, not release/ and debug/
+case "$(uname -s)" in
+    MINGW* | MSYS* | CYGWIN*) set -- "$@" "CONFIG-=debug_and_release" "CONFIG+=release" ;;
+esac
+
 export QT_QPA_PLATFORM=offscreen
 mkdir -p "$BUILD"
 failed=""

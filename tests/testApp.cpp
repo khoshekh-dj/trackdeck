@@ -56,7 +56,15 @@ static void prepareSettingsDir(const QString &dir, const QString &skin = QString
     QDir().mkpath(dir);
     for (const char *sub : {"plugins", "skins"}) {
         QString target = QString(N_TEST_APP_DIR "/") + sub;
+#ifdef Q_OS_WIN
+        // QFile::link makes a .lnk shortcut on Windows, which the loaders don't follow
+        QDir(dir).mkpath(sub);
+        for (const QString &name : QDir(target).entryList(QDir::Files)) {
+            QFile::copy(target + "/" + name, dir + "/" + sub + "/" + name);
+        }
+#else
         QFile::link(target, dir + "/" + sub);
+#endif
     }
     QString binary = QFileInfo(QCoreApplication::applicationFilePath()).completeBaseName();
     QSettings cfg(dir + "/" + binary + ".cfg", QSettings::IniFormat);
