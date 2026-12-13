@@ -69,11 +69,15 @@ void NI18NLoader::init()
         }
     }
 
-    // detect system locale and save to settings
+    // the language chosen in Preferences; otherwise the system's, if its translation is
+    // complete, else English (the Nulloy translations cover only part of TrackDeck)
     QString settingsLanguageTag = NSettings::instance()->value("Language", "").toString();
     QLocale locale = QLocale(settingsLanguageTag);
-    if (settingsLanguageTag.isEmpty()) {
+    if (settingsLanguageTag.isEmpty() || !NSettings::instance()->value("LanguageChosen").toBool()) {
         locale = QLocale::system();
+        if (!isComplete(locale.language())) {
+            locale = QLocale(QLocale::English);
+        }
     }
     if (!_translations.contains(locale.language())) {
         locale = QLocale(QLocale::English);
@@ -86,6 +90,13 @@ void NI18NLoader::init()
         _translator.load(fileInfo.baseName(), fileInfo.absolutePath());
         QCoreApplication::instance()->installTranslator(&_translator);
     }
+}
+
+bool NI18NLoader::isComplete(QLocale::Language language)
+{
+    // add a language here once its .ts has no unfinished strings and a speaker has checked it
+    static const QList<QLocale::Language> complete = {QLocale::English};
+    return complete.contains(language);
 }
 
 QList<QLocale::Language> NI18NLoader::translations()

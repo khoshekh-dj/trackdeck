@@ -155,7 +155,6 @@ static QStringList vNames = QStringList() << "Top"
 static QStringList hNames = QStringList() << "Left"
                                           << "Center"
                                           << "Right";
-static const char *LANGUAGE = QT_TRANSLATE_NOOP("PreferencesDialog", "English");
 
 NPreferencesDialog::~NPreferencesDialog() {}
 
@@ -282,6 +281,11 @@ NPreferencesDialog::NPreferencesDialog(NPlayer *player, QWidget *parent) : QDial
 #if defined Q_OS_MAC
         height = 35;
 #endif
+        // a container with more than one row (the playlist folder and what opening a
+        // playlist does) keeps the height its rows need; fixing it squeezed them into one
+        if (widget->layout() && widget->layout()->minimumSize().height() > height) {
+            continue;
+        }
         widget->setMinimumHeight(height);
         widget->setMaximumHeight(height);
     }
@@ -748,10 +752,21 @@ void NPreferencesDialog::loadSettings()
     int localeIndex;
     ui.languageComboBox->clear();
     foreach (QLocale::Language language, NI18NLoader::translations()) {
+        // the language's own name ("Deutsch (German)"), from Qt rather than the translation
         QString languageString = QLocale::languageToString(language);
-        QString localizedString = NI18NLoader::translate(language, "PreferencesDialog", LANGUAGE);
-        ui.languageComboBox->addItem(QString("%1 (%2)").arg(localizedString).arg(languageString),
-                                     QLocale(language));
+        QString nativeString = QLocale(language).nativeLanguageName();
+        if (!nativeString.isEmpty()) {
+            nativeString[0] = nativeString.at(0).toUpper();
+        } else {
+            nativeString = languageString;
+        }
+        QString item = language == QLocale::English
+                           ? nativeString
+                           : QString("%1 (%2)").arg(nativeString, languageString);
+        if (!NI18NLoader::isComplete(language)) {
+            item += " - " + tr("partly translated");
+        }
+        ui.languageComboBox->addItem(item, QLocale(language));
     }
 
     if (ui.languageComboBox->count() == 1) {
@@ -914,12 +929,16 @@ void NPreferencesDialog::saveSettings()
     // << skins
 
     // translations >>
-    NSettings::instance()->setValue("Language", ui.languageComboBox
-                                                    ->itemData(ui.languageComboBox->currentIndex())
-                                                    .toLocale()
-                                                    .bcp47Name()
-                                                    .split('-')
-                                                    .first());
+    QString language = ui.languageComboBox->itemData(ui.languageComboBox->currentIndex())
+                           .toLocale()
+                           .bcp47Name()
+                           .split('-')
+                           .first();
+    // a language picked here sticks; until then TrackDeck follows the system (see NI18NLoader)
+    if (language != NSettings::instance()->value("Language").toString()) {
+        NSettings::instance()->setValue("LanguageChosen", true);
+    }
+    NSettings::instance()->setValue("Language", language);
     // << translations
 
     // styles >>

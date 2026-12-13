@@ -23,6 +23,9 @@ namespace NI18NLoader
     void init();
     QList<QLocale::Language> translations();
     QString translate(QLocale::Language language, const char *context, const char *sourceText);
+    // a translation that covers all of TrackDeck and that someone has checked; only these
+    // follow the system language, the others are there to choose in Preferences
+    bool isComplete(QLocale::Language language);
 } // namespace NI18NLoader
 
 #endif
