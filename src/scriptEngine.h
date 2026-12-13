@@ -25,6 +25,12 @@ class NScriptEngine : public QScriptEngine
 public:
     NScriptEngine(NPlayer *player);
     virtual ~NScriptEngine(){};
+
+    // evaluate() that logs an uncaught exception ("Skin script error ::" with the
+    // file, line and message) instead of ignoring it
+    QScriptValue evaluateLogged(const QString &program, const QString &fileName);
+    // logs the current uncaught exception, if any; returns whether there was one
+    bool logException(const QString &context);
 };
 
 #endif

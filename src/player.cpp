@@ -136,14 +136,15 @@ NPlayer::NPlayer()
     // TrackDeck's skins; runs first so the skin's script can use it
     QFile commonFile(":skins/common.js");
     commonFile.open(QIODevice::ReadOnly);
-    m_scriptEngine->evaluate(commonFile.readAll(), commonFile.fileName());
+    m_scriptEngine->evaluateLogged(commonFile.readAll(), commonFile.fileName());
     commonFile.close();
 #endif
     QFile scriptFile(scriptFileName);
     scriptFile.open(QIODevice::ReadOnly);
-    m_scriptEngine->evaluate(scriptFile.readAll(), scriptFileName);
+    m_scriptEngine->evaluateLogged(scriptFile.readAll(), scriptFileName);
     scriptFile.close();
     QScriptValue skinProgram = m_scriptEngine->evaluate("Main").construct();
+    m_scriptEngine->logException(scriptFileName + " Main()");
 
     m_aboutDialog = NULL;
     m_logDialog = new NLogDialog(m_mainWindow);
