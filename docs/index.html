@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TrackDeck: the music player for DJs</title>
-<meta name="description" content="TrackDeck is a free, open-source music player for DJs on macOS and Windows, with an RGB waveform, a live spectrum visualiser, BPM detection and playlists you can sort by key.">
-<meta property="og:title" content="TrackDeck: the music player for DJs">
+<title>TrackDeck: a free player for previewing your tracks</title>
+<meta name="description" content="TrackDeck is a free, open-source player for previewing and sorting your tracks on macOS and Windows, with an RGB waveform, a live spectrum visualiser, BPM detection and playlists you can sort by key.">
+<meta property="og:title" content="TrackDeck: a free player for previewing your tracks">
 <meta property="og:description" content="RGB waveform, live visualiser, BPM detection and Camelot-sorted playlists, for macOS and Windows.">
 <meta property="og:image" content="https://khoshekh-dj.github.io/trackdeck/assets/hero.jpg">
 <meta property="og:type" content="website">
@@ -27,7 +27,7 @@
   body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 var(--sans);
          -webkit-font-smoothing: antialiased; }
   a { color: inherit; }
-  img { max-width: 100%; height: auto; display: block; }
+  img, video { max-width: 100%; height: auto; display: block; }
   .page { max-width: var(--max); margin: 0 auto; padding: 0 32px; }
   .mono { font-family: var(--mono); font-size: 13px; letter-spacing: 0.02em; text-transform: uppercase; }
   .soft { color: var(--soft); }
@@ -60,7 +60,7 @@
   /* figures */
   figure { margin: 0; }
   .plate { padding: 40px 0 0; }
-  .plate img, .styles img, .pair img { border: var(--rule); }
+  .plate img, .plate video, .styles img, .pair img { border: var(--rule); }
   figcaption { display: flex; justify-content: space-between; gap: 24px; padding: 10px 0 0; }
 
   /* sides and numbered rows */
@@ -75,6 +75,7 @@
 
   .styles { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 28px 0 8px; }
   .pair { display: grid; grid-template-columns: 5fr 7fr; gap: 48px; padding: 36px 0 8px; align-items: start; }
+  .pair + .row { margin-top: 28px; border-top: var(--rule); } /* a row after a picture keeps its rule */
   .pair ul { margin: 0; padding: 0; list-style: none; border-top: var(--rule); }
   .pair li { padding: 12px 0; border-bottom: var(--rule); }
   .pair li b { display: inline-block; min-width: 7.5em; }
@@ -153,21 +154,24 @@
   </header>
 
   <section class="hero">
-    <h1>The music player for <em>DJs.</em></h1>
+    <h1>Preview your tracks, <em>properly.</em></h1>
     <div class="side">
-      <p>For DJs who like to see what they're listening to: the waveform in colour, a live spectrum, and the BPM, key, label and genre from your tags, all on screen while the track plays.</p>
+      <p>A player for going through new music: the waveform in colour, a live spectrum, and the BPM, key, label and genre from your tags, all on screen while the track plays.</p>
       <div class="buttons">
         <a class="btn" id="btn-mac" href="https://github.com/khoshekh-dj/trackdeck/releases/latest"><span>Download for macOS (Apple Silicon M1+)</span><span>.dmg &darr;</span></a>
         <a class="btn" id="btn-win" href="https://github.com/khoshekh-dj/trackdeck/releases/latest"><span>Download for Windows</span><span id="btn-win-kind">installer &darr;</span></a>
         <a class="btn ghost" href="https://github.com/khoshekh-dj/trackdeck"><span>Source code on GitHub</span><span>&rarr;</span></a>
       </div>
-      <div class="facts mono soft"><a href="#download">Intel Mac?</a><span id="version">Latest release</span><span>Free</span><span>Open source</span><span>No account</span></div>
+      <div class="facts mono soft"><a href="#download">Intel Mac?</a><a href="#download" id="linux-link" style="display: none">Linux?</a><span id="version">Latest release</span><span>Free</span><span>Open source</span><span>No account</span></div>
     </div>
   </section>
 
   <figure class="plate">
-    <img src="assets/hero.jpg" width="1600" height="733" alt="TrackDeck playing a track: cover art, a live spectrum visualiser, a colour waveform and a playlist with BPM, key and label columns">
-    <figcaption class="mono"><span>Fig. 1 &mdash; Modern skin, bars visualiser, RGB waveform</span><span class="soft">Demo playlist, fictional artists</span></figcaption>
+    <!-- plays like a GIF: silent, looping, no controls; a still for anyone who prefers less motion -->
+    <video id="demo-video" src="assets/demo.mp4" poster="assets/demo-poster.jpg" width="1600" height="814"
+           autoplay muted loop playsinline preload="metadata"
+           aria-label="TrackDeck playing a track: the spectrum visualiser moves with the music while the playhead runs along the colour waveform, above a playlist with BPM, key, loudness and dynamic range columns"></video>
+    <figcaption class="mono"><span>Fig. 1 &mdash; Modern skin, bars visualiser, RGB waveform, and the LUFS, DR and clipping columns</span><span class="soft">Analysis columns arrive in 1.3.5</span></figcaption>
   </figure>
 
   <!-- SIDE A -->
@@ -195,21 +199,21 @@
   <div class="row">
     <span class="no">A3</span><h3>Plays your files</h3>
     <div class="body">
-      <p>Gapless playback of the formats DJs actually have. Media keys, headphone buttons and Now Playing work on Mac.</p>
+      <p>Gapless playback of the formats your library actually has. Media keys, headphone buttons and Now Playing work on Mac.</p>
       <p class="note">MP3 &middot; AAC/M4A &middot; ALAC &middot; FLAC &middot; WAV &middot; AIFF &middot; Ogg &middot; Opus &middot; WMA &middot; AC3 &middot; WavPack (Windows)</p>
     </div>
   </div>
 
   <!-- SIDE B -->
-  <div class="side-head" id="side-b"><h2>Side B: know it</h2><span class="mono soft">B1&ndash;B3</span></div>
+  <div class="side-head" id="side-b"><h2>Side B: know it</h2><span class="mono soft">B1&ndash;B4</span></div>
 
   <div class="row">
-    <span class="no">B1</span><h3>BPM detection</h3>
-    <div class="body"><p>Tracks without a BPM tag get one: TrackDeck measures the tempo with aubio the first time you play them and remembers it. Anything 15 minutes or longer is treated as a mix and skipped.</p><p class="note">Detected tempos are marked with a * (e.g. 126.1*), so you can tell them from your tags.</p></div>
+    <span class="no">B1</span><h3>BPM and key detection</h3>
+    <div class="body"><p>Tracks without a BPM tag get one: TrackDeck measures the tempo the first time you play them and remembers it. Anything 15 minutes or longer is treated as a mix and skipped.</p><p>From 1.3.5, tracks without a key tag get a key too, in the notation you choose, and drum &amp; bass reads at full speed (174, not 87). Tags always win: if Mixed In Key or your DJ software has already written the BPM and key, TrackDeck uses them and skips the work.</p><p class="note">Detected values are marked with a * (126.1*, 8A*), so you can tell them from your tags &middot; key detection new in 1.3.5: on our test tracks it matched the key tag exactly about 7 times in 10, and was one step round the wheel in most of the rest</p></div>
   </div>
 
   <div class="row">
-    <span class="no">B2</span><h3>Key, the DJ way</h3>
+    <span class="no">B2</span><h3>Sort by key</h3>
     <div class="body">
       <p>Click a column header to sort. Keys follow the Camelot wheel, so harmonically compatible tracks land next to each other, whether your tags say 8A, 1m or Am. Show them as Camelot, as musical names or as tagged.</p>
       <div class="camelot" aria-label="Camelot wheel order, 1A to 12A">
@@ -220,7 +224,7 @@
 
   <div class="row">
     <span class="no">B3</span><h3>Columns from your tags</h3>
-    <div class="body"><p>Artist, Title, Album, Genre, Key, Label, BPM, Year, Bitrate and Duration. Pick the ones you want and drag them into order. BPM and Year sort as numbers, Duration as time, and empty cells go last.</p></div>
+    <div class="body"><p>Artist, Title, Album, Genre, Key, Label, BPM, Year, Bitrate and Duration, plus LUFS, DR, Clipped and Format from 1.3.5. Pick the ones you want and drag them into order. BPM and Year sort as numbers, Duration as time, and empty cells go last.</p></div>
   </div>
 
   <div class="pair">
@@ -231,6 +235,15 @@
       <li><b>Playback</b> follows the order you see</li>
     </ul>
     <figure><img src="assets/keysort.jpg" width="1600" height="733" alt="Playlist sorted by key: 2A, 4A, 5A, 7A, 8A, 9A, 11A, 12A" loading="lazy"><figcaption class="mono"><span>Fig. 3 &mdash; Playlist in Camelot order, orange accent</span></figcaption></figure>
+  </div>
+
+  <div class="row">
+    <span class="no">B4</span><h3>Loudness, dynamics, clipping</h3>
+    <div class="body">
+      <p>See how loud each track is mastered, how much dynamic range it keeps, and whether it clips, before it goes anywhere near a set. TrackDeck measures it while the track loads, or for a whole selection with Analyse Tracks, and remembers the result.</p>
+      <p>Clipped passages show as red marks on the waveform: the more clipping, the brighter the mark.</p>
+      <p class="note">New in 1.3.5 &middot; LUFS (EBU R128) &middot; DR &middot; share of samples clipped &middot; sortable columns</p>
+    </div>
   </div>
 
   <!-- BONUS -->
@@ -256,10 +269,9 @@
     <tbody>
       <tr>
         <td class="platform">macOS</td>
-        <td class="mono">macOS 15 Sequoia or newer<br>Apple Silicon (M1+) or Intel<br><span id="mac-12-note" style="display: none">Older Intel Mac: macOS 12 Monterey or newer</span></td>
+        <td class="mono">Apple Silicon (M1+): macOS 15 Sequoia or newer<br>Intel: macOS 12 Monterey or newer</td>
         <td><a class="btn" id="dl-mac" href="https://github.com/khoshekh-dj/trackdeck/releases/latest"><span>Apple Silicon</span><span>&darr;</span></a>
-          <a class="btn ghost" id="dl-mac-intel" href="https://github.com/khoshekh-dj/trackdeck/releases/latest" style="margin-top: 8px"><span>Intel</span><span>&darr;</span></a>
-          <a class="btn ghost" id="dl-mac-12" href="https://github.com/khoshekh-dj/trackdeck/releases/latest" style="margin-top: 8px; display: none"><span>macOS 12+ Intel</span><span>&darr;</span></a></td>
+          <a class="btn ghost" id="dl-mac-intel" href="https://github.com/khoshekh-dj/trackdeck/releases/latest" style="margin-top: 8px"><span>Intel</span><span>&darr;</span></a></td>
         <td><ol>
           <li>Open the <code>.dmg</code> and drag TrackDeck to Applications.</li>
           <li>It isn't notarized yet, so the first time, right-click it and choose <b>Open</b>, or run:
@@ -283,6 +295,19 @@
 scoop install trackdeck/trackdeck</code></pre></li>
         </ol></td>
       </tr>
+      <!-- shown only when the latest release has an AppImage (see the script below) -->
+      <tr id="linux-row" style="display: none">
+        <td class="platform">Linux</td>
+        <td class="mono">x86-64, glibc 2.35 or newer<br>Ubuntu 22.04, Debian 12, Fedora 36 or newer</td>
+        <td><a class="btn" id="dl-linux" href="https://github.com/khoshekh-dj/trackdeck/releases/latest"><span>AppImage</span><span>&darr;</span></a></td>
+        <td><ol>
+          <li>Make it executable and run it, nothing to install:
+            <pre><code>chmod +x TrackDeck-*-Linux-x86_64.AppImage
+./TrackDeck-*-Linux-x86_64.AppImage</code></pre></li>
+          <li>AppImages need FUSE 2. If it doesn't start, install it (Ubuntu 24.04: <code>sudo apt install libfuse2t64</code>, 22.04: <code>libfuse2</code>), or run it with <code>--appimage-extract-and-run</code>.</li>
+          <li>It keeps its settings in <code>~/.trackdeck</code>.</li>
+        </ol></td>
+      </tr>
     </tbody>
   </table>
   <p class="mono soft">Each file has a SHA-256 checksum &middot; <a href="https://github.com/khoshekh-dj/trackdeck/releases">All releases and notes</a></p>
@@ -304,18 +329,22 @@ scoop install trackdeck/trackdeck</code></pre></li>
   <div class="cols">
     <dl>
       <dt>Format</dt><dd>Desktop app, C++ / Qt</dd>
-      <dt>Platforms</dt><dd>macOS 15+ (Apple Silicon and Intel), macOS 12+ (Intel), Windows 10/11 (x64)</dd>
+      <dt>Platforms</dt><dd>macOS 15+ (Apple Silicon), macOS 12+ (Intel), Windows 10/11 (x64)</dd>
       <dt>Audio</dt><dd>GStreamer, FFmpeg decoders</dd>
       <dt>Tags</dt><dd>TagLib</dd>
       <dt>Tempo</dt><dd>aubio</dd>
+      <dt>Key</dt><dd>QM-DSP</dd>
       <dt>Licence</dt><dd>GPL-3.0 &middot; skins CC-BY-SA 3.0</dd>
       <dt>Price</dt><dd>Free</dd>
+      <dt>Scope</dt><dd>One deck, for listening and preparing: no mixing, cue points or beat grids</dd>
     </dl>
     <div class="notes">
       <p><span class="mono">Written &amp; produced by</span>Khoshekh, a DJ who wanted to see more of the music while listening.</p>
+      <p><span class="mono">Made with</span>AI assistance (Claude), directed, reviewed and tested by Khoshekh.</p>
       <p><span class="mono">Based on</span><a href="https://github.com/nulloy/nulloy">Nulloy</a> by Sergey Vlasov. TrackDeck isn't affiliated with or endorsed by the Nulloy project.</p>
       <p><span class="mono">Tempo detection</span><a href="https://aubio.org">aubio</a>.</p>
-      <p><span class="mono">Screenshots</span>A demo playlist with fictional artists, titles and labels. Cover art generated in the Khoshekh style.</p>
+      <p><span class="mono">Key detection</span><a href="https://github.com/c4dm/qm-dsp">QM-DSP</a>, Centre for Digital Music, Queen Mary University of London.</p>
+      <p><span class="mono">Screenshots</span>A demo playlist with fictional artists, titles and labels. Cover art generated in the Khoshekh style. The video (Fig. 1) was recorded with tracks from the author's own library.</p>
       <p><span class="mono">Get involved</span><a href="https://github.com/khoshekh-dj/trackdeck/issues/new">Report a bug or suggest a feature</a>, or <a href="https://github.com/khoshekh-dj/trackdeck#build-instructions">build it from source</a>.</p>
       <p><span class="mono">Support</span><a href="https://ko-fi.com/dj_khoshekh" rel="noopener">Buy me a coffee on Ko-fi</a>.</p>
     </div>
@@ -332,6 +361,12 @@ scoop install trackdeck/trackdeck</code></pre></li>
   // the version as a catalogue number, and mark the visitor's platform.
   (function () {
     var ua = navigator.userAgent || "";
+    // honour "reduce motion": show the video's still frame instead of playing it
+    var demo = document.getElementById("demo-video");
+    if (demo && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      demo.removeAttribute("autoplay");
+      demo.pause();
+    }
     var mine = /Windows/i.test(ua) ? "win" : (/Mac/i.test(ua) ? "mac" : null);
     if (mine) {
       document.getElementById("btn-" + mine).classList.add("mine");
@@ -351,23 +386,22 @@ scoop install trackdeck/trackdeck</code></pre></li>
           document.getElementById("catalogue").textContent =
             "Cat. TD-" + version.replace(/\./g, "") + " · " + (rel.published_at || "2026").slice(0, 4);
         }
-        var winSetup = null, winZip = null;
+        var winSetup = null, winZip = null, intel12 = null, intel15 = null;
         (rel.assets || []).forEach(function (a) {
           var url = a.browser_download_url;
           if (/AppleSilicon\.dmg$/i.test(a.name)) {
             document.getElementById("btn-mac").href = url;
             document.getElementById("dl-mac").href = url;
           }
-          if (/macOS-Intel\.dmg$/i.test(a.name)) {
-            document.getElementById("dl-mac-intel").href = url;
-          }
-          // macOS 12 build from the self-hosted Monterey Mac: shown only when
-          // the latest release has one
-          if (/macOS12-Intel\.dmg$/i.test(a.name)) {
-            var b12 = document.getElementById("dl-mac-12");
-            b12.href = url;
-            b12.style.display = "";
-            document.getElementById("mac-12-note").style.display = "";
+          // Intel: the macOS 12 build (runs on 12 and newer); older releases
+          // also had a macOS 15 Intel build, used only if there's no macOS 12 one
+          if (/macOS12-Intel\.dmg$/i.test(a.name)) intel12 = url;
+          if (/macOS-Intel\.dmg$/i.test(a.name)) intel15 = url;
+          // Linux AppImage: the row and the hero link appear only when the release has one
+          if (/Linux-x86_64\.AppImage$/i.test(a.name)) {
+            document.getElementById("dl-linux").href = url;
+            document.getElementById("linux-row").style.display = "";
+            document.getElementById("linux-link").style.display = "";
           }
           if (/Windows.*\.zip$/i.test(a.name)) {
             winZip = url;
@@ -378,6 +412,7 @@ scoop install trackdeck/trackdeck</code></pre></li>
             document.getElementById("dl-win-setup").href = url;
           }
         });
+        if (intel12 || intel15) document.getElementById("dl-mac-intel").href = intel12 || intel15;
         // the main button offers the installer, or the zip for releases without one
         if (winSetup || winZip) document.getElementById("btn-win").href = winSetup || winZip;
         if (!winSetup && winZip) document.getElementById("btn-win-kind").innerHTML = ".zip &darr;";
