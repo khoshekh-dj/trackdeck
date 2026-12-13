@@ -93,7 +93,7 @@ jobs:
           code=0
           # the offscreen platform looks for fonts in Qt's own folder, which MSYS2 leaves empty
           TRACKDECK_TEST_SCREENSHOTS="$(cygpath -m "$RUNNER_TEMP")/skin-screenshots" \
-            QT_QPA_FONTDIR="C:/Windows/Fonts" \
+            QT_QPA_FONTDIR="C:/Windows/Fonts" QTEST_FUNCTION_TIMEOUT=90000 \
             QT_QPA_PLATFORM=offscreen ./testApp -o testApp.txt,txt || code=$?
           cat testApp.txt 2>/dev/null || echo "(testApp wrote no results)"
           echo "testApp exit code: $code"
