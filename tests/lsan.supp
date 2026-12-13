@@ -1,0 +1,11 @@
+# LeakSanitizer suppressions for the unit tests (scripts/run-unit-tests.sh sanitize).
+# Only memory that libraries keep on purpose until the process exits belongs here;
+# each entry was checked to have no TrackDeck code in its stack.
+
+# Qt's offscreen platform (screen, cursor) set up by QApplication and never freed
+leak:libqoffscreen
+leak:QGuiApplicationPrivate::createPlatformIntegration
+# fontconfig's font cache, loaded the first time Qt lays out text
+leak:libfontconfig
+# allocations made while shared libraries load (GLib's own start-up)
+leak:ld-linux
