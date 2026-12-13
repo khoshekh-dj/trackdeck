@@ -7,6 +7,7 @@
 <meta name="description" content="Report a bug in TrackDeck or suggest an idea. No account needed.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <style>
   :root {
     --paper: #efebe3;
@@ -69,6 +70,7 @@
   .status.ok { display: block; background: var(--ink); color: var(--paper); }
   .status.error { display: block; border-color: var(--signal); }
   .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .cf-turnstile { min-height: 65px; margin-bottom: 18px; }
 
   footer { margin-top: 80px; border-top: var(--rule); padding: 18px 0 40px;
            display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
@@ -151,10 +153,18 @@
         </div>
       </fieldset>
 
+      <!-- human check: Cloudflare Turnstile adds a cf-turnstile-response token to the form,
+           which Formspree verifies. Only the public site key belongs here. -->
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGts9TrwOCCTTJyl" data-theme="light" data-size="flexible"></div>
+      <noscript><p class="status error" style="display: block">This form needs JavaScript for its spam check.
+        You can also <a href="https://github.com/khoshekh-dj/trackdeck/issues">open a GitHub issue</a>.</p></noscript>
+
       <button type="submit"><span>Send</span><span>&rarr;</span></button>
       <div class="status" id="status" role="status" aria-live="polite"></div>
       <p class="hint" style="margin-top: 18px">Sent by <a href="https://formspree.io">Formspree</a>,
-        which forwards it by email. Nothing else is collected.</p>
+        which forwards it by email. The spam check is
+        <a href="https://www.cloudflare.com/products/turnstile/">Cloudflare Turnstile</a>, which loads a script
+        from Cloudflare when this page opens. Nothing else is collected.</p>
     </div>
   </form>
 
@@ -187,10 +197,24 @@
       status.textContent = text;
     }
 
-    // With JavaScript, send in the background and stay on the page; without it, the form
-    // still posts normally and Formspree shows its own confirmation.
+    // A Turnstile token works once, so get a fresh one after every attempt.
+    function resetCheck() {
+      if (window.turnstile) window.turnstile.reset();
+    }
+
+    // Send in the background and stay on the page.
     form.addEventListener("submit", function (event) {
       event.preventDefault();
+      var token = form.querySelector('input[name="cf-turnstile-response"]');
+      if (!window.turnstile) {
+        show("error", "The spam check couldn't load (a privacy extension or network filter may block " +
+                      "challenges.cloudflare.com). Allow it and reload, or open a GitHub issue instead.");
+        return;
+      }
+      if (!token || !token.value) {
+        show("error", "The spam check hasn't finished yet. Wait a moment (or tick the box above), then send again.");
+        return;
+      }
       var chosen = form.querySelector('input[name="kind"]:checked');
       var version = document.getElementById("version").value.trim();
       document.getElementById("subject").value =
@@ -214,7 +238,7 @@
         .catch(function () {
           show("error", "It didn't send: no connection to the form service. Please try again.");
         })
-        .then(function () { button.disabled = false; });
+        .then(function () { button.disabled = false; resetCheck(); });
     });
   })();
 </script>
