@@ -24,11 +24,15 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QHeaderView>
+#include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
 #include <QProcess>
 #include <QTimer>
 #include <QSettings>
+#include <QStyleOptionComboBox>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -56,7 +60,7 @@ Q_IMPORT_PLUGIN(NWidgetCollection)
 static void prepareSettingsDir(const QString &dir, const QString &skin = QString())
 {
     QDir().mkpath(dir);
-    for (const char *sub : {"plugins", "skins"}) {
+    for (const char *sub : {"plugins", "skins", "i18n"}) {
         QString target = QString(N_TEST_APP_DIR "/") + sub;
 #ifdef Q_OS_WIN
         // On Windows the plugin and skin loaders only look next to the program (as in the
@@ -235,6 +239,136 @@ static int runSkinChild(const QString &skin, const QString &screenshot)
     return g_problems.isEmpty() ? 0 : 1;
 }
 
+// --- child process: start the player in one language ------------------------------------
+
+// Text that doesn't fit its widget: translations are often longer than the English.
+static QStringList clippedTexts(QWidget *root, const QString &where)
+{
+    QStringList clipped;
+    for (QWidget *w : root->findChildren<QWidget *>()) {
+        if (!w->isVisibleTo(root) || w->width() <= 0) {
+            continue;
+        }
+        QString text;
+        if (auto *combo = qobject_cast<QComboBox *>(w)) {
+            // the chosen item's text against the box's text area
+            if (combo->currentText().isEmpty()) {
+                continue;
+            }
+            QStyleOptionComboBox option;
+            option.initFrom(combo);
+            option.editable = combo->isEditable();
+            QRect field = combo->style()->subControlRect(QStyle::CC_ComboBox, &option,
+                                                         QStyle::SC_ComboBoxEditField, combo);
+            int need = combo->fontMetrics().horizontalAdvance(combo->currentText());
+            if (need > field.width() + 1) {
+                clipped << QString("%1: \"%2\" needs %3 px wide, has %4")
+                               .arg(where, combo->currentText()).arg(need).arg(field.width());
+            }
+            continue;
+        }
+        if (auto *label = qobject_cast<QLabel *>(w)) {
+            if (label->wordWrap() || label->textFormat() == Qt::RichText || !label->pixmap(Qt::ReturnByValue).isNull()) {
+                continue;
+            }
+            text = label->text();
+        } else if (auto *button = qobject_cast<QAbstractButton *>(w)) {
+            text = button->text();
+        } else {
+            continue;
+        }
+        if (text.trimmed().isEmpty()) {
+            continue;
+        }
+        QSize need = w->minimumSizeHint();
+        if (need.width() > w->width() + 1) {
+            clipped << QString("%1: \"%2\" needs %3 px wide, has %4")
+                           .arg(where, text).arg(need.width()).arg(w->width());
+        } else if (need.height() > w->height() + 1) {
+            clipped << QString("%1: \"%2\" needs %3 px high, has %4")
+                           .arg(where, text).arg(need.height()).arg(w->height());
+        }
+    }
+    return clipped;
+}
+
+static int runLanguageChild(const QString &language, const QString &outDir)
+{
+    qInstallMessageHandler(childMessageHandler);
+    NSkinFileSystem::init();
+    ModalCloser closer;
+    NPlayer *player = new NPlayer();
+    for (const QString &text : closer.seen) {
+        g_problems << "message box: " + text;
+    }
+    QDir().mkpath(outDir);
+
+    // the translation is in use: some of these strings, which every translation has, come
+    // out different (one may be the same word, "General" in Spanish)
+    const QList<QPair<const char *, const char *>> samples = {
+        {"PreferencesDialog", "General"}, {"PreferencesDialog", "Keyboard"},
+        {"PreferencesDialog", "Track Information"}, {"NPlayer", "Add Files"},
+        {"NPreferencesDialog", "Cancel"}, {"NPlaylistWidget", "Drop media here"}};
+    QString translated;
+    for (const auto &s : samples) {
+        QString t = QCoreApplication::translate(s.first, s.second);
+        if (t != s.second) {
+            translated = t;
+        }
+    }
+    if (NSettings::instance()->value("Language").toString() != language) {
+        g_problems << QString("expected %1, got %2")
+                          .arg(language, NSettings::instance()->value("Language").toString());
+    } else if (language != "en" && translated.isEmpty()) {
+        g_problems << "the translation wasn't loaded";
+    } else if (language == "en" && !translated.isEmpty()) {
+        g_problems << "a translation was loaded: \"" + translated + "\"";
+    }
+
+    NMainWindow *window = player->mainWindow();
+    window->resize(900, 600);
+    window->show();
+    QTest::qWait(300);
+    window->grab().save(outDir + "/window.png");
+
+    // every menu of the player (the context menu and its submenus, the File menu, ...)
+    int m = 0;
+    for (QMenu *menu : player->findChildren<QMenu *>()) {
+        if (menu->actions().isEmpty()) {
+            continue;
+        }
+        menu->ensurePolished();
+        menu->adjustSize();
+        menu->grab().save(QString("%1/menu-%2.png").arg(outDir).arg(++m));
+    }
+
+    // Preferences, every page
+    QStringList clipped;
+    {
+        NPreferencesDialog dialog(player);
+        dialog.show();
+        QTest::qWait(100);
+        QTabWidget *tabs = dialog.findChild<QTabWidget *>();
+        for (int i = 0; tabs && i < tabs->count(); ++i) {
+            tabs->setCurrentIndex(i);
+            QTest::qWait(50);
+            dialog.grab().save(QString("%1/preferences-%2.png").arg(outDir).arg(i + 1));
+            clipped << clippedTexts(tabs->widget(i), "Preferences > " + tabs->tabText(i));
+        }
+        dialog.hide();
+    }
+    for (const QString &c : clipped) {
+        fprintf(stderr, "CLIPPED: %s\n", qPrintable(c));
+    }
+
+    delete player;
+    for (const QString &p : g_problems) {
+        fprintf(stderr, "PROBLEM: %s\n", qPrintable(p));
+    }
+    fflush(stderr);
+    return g_problems.isEmpty() ? 0 : 1;
+}
+
 // --- the tests ---------------------------------------------------------------------------
 
 class TestApp : public QObject
@@ -365,6 +499,77 @@ private slots:
             QFile::remove(keep + "/" + name + ".png");
             QFile::copy(screenshot, keep + "/" + name + ".png");
         }
+    }
+
+    // --- languages ------------------------------------------------------------------------
+
+    void everyLanguageLoads_data()
+    {
+        QTest::addColumn<QString>("language");
+        QDir i18n(QString(N_TEST_APP_DIR "/i18n"));
+        QStringList files = i18n.entryList({"*.qm"}, QDir::Files, QDir::Name);
+        QVERIFY2(!files.isEmpty(), "no built translations: build the app first");
+        for (const QString &file : files) {
+            QString language = QFileInfo(file).completeBaseName().section('_', 0, 0);
+            QTest::newRow(qPrintable(language)) << language;
+        }
+    }
+
+    // each translation, chosen in Preferences: it loads, and Preferences' text fits
+    void everyLanguageLoads()
+    {
+        QFETCH(QString, language);
+        QString settingsDir = m_dir.filePath("language-" + language);
+        prepareSettingsDir(settingsDir);
+        {
+            QString binary = QFileInfo(QCoreApplication::applicationFilePath()).completeBaseName();
+            QSettings cfg(settingsDir + "/" + binary + ".cfg", QSettings::IniFormat);
+            cfg.setValue("Language", language);
+            cfg.setValue("LanguageChosen", true);
+        }
+        QString shots = m_dir.filePath("language-" + language + "-shots");
+        QString output;
+        int code = runChild({"--child-language", language, shots}, settingsDir, &output);
+        QStringList clipped;
+        for (const QString &line : output.split('\n')) {
+            if (line.startsWith("CLIPPED: ")) {
+                clipped << line.mid(9);
+            }
+        }
+        if (code != 0) {
+            qWarning().noquote() << output;
+        }
+        QCOMPARE(code, 0);
+        QVERIFY2(clipped.isEmpty(), qPrintable("text cut off:\n" + clipped.join("\n")));
+        QString keep = qEnvironmentVariable("TRACKDECK_TEST_SCREENSHOTS");
+        if (!keep.isEmpty()) {
+            QString dir = keep + "/languages/" + language;
+            QDir().mkpath(dir);
+            for (const QString &png : QDir(shots).entryList({"*.png"}, QDir::Files)) {
+                QFile::remove(dir + "/" + png);
+                QFile::copy(shots + "/" + png, dir + "/" + png);
+            }
+        }
+    }
+
+    // a language saved by an older version, which followed the system without asking, no
+    // longer applies: partial translations are only used when chosen in Preferences
+    void anUnchosenPartialTranslationIsNotUsed()
+    {
+        QString settingsDir = m_dir.filePath("language-unchosen");
+        prepareSettingsDir(settingsDir);
+        {
+            QString binary = QFileInfo(QCoreApplication::applicationFilePath()).completeBaseName();
+            QSettings cfg(settingsDir + "/" + binary + ".cfg", QSettings::IniFormat);
+            cfg.setValue("Language", "de");
+        }
+        QString output;
+        int code = runChild({"--child-language", "en", m_dir.filePath("language-unchosen-shots")},
+                            settingsDir, &output);
+        if (code != 0) {
+            qWarning().noquote() << output;
+        }
+        QCOMPARE(code, 0);
     }
 
     // --- Preferences and menus, with one player in this process --------------------------
@@ -947,6 +1152,11 @@ int main(int argc, char *argv[])
     if (child > 0) {
         QApplication app(argc, argv);
         return runSkinChild(args.value(child + 1), args.value(child + 2));
+    }
+    child = args.indexOf("--child-language");
+    if (child > 0) {
+        QApplication app(argc, argv);
+        return runLanguageChild(args.value(child + 1), args.value(child + 2));
     }
 
     // the test process itself never uses the real settings either
