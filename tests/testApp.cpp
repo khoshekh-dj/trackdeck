@@ -57,10 +57,15 @@ static void prepareSettingsDir(const QString &dir, const QString &skin = QString
     for (const char *sub : {"plugins", "skins"}) {
         QString target = QString(N_TEST_APP_DIR "/") + sub;
 #ifdef Q_OS_WIN
-        // QFile::link makes a .lnk shortcut on Windows, which the loaders don't follow
-        QDir(dir).mkpath(sub);
+        // On Windows the plugin and skin loaders only look next to the program (as in the
+        // packaged app), and QFile::link would make a .lnk shortcut they don't follow:
+        // copy them next to testApp.exe
+        QString beside = QCoreApplication::applicationDirPath() + "/" + sub;
+        QDir().mkpath(beside);
         for (const QString &name : QDir(target).entryList(QDir::Files)) {
-            QFile::copy(target + "/" + name, dir + "/" + sub + "/" + name);
+            if (!QFileInfo::exists(beside + "/" + name)) {
+                QFile::copy(target + "/" + name, beside + "/" + name);
+            }
         }
 #else
         QFile::link(target, dir + "/" + sub);
@@ -210,8 +215,9 @@ static int runSkinChild(const QString &skin, const QString &screenshot)
 
     delete player;
     for (const QString &p : g_problems) {
-        fprintf(stdout, "PROBLEM: %s\n", qPrintable(p));
+        fprintf(stderr, "PROBLEM: %s\n", qPrintable(p));
     }
+    fflush(stderr); // on Windows unflushed output was lost
     return g_problems.isEmpty() ? 0 : 1;
 }
 
