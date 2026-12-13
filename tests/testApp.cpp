@@ -182,7 +182,12 @@ static int runSkinChild(const QString &skin, const QString &screenshot)
 {
     qInstallMessageHandler(childMessageHandler);
     NSkinFileSystem::init(); // as in main.cpp
+    // a message box while starting (no plugins, no skins) would wait for a click forever
+    ModalCloser closer;
     NPlayer *player = new NPlayer();
+    for (const QString &text : closer.seen) {
+        g_problems << "message box: " + text;
+    }
     NMainWindow *window = player->mainWindow();
 
     QString loaded = NSettings::instance()->value("Skin").toString();
@@ -347,7 +352,9 @@ private slots:
     void startPlayer()
     {
         NSkinFileSystem::init();
+        ModalCloser closer; // a message box while starting would wait for a click forever
         m_player = new NPlayer();
+        QVERIFY2(closer.seen.isEmpty(), qPrintable("message box: " + closer.seen.join(" | ")));
         QVERIFY(m_player->mainWindow());
     }
 
