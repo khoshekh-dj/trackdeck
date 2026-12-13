@@ -2,9 +2,9 @@
 
 # TrackDeck
 
-**TrackDeck** is a music player for DJs. It has an RGB waveform, a live spectrum visualiser, automatic BPM detection, tag-based playlist columns and a modern dark skin. It's based on [Nulloy](https://github.com/nulloy/nulloy) by Sergey Vlasov and is released under the same [GPL-3.0](LICENSE.GPL3) licence.
+**TrackDeck** is a free music player for previewing and sorting your tracks. It has an RGB waveform, a live spectrum visualiser, BPM and key detection, loudness, dynamic range and clipping analysis, tag-based playlist columns and a modern dark skin. It's based on [Nulloy](https://github.com/nulloy/nulloy) by Sergey Vlasov and is released under the same [GPL-3.0](LICENSE.GPL3) licence.
 
-**Download:** builds for **macOS (Apple Silicon or Intel, macOS 15 Sequoia+)**, **macOS 12 Monterey+ (Intel)** and **Windows 10/11 (x64)** are in the [releases](https://github.com/khoshekh-dj/trackdeck/releases). For other older Macs, see [Older Macs](#older-macs) below.
+**Download:** builds for **macOS on Apple Silicon (macOS 15 Sequoia+)**, **macOS on Intel (macOS 12 Monterey+)** and **Windows 10/11 (x64)** are in the [releases](https://github.com/khoshekh-dj/trackdeck/releases). For other older Macs, see [Older Macs](#older-macs) below.
 - macOS: open the `.dmg` and drag TrackDeck to Applications. The app isn't notarized, so the first time, right-click it and choose **Open**. Settings and the playlist are kept in `~/Library/Application Support/TrackDeck`, so updates leave them alone. (Up to 1.3.3 they were inside the app; to bring them over, open the new version from the `.dmg` once before replacing the old one in Applications.)
 - macOS with [Homebrew](https://brew.sh): `brew install --cask khoshekh-dj/trackdeck/trackdeck`, then `brew upgrade --cask trackdeck` for updates. Homebrew asks you to trust the tap the first time. It picks the right build for your Mac (macOS 12 or newer) and opens without the right-click step.
 - Windows: an installer (`…-Setup.exe`) or a portable `.zip`. The installer installs just for you, with no admin password, and adds TrackDeck to the Start menu; settings go in `%AppData%\TrackDeck`. The `.zip` runs from anywhere, e.g. a USB stick: unzip it and run `TrackDeck\TrackDeck.exe`; it keeps its settings in the same folder. If SmartScreen warns about either, choose **More info → Run anyway**.
@@ -29,7 +29,7 @@ To switch skins, use Preferences → General → Skin, then restart TrackDeck.
 ![TrackDeck in the teal Khoshekh skin with the mirrored visualiser](docs/assets/khoshekh.jpg)
 
 ### RGB waveform
-The waveform is coloured by frequency, with bass in red, mids in green and highs in blue. Choose RGB (balanced), Vivid RGB or your accent colour in Preferences → Track Information. You can also untick *Color waveform by frequency* to turn the colours off.
+The waveform is coloured by frequency, with bass in red, mids in green and highs in blue. Preferences → Track Information → *Waveform style* offers RGB (balanced), Vivid RGB, 3-Band (low, mid and high bands overlaid in blue, amber and white), Blue (one blue that whitens with more treble), your accent colour, or the skin's single colour. The visualiser follows the same choice.
 
 ![RGB waveform](docs/screenshots/rgb-waveform.jpg)
 
@@ -47,11 +47,14 @@ It uses about 7% of one CPU core at 30 frames per second on an Apple Silicon Mac
 ![Visualiser: mirrored bars](docs/assets/vis-mirrored.jpg)
 ![Visualiser: smooth curve](docs/assets/vis-curve.jpg)
 
-### BPM detection
-For tracks without a BPM tag, TrackDeck works out the tempo the first time you play them, using [aubio](https://aubio.org). The result appears in the BPM column and on the track info line with a `*` (for example `126.1*`), so you can tell it from a BPM tag, and it's remembered, so each track is analysed only once. Tracks of 15 minutes or longer are skipped, because they're most likely DJ mixes. To turn it off, untick Preferences → Track Information → *Detect BPM for tracks without a BPM tag*.
+### BPM and key detection
+For tracks without a BPM or key tag, TrackDeck works out what's missing the first time you play them: the tempo with [aubio](https://aubio.org), checked against a second estimate so drum & bass comes out at full speed (174, not 87), and the key with [QM-DSP](https://github.com/c4dm/qm-dsp). Results appear in the BPM and Key columns and on the track info line with a `*` (for example `126.1*`, `8A*`), so you can tell them from tags, and they're remembered, so each track is analysed only once. Tags always win. On our test tracks the detected key matched the key tag exactly about 7 times in 10, and was one step round the Camelot wheel in most of the rest. Tracks of 15 minutes or longer are skipped, because they're most likely DJ mixes. To turn it off, untick Preferences → Track Information → *Detect BPM and key for tracks without tags*.
+
+### Loudness, dynamic range and clipping
+While a track loads, TrackDeck measures its integrated loudness (LUFS, as streaming services use), its dynamic range (DR) and how much of it is clipped. The LUFS, DR and Clipped columns show the results, and clipped passages are marked in red on the waveform, brighter where there's more clipping. To analyse tracks before playing them, select them and right-click → **Analyse Tracks**; it runs in the background, and **Stop Analysing** in the same menu stops it. Preferences → Track Information sets the longest track to analyse automatically (15 minutes to no limit) or turns it off; Analyse Tracks ignores that limit.
 
 ### Playlist columns
-The playlist can show columns from your tags: Artist, Title, Album, Genre, Key, Label, BPM, Year, Track, Bitrate and Duration. In Preferences → Track Information, tick the columns you want and drag them into order. Columns are resizable. To turn them off, untick *Show playlist as columns*.
+The playlist can show columns from your tags and TrackDeck's analysis: Artist, Title, Album, Genre, Key, Label, BPM, Year, Track, Bitrate, Duration, LUFS, DR, Clipped and Format (MP3, FLAC, AIFF…). In Preferences → Track Information, tick the columns you want and drag them into order. Columns are resizable. Click a column header to sort by it, click again to reverse, and a third time to go back to the original order; numbers in names sort as numbers ("Track 2" before "Track 10"). To turn columns off, untick *Show playlist as columns*.
 
 Keys can be shown as they're tagged, in Camelot notation (8A, 8B) or as musical names (Am, C): Preferences → Track Information → *Key notation*. TrackDeck reads Camelot, Open Key (1m) and names such as F# minor, and converts between them. The playlist, the skins and the window title follow the setting.
 
@@ -70,6 +73,8 @@ The fields are Title, Artist, Album, Album artist, Remixer, Date, Genre, BPM, Ke
 ![The tag editor with 4 tracks selected: shared fields filled in, differing ones marked (various)](docs/screenshots/tag-editor.jpg)
 
 ### Also
+- **Copy and search:** right-click → **Copy Artist - Title** puts the selected tracks on the clipboard, one per line; **Search Online** searches the web for the first one.
+- **Move To Trash** asks once for the whole selection and warns when files are in iCloud Drive or OneDrive, where the Trash removes them from every device.
 - **Formats:** MP3, AAC/M4A, Apple Lossless (ALAC), FLAC, WAV, AIFF, Ogg Vorbis, Opus, WMA, AC3 and more. WavPack works on Windows.
 - **Mac media keys and Now Playing:** F7, F8 and F9, headphone buttons and Control Center can play, pause and skip tracks.
 - **Window stays reachable:** if TrackDeck was last closed on a display that's no longer connected, it opens on your main screen.
@@ -83,8 +88,10 @@ The fields are Title, Artist, Album, Album artist, Remixer, Date, Genre, BPM, Ke
 - Skins are CC-BY-SA 3.0. The Modern, Khoshekh, Booth, Mixer, Retro and Turntable skins build on the skin scripts of Nulloy's Metro, Silver and Slim skins by Sergey Vlasov.
 - The Booth and Mixer skins include the [DSEG7](https://github.com/keshikan/DSEG) font by keshikan, under the SIL Open Font License 1.1 (`src/skins/booth/DSEG-LICENSE.txt`, `src/skins/mixer/DSEG-LICENSE.txt`).
 - BPM detection uses [aubio](https://aubio.org) (GPL-3.0).
+- Key detection uses [QM-DSP](https://github.com/c4dm/qm-dsp) by the Centre for Digital Music, Queen Mary University of London (GPL-2.0-or-later), with kissfft (BSD-3-Clause), in `3rdParty/qm-dsp`.
+- Made with AI assistance (Claude), directed, reviewed and tested by Khoshekh.
 - "Nulloy" is the name of the original project. TrackDeck is not affiliated with or endorsed by it.
-- The macOS and Windows builds bundle Qt, GStreamer, TagLib, aubio and their dependencies. Their licences are in `TrackDeck.app/Contents/Resources/Licenses` on macOS and in the `licenses` folder on Windows.
+- The macOS and Windows builds bundle Qt, GStreamer, TagLib, aubio, QM-DSP and their dependencies. Their licences are in `TrackDeck.app/Contents/Resources/Licenses` on macOS and in the `licenses` folder on Windows.
 
 ## Build Instructions
 
@@ -216,7 +223,7 @@ The result is not notarized, so on first launch right-click the app and choose *
 
 ### Older Macs
 
-The main release builds need macOS 15 Sequoia or newer, because Homebrew's libraries only support recent macOS. Each release also has a `macOS12-Intel` download for Intel Macs on macOS 12 Monterey or newer, built with MacPorts on a Monterey Mac (`.github/workflows/macos-12.yml`, a self-hosted runner). Its first launch takes a minute or two while it scans its audio plugins.
+The Apple Silicon build needs macOS 15 Sequoia or newer, because Homebrew's libraries only support recent macOS. The Intel build (`macOS12-Intel`) runs on macOS 12 Monterey or newer: it's built with MacPorts on a Monterey Mac (`.github/workflows/macos-12.yml`, a self-hosted runner). Its first launch takes a minute or two while it scans its audio plugins. (Up to 1.3.4 there was also a macOS 15 Intel build; GitHub's Intel build machines no longer finish, and the macOS 12 build covers the same Macs.)
 
 To build for another older Mac, such as an Apple Silicon Mac on macOS 12 or 13, use MacPorts, which compiles everything for the Mac it runs on:
 
