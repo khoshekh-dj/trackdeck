@@ -32,3 +32,40 @@ jobs:
 
       - name: Build and run the tests
         run: scripts/run-unit-tests.sh ${{ matrix.mode }} /tmp/tests
+
+  app:
+    # the real player with every built-in skin, Preferences, the menus and the playlist
+    # window (tests/testApp.pro); it needs the whole app built first
+    name: App tests (Ubuntu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            g++ make pkg-config zip \
+            qtbase5-dev qtbase5-private-dev qttools5-dev qttools5-dev-tools \
+            qtscript5-dev libqt5svg5-dev libqt5x11extras5-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            libx11-dev libx11-xcb-dev libxcb1-dev libtag1-dev libaubio-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+
+      - name: Build the app
+        run: ./configure && make -j"$(nproc)"
+
+      - name: Build and run the app tests
+        run: |
+          mkdir -p /tmp/app-tests && cd /tmp/app-tests
+          qmake "$GITHUB_WORKSPACE/tests/testApp.pro" && make -j"$(nproc)"
+          TRACKDECK_TEST_SCREENSHOTS=/tmp/skin-screenshots QT_QPA_PLATFORM=offscreen ./testApp
+
+      - name: Keep the skin screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skin-screenshots
+          path: /tmp/skin-screenshots
+          if-no-files-found: ignore
