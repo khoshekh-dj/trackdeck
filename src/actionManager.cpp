@@ -525,6 +525,9 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
                 return;
             }
 
+            // TrackDeck keeps the file whose tags it read last open for a moment (shared by
+            // the tag and cover readers); Windows can't move an open file to the Recycle Bin
+            player->tagReader()->setSource(QString());
             QStringList gone = NTrash::moveToTrash(files);
             player->playlistWidget()->removeFiles(gone);
         });
