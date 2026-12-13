@@ -58,11 +58,14 @@ for t in $SUITES; do
         continue
     fi
     [ -n "$GITHUB_ACTIONS" ] && echo "::group::$t"
-    if (cd "$BUILD/$t" && ./$t); then
+    # results go to a file as well, then printed: on Windows QtTest's own output doesn't
+    # always reach a CI log
+    if (cd "$BUILD/$t" && ./$t -o "$t.txt,txt" -o -,txt); then
         result=passed
     else
         result=FAILED
         failed="$failed $t"
+        grep -E "^(FAIL|XPASS)|^   (Actual|Expected|Loc)|Totals" "$BUILD/$t/$t.txt" 2>/dev/null || true
     fi
     [ -n "$GITHUB_ACTIONS" ] && echo "::endgroup::"
     echo "== $t: $result"
