@@ -33,6 +33,10 @@
 #endif
 
 #include <QApplication>
+#include <QDesktopServices>
+#include <QSysInfo>
+#include <QUrl>
+#include <QUrlQuery>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -277,6 +281,30 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
         connect(aboutAction, &NAction::triggered, player, &NPlayer::showAboutDialog);
         m_contextMenu->addAction(aboutAction);
         fileMenu->addAction(aboutAction);
+    }
+
+    {
+        // the feedback page on the website: no account needed; it's sent on by email.
+        // Only the version, the system and the skin are filled in, to make reports useful.
+        NAction *feedbackAction = new NAction(tr("Send Feedback..."), player);
+        feedbackAction->setObjectName("SendFeedbackAction");
+        feedbackAction->setStatusTip(tr("Report a bug or suggest an idea"));
+        connect(feedbackAction, &NAction::triggered, []() {
+            QString arch = QSysInfo::currentCpuArchitecture();
+#ifdef Q_OS_MAC
+            arch = arch.startsWith("arm") ? "Apple Silicon" : "Intel";
+#endif
+            QUrlQuery query;
+            query.addQueryItem("v", QCoreApplication::applicationVersion());
+            query.addQueryItem("os", QSysInfo::prettyProductName() + ", " + arch);
+            query.addQueryItem("skin",
+                               NSettings::instance()->value("Skin").toString().section('/', 0, 0));
+            QUrl url("https://khoshekh-dj.github.io/trackdeck/feedback.html");
+            url.setQuery(query);
+            QDesktopServices::openUrl(url);
+        });
+        m_contextMenu->addAction(feedbackAction);
+        fileMenu->addAction(feedbackAction);
     }
 
     m_contextMenu->addSeparator();

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrackDeck: send feedback</title>
+<meta name="description" content="Report a bug in TrackDeck or suggest an idea. No account needed.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --paper: #efebe3;
+    --paper-2: #e6e1d6;
+    --ink: #141414;
+    --soft: #5f5a52;
+    --signal: #ff4f1a;
+    --rule: 1px solid var(--ink);
+    --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --max: 1240px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 var(--sans);
+         -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .page { max-width: var(--max); margin: 0 auto; padding: 0 32px; }
+  .mono { font-family: var(--mono); font-size: 13px; letter-spacing: 0.02em; text-transform: uppercase; }
+  .soft { color: var(--soft); }
+
+  .mast { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 32px;
+          padding: 18px 0; border-bottom: var(--rule); }
+  .mast .name { font-weight: 700; letter-spacing: 0.18em; font-size: 15px; text-decoration: none; }
+  .mast nav { display: flex; gap: 28px; }
+  .mast nav a { text-decoration: none; }
+  .mast nav a:hover, .mast nav a:focus { color: var(--signal); }
+
+  .head { display: grid; grid-template-columns: 7fr 5fr; gap: 48px; padding: 64px 0 40px; border-bottom: var(--rule); }
+  h1 { font-size: clamp(48px, 8vw, 104px); line-height: 0.92; letter-spacing: -0.045em; font-weight: 700; margin: 0; }
+  h1 em { font-style: normal; color: var(--signal); }
+  .head p { margin: 0; font-size: 19px; max-width: 30em; align-self: end; }
+
+  form { display: grid; grid-template-columns: 7fr 5fr; gap: 48px; padding: 32px 0 0; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend, label { display: block; font-family: var(--mono); font-size: 13px; letter-spacing: 0.02em;
+                  text-transform: uppercase; color: var(--soft); margin: 0 0 8px; padding: 0; }
+  .field { margin-bottom: 24px; }
+  .kinds { display: flex; gap: 0; border: var(--rule); width: fit-content; }
+  .kinds label { margin: 0; color: var(--ink); cursor: pointer; }
+  .kinds input { position: absolute; opacity: 0; }
+  .kinds span { display: block; padding: 10px 18px; border-right: var(--rule); }
+  .kinds label:last-child span { border-right: 0; }
+  .kinds input:checked + span { background: var(--ink); color: var(--paper); }
+  .kinds input:focus-visible + span { outline: 3px solid var(--signal); outline-offset: -3px; }
+  input[type=text], input[type=email], textarea {
+    width: 100%; font: 17px/1.5 var(--sans); color: var(--ink); background: var(--paper);
+    border: var(--rule); border-radius: 0; padding: 12px 14px; }
+  input:focus, textarea:focus { outline: 3px solid var(--signal); outline-offset: 0; }
+  textarea { min-height: 260px; resize: vertical; }
+  .details input { font-family: var(--mono); font-size: 14px; padding: 9px 12px; }
+  .hint { font-family: var(--mono); font-size: 13px; color: var(--soft); margin: 6px 0 0; }
+  .side p { margin: 0 0 16px; max-width: 32em; }
+  button { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 15px 18px;
+           background: var(--ink); color: var(--paper); font: 700 16px var(--sans); border: var(--rule);
+           cursor: pointer; }
+  button span:last-child { font-family: var(--mono); font-weight: 400; font-size: 13px; }
+  button:hover, button:focus { background: var(--signal); border-color: var(--signal); color: var(--ink); }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  .status { margin-top: 18px; padding: 14px 16px; border: var(--rule); display: none; }
+  .status.ok { display: block; background: var(--ink); color: var(--paper); }
+  .status.error { display: block; border-color: var(--signal); }
+  .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+  footer { margin-top: 80px; border-top: var(--rule); padding: 18px 0 40px;
+           display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--signal); }
+
+  @media (max-width: 900px) {
+    .page { padding: 0 20px; }
+    .mast { grid-template-columns: 1fr auto; }
+    .mast nav { display: none; }
+    .head, form { grid-template-columns: 1fr; gap: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="mast">
+    <a class="name" href="index.html">TRACKDECK</a>
+    <nav class="mono">
+      <a href="index.html#side-a">Features</a>
+      <a href="skins.html">Skins</a>
+      <a href="index.html#download">Download</a>
+      <a href="https://github.com/khoshekh-dj/trackdeck">Source</a>
+    </nav>
+    <span class="mono soft">Feedback</span>
+  </header>
+
+  <section class="head">
+    <h1>Tell me what <em>broke</em>, or what's missing.</h1>
+    <p>Bug reports and ideas go straight to the developer by email. No account needed, and your email
+      address is only for a reply: leave it empty if you don't need one.</p>
+  </section>
+
+  <form id="feedback" action="https://formspree.io/f/xwlboljo" method="POST">
+    <div>
+      <fieldset class="field">
+        <legend>What is it?</legend>
+        <div class="kinds">
+          <label><input type="radio" name="kind" value="Bug" checked><span>Bug</span></label>
+          <label><input type="radio" name="kind" value="Idea"><span>Idea</span></label>
+          <label><input type="radio" name="kind" value="Other"><span>Other</span></label>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="message">Message</label>
+        <textarea id="message" name="message" required maxlength="10000"
+                  placeholder="What happened, and what did you expect? For a bug: what you did just before, and whether it happens again."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="email">Your email (optional)</label>
+        <input type="email" id="email" name="email" autocomplete="email" placeholder="Only if you'd like a reply">
+      </div>
+
+      <!-- spam trap: people never see or fill this; Formspree drops submissions that do -->
+      <div class="trap" aria-hidden="true">
+        <label for="gotcha">Leave this empty</label>
+        <input type="text" id="gotcha" name="_gotcha" tabindex="-1" autocomplete="off">
+      </div>
+      <input type="hidden" name="_subject" id="subject" value="TrackDeck feedback">
+    </div>
+
+    <div class="side">
+      <fieldset class="field details">
+        <legend>About your setup</legend>
+        <p class="hint">Filled in when you open this page from TrackDeck (menu &rsaquo; Send Feedback). Correct anything that's wrong.</p>
+        <div class="field">
+          <label for="version">TrackDeck version</label>
+          <input type="text" id="version" name="version" maxlength="40" placeholder="e.g. 1.3.5">
+        </div>
+        <div class="field">
+          <label for="os">Computer</label>
+          <input type="text" id="os" name="os" maxlength="120" placeholder="e.g. macOS 15.1, Apple Silicon">
+        </div>
+        <div class="field">
+          <label for="skin">Skin</label>
+          <input type="text" id="skin" name="skin" maxlength="60" placeholder="e.g. Modern">
+        </div>
+      </fieldset>
+
+      <button type="submit"><span>Send</span><span>&rarr;</span></button>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+      <p class="hint" style="margin-top: 18px">Sent by <a href="https://formspree.io">Formspree</a>,
+        which forwards it by email. Nothing else is collected.</p>
+    </div>
+  </form>
+
+  <footer class="mono">
+    <span>&copy; 2026 Khoshekh &middot; GPL-3.0</span>
+    <span><a href="index.html">Home</a> &nbsp;&middot;&nbsp; <a href="https://github.com/khoshekh-dj/trackdeck">Source</a> &nbsp;&middot;&nbsp; <a href="https://github.com/khoshekh-dj/trackdeck/releases">Releases</a></span>
+  </footer>
+
+</div>
+<script>
+  (function () {
+    var form = document.getElementById("feedback");
+    var status = document.getElementById("status");
+    var button = form.querySelector("button");
+
+    // TrackDeck opens this page with ?v=<version>&os=<system>&skin=<skin>
+    var params = new URLSearchParams(location.search);
+    [["v", "version"], ["os", "os"], ["skin", "skin"]].forEach(function (p) {
+      var value = params.get(p[0]);
+      if (value) document.getElementById(p[1]).value = value.slice(0, 120);
+    });
+    var kind = params.get("kind");
+    if (kind) {
+      var radio = form.querySelector('input[name="kind"][value="' + kind.replace(/[^A-Za-z]/g, "") + '"]');
+      if (radio) radio.checked = true;
+    }
+
+    function show(kind, text) {
+      status.className = "status " + kind;
+      status.textContent = text;
+    }
+
+    // With JavaScript, send in the background and stay on the page; without it, the form
+    // still posts normally and Formspree shows its own confirmation.
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var chosen = form.querySelector('input[name="kind"]:checked');
+      var version = document.getElementById("version").value.trim();
+      document.getElementById("subject").value =
+        "TrackDeck " + (chosen ? chosen.value.toLowerCase() : "feedback") + (version ? " (" + version + ")" : "");
+      button.disabled = true;
+      show("", "");
+      fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } })
+        .then(function (response) {
+          if (response.ok) {
+            var keep = ["version", "os", "skin"].map(function (id) { return document.getElementById(id).value; });
+            form.reset();
+            ["version", "os", "skin"].forEach(function (id, i) { document.getElementById(id).value = keep[i]; });
+            show("ok", "Thanks, it's on its way. If you left an email address, you may get a reply.");
+            return;
+          }
+          return response.json().then(function (data) {
+            var errors = (data && data.errors) ? data.errors.map(function (e) { return e.message; }).join(" ") : "";
+            show("error", "It didn't send: " + (errors || "the form service answered with an error") + ". Please try again.");
+          });
+        })
+        .catch(function () {
+          show("error", "It didn't send: no connection to the form service. Please try again.");
+        })
+        .then(function () { button.disabled = false; });
+    });
+  })();
+</script>
+</body>
+</html>
