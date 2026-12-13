@@ -41,6 +41,11 @@ case "$MODE" in
     *) echo "usage: $0 [plain|werror|sanitize] [build-dir]" >&2; exit 2 ;;
 esac
 
+# Windows (MSYS2): one release build in the build folder, not release/ and debug/
+case "$(uname -s)" in
+    MINGW* | MSYS* | CYGWIN*) set -- "$@" "CONFIG-=debug_and_release" "CONFIG+=release" ;;
+esac
+
 export QT_QPA_PLATFORM=offscreen
 mkdir -p "$BUILD"
 failed=""
@@ -53,11 +58,14 @@ for t in $SUITES; do
         continue
     fi
     [ -n "$GITHUB_ACTIONS" ] && echo "::group::$t"
-    if (cd "$BUILD/$t" && ./$t); then
+    # results go to a file as well, then printed: on Windows QtTest's own output doesn't
+    # always reach a CI log
+    if (cd "$BUILD/$t" && ./$t -o "$t.txt,txt" -o -,txt); then
         result=passed
     else
         result=FAILED
         failed="$failed $t"
+        grep -E "^(FAIL|XPASS)|^   (Actual|Expected|Loc)|Totals" "$BUILD/$t/$t.txt" 2>/dev/null || true
     fi
     [ -n "$GITHUB_ACTIONS" ] && echo "::endgroup::"
     echo "== $t: $result"

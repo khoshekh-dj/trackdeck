@@ -77,6 +77,38 @@ jobs:
       - name: Build
         run: make -j"$(nproc)"
 
+      - name: Unit tests
+        run: |
+          QMAKE=$(command -v qmake-qt5 || command -v qmake) \
+          scripts/run-unit-tests.sh plain "$(cygpath -u "$RUNNER_TEMP")/unit-tests"
+
+      - name: App tests (the real player with every skin, Preferences, menus, playlist)
+        run: |
+          qmake=$(command -v qmake-qt5 || command -v qmake)
+          dir="$(cygpath -u "$RUNNER_TEMP")/app-tests"
+          mkdir -p "$dir" && cd "$dir"
+          "$qmake" "$(cygpath -m "$GITHUB_WORKSPACE")/tests/testApp.pro" \
+            "CONFIG-=debug_and_release" "CONFIG+=release" && make -j"$(nproc)"
+          # QtTest's output doesn't reach the log on Windows: write it to a file and print that
+          code=0
+          # the offscreen platform looks for fonts in Qt's own folder, which MSYS2 leaves empty
+          TRACKDECK_TEST_SCREENSHOTS="$(cygpath -m "$RUNNER_TEMP")/skin-screenshots" \
+            QT_QPA_FONTDIR="C:/Windows/Fonts" QTEST_FUNCTION_TIMEOUT=90000 \
+            QT_QPA_PLATFORM=offscreen ./testApp -o testApp.txt,txt || code=$?
+          cat testApp.txt 2>/dev/null || echo "(testApp wrote no results)"
+          echo "testApp exit code: $code"
+          exit $code
+
+      - name: Keep the skin screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skin-screenshots-windows
+          path: |
+            ${{ runner.temp }}/skin-screenshots
+            ${{ runner.temp }}/app-tests/testApp.txt
+          if-no-files-found: ignore
+
       - name: Package
         run: scripts/package-windows.sh "$PWD/dist/TrackDeck-windows"
 

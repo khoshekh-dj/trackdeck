@@ -75,6 +75,26 @@ jobs:
       - name: Build
         run: make -j"$(sysctl -n hw.ncpu)"
 
+      # offscreen, with temporary settings: nothing opens on the runner Mac's screen, and the
+      # runner owner's TrackDeck settings aren't touched (testTrash takes its files back out
+      # of the Trash)
+      - name: Unit tests
+        run: scripts/run-unit-tests.sh plain "$RUNNER_TEMP/unit-tests"
+
+      - name: App tests (the real player with every skin, Preferences, menus, playlist)
+        run: |
+          mkdir -p "$RUNNER_TEMP/app-tests" && cd "$RUNNER_TEMP/app-tests"
+          qmake "$GITHUB_WORKSPACE/tests/testApp.pro" && make -j"$(sysctl -n hw.ncpu)"
+          TRACKDECK_TEST_SCREENSHOTS="$RUNNER_TEMP/skin-screenshots" QT_QPA_PLATFORM=offscreen ./testApp
+
+      - name: Keep the skin screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skin-screenshots-macos-${{ matrix.label }}
+          path: ${{ runner.temp }}/skin-screenshots
+          if-no-files-found: ignore
+
       - name: Package
         run: |
           scripts/package-mac.sh "$PWD/TrackDeck.app" "$PWD/dist/TrackDeck"

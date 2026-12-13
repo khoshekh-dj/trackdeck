@@ -56,7 +56,20 @@ static void prepareSettingsDir(const QString &dir, const QString &skin = QString
     QDir().mkpath(dir);
     for (const char *sub : {"plugins", "skins"}) {
         QString target = QString(N_TEST_APP_DIR "/") + sub;
+#ifdef Q_OS_WIN
+        // On Windows the plugin and skin loaders only look next to the program (as in the
+        // packaged app), and QFile::link would make a .lnk shortcut they don't follow:
+        // copy them next to testApp.exe
+        QString beside = QCoreApplication::applicationDirPath() + "/" + sub;
+        QDir().mkpath(beside);
+        for (const QString &name : QDir(target).entryList(QDir::Files)) {
+            if (!QFileInfo::exists(beside + "/" + name)) {
+                QFile::copy(target + "/" + name, beside + "/" + name);
+            }
+        }
+#else
         QFile::link(target, dir + "/" + sub);
+#endif
     }
     QString binary = QFileInfo(QCoreApplication::applicationFilePath()).completeBaseName();
     QSettings cfg(dir + "/" + binary + ".cfg", QSettings::IniFormat);
@@ -78,11 +91,18 @@ public:
     ModalCloser()
     {
         connect(&m_timer, &QTimer::timeout, this, [this]() {
-            QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-            if (box && !box->property("closedByTest").toBool()) {
-                box->setProperty("closedByTest", true);
+            QWidget *modal = QApplication::activeModalWidget();
+            if (!modal || modal->property("closedByTest").toBool()) {
+                return;
+            }
+            modal->setProperty("closedByTest", true);
+            if (QMessageBox *box = qobject_cast<QMessageBox *>(modal)) {
                 seen << box->text();
                 box->reject();
+            } else { // any other modal window would wait just the same
+                seen << QString("%1 \"%2\"").arg(modal->metaObject()->className(),
+                                                 modal->windowTitle());
+                modal->close();
             }
         });
         m_timer.start(20);
@@ -162,6 +182,11 @@ static QStringList g_problems;
 
 static void childMessageHandler(QtMsgType type, const QMessageLogContext &, const QString &msg)
 {
+    // offscreen on Windows, Qt can't turn the system's menu icons into pixmaps; on a real
+    // display it can, so this isn't a problem with TrackDeck
+    if (msg.startsWith("QPixmap::fromWinHICON")) {
+        return;
+    }
     fprintf(stderr, "%s\n", qPrintable(msg));
     if (msg.startsWith("Skin script error") || (type >= QtCriticalMsg) ||
         msg.contains("QUiLoader") || msg.contains("ReferenceError") ||
@@ -174,7 +199,12 @@ static int runSkinChild(const QString &skin, const QString &screenshot)
 {
     qInstallMessageHandler(childMessageHandler);
     NSkinFileSystem::init(); // as in main.cpp
+    // a message box while starting (no plugins, no skins) would wait for a click forever
+    ModalCloser closer;
     NPlayer *player = new NPlayer();
+    for (const QString &text : closer.seen) {
+        g_problems << "message box: " + text;
+    }
     NMainWindow *window = player->mainWindow();
 
     QString loaded = NSettings::instance()->value("Skin").toString();
@@ -197,8 +227,9 @@ static int runSkinChild(const QString &skin, const QString &screenshot)
 
     delete player;
     for (const QString &p : g_problems) {
-        fprintf(stdout, "PROBLEM: %s\n", qPrintable(p));
+        fprintf(stderr, "PROBLEM: %s\n", qPrintable(p));
     }
+    fflush(stderr); // on Windows unflushed output was lost
     return g_problems.isEmpty() ? 0 : 1;
 }
 
@@ -339,7 +370,9 @@ private slots:
     void startPlayer()
     {
         NSkinFileSystem::init();
+        ModalCloser closer; // a message box while starting would wait for a click forever
         m_player = new NPlayer();
+        QVERIFY2(closer.seen.isEmpty(), qPrintable("message box: " + closer.seen.join(" | ")));
         QVERIFY(m_player->mainWindow());
     }
 
@@ -593,7 +626,9 @@ private slots:
         NSettings::instance()->setValue("DisplayMoveToTrashConfirmDialog", true);
         {
             ModalCloser closer; // answers Cancel
+            qInfo("Move To Trash with the question: answering Cancel");
             trash->trigger();
+            qInfo("question answered: %s", qPrintable(closer.seen.join(" | ")));
             QCOMPARE(closer.seen.size(), 1);
         }
         QCOMPARE(playlist()->count(), 3); // was: Cancel removed the selected tracks
@@ -607,7 +642,13 @@ private slots:
         NSettings::instance()->setValue("CustomTrashCommand",
                                         QString("mv '%p' '%1/'").arg(m_dir.filePath("trash")));
         NSettings::instance()->setValue("DisplayMoveToTrashConfirmDialog", false);
-        trash->trigger();
+        qInfo("Move To Trash without the question");
+        {
+            ModalCloser closer; // nothing should ask; if something does, say what
+            trash->trigger();
+            QVERIFY2(closer.seen.isEmpty(), qPrintable("unexpected: " + closer.seen.join(" | ")));
+        }
+        qInfo("trashed");
         QCOMPARE(playlist()->count(), 1); // was: trashed tracks stayed in the playlist
         QCOMPARE(playlist()->itemAtRow(0)->data(N::PathRole).toString(), files.at(1));
         QVERIFY(!QFile::exists(files.at(0)));
