@@ -1,3 +1,11 @@
+* 1.3.6, Sun Dec 13 2026
+- New: Linux download: an AppImage for x86-64 (Ubuntu 22.04, Debian 12, Fedora 36 or newer); make it executable and run it, nothing to install. Settings are kept in ~/.trackdeck
+- New: menu > Send Feedback... opens a form on the website for bug reports and ideas, no GitHub account needed; your TrackDeck version, system and skin are filled in
+- Fix: Windows: Move To Trash failed for a track whose tags had just been read (the file was still open)
+- Fix: macOS: the app now carries its version number (Finder's Get Info showed none)
+- Website: a feedback page, with a spam check by Cloudflare Turnstile
+- Build: unit tests and app tests run on macOS and Windows too, not only Linux
+
 * 1.3.5, Sun Dec 13 2026
 - New: loudness (LUFS), dynamic range (DR) and clipping are measured while a track loads, shown in new LUFS, DR and Clipped playlist columns, and clipping is marked in red on the waveform (brighter where there's more of it). Preferences > Track Information sets the longest track to analyse automatically, from 15 minutes to no limit, or turns it off
 - New: right-click > Analyse Tracks analyses the selected tracks in the background (LUFS, DR, clipping, and any missing BPM or key) without touching the playing track; Stop Analysing in the same menu stops it, and a file that delivers no audio for 30 s is skipped

@@ -4,11 +4,14 @@
 
 **TrackDeck** is a free music player for previewing and sorting your tracks. It has an RGB waveform, a live spectrum visualiser, BPM and key detection, loudness, dynamic range and clipping analysis, tag-based playlist columns and a modern dark skin. It's based on [Nulloy](https://github.com/nulloy/nulloy) by Sergey Vlasov and is released under the same [GPL-3.0](LICENSE.GPL3) licence.
 
-**Download:** builds for **macOS on Apple Silicon (macOS 15 Sequoia+)**, **macOS on Intel (macOS 12 Monterey+)** and **Windows 10/11 (x64)** are in the [releases](https://github.com/khoshekh-dj/trackdeck/releases). For other older Macs, see [Older Macs](#older-macs) below.
+**Download:** builds for **macOS on Apple Silicon (macOS 15 Sequoia+)**, **macOS on Intel (macOS 12 Monterey+)**, **Windows 10/11 (x64)** and **Linux (x86-64)** are in the [releases](https://github.com/khoshekh-dj/trackdeck/releases). For other older Macs, see [Older Macs](#older-macs) below.
 - macOS: open the `.dmg` and drag TrackDeck to Applications. The app isn't notarized, so the first time, right-click it and choose **Open**. Settings and the playlist are kept in `~/Library/Application Support/TrackDeck`, so updates leave them alone. (Up to 1.3.3 they were inside the app; to bring them over, open the new version from the `.dmg` once before replacing the old one in Applications.)
 - macOS with [Homebrew](https://brew.sh): `brew install --cask khoshekh-dj/trackdeck/trackdeck`, then `brew upgrade --cask trackdeck` for updates. Homebrew asks you to trust the tap the first time. It picks the right build for your Mac (macOS 12 or newer) and opens without the right-click step.
 - Windows: an installer (`…-Setup.exe`) or a portable `.zip`. The installer installs just for you, with no admin password, and adds TrackDeck to the Start menu; settings go in `%AppData%\TrackDeck`. The `.zip` runs from anywhere, e.g. a USB stick: unzip it and run `TrackDeck\TrackDeck.exe`; it keeps its settings in the same folder. If SmartScreen warns about either, choose **More info → Run anyway**.
 - Windows with a package manager: `winget install Khoshekh.TrackDeck` (the installer), or with [Scoop](https://scoop.sh): `scoop bucket add trackdeck https://github.com/khoshekh-dj/scoop-trackdeck`, then `scoop install trackdeck/trackdeck` (the portable version; settings go in `%AppData%\TrackDeck` from 1.3.4).
+- Linux (from 1.3.6): an AppImage for x86-64 that runs on Ubuntu 22.04, Debian 12, Fedora 36 or newer (glibc 2.35+). Make it executable and run it, nothing to install: `chmod +x TrackDeck-*-Linux-x86_64.AppImage`, then `./TrackDeck-*-Linux-x86_64.AppImage`. AppImages need FUSE 2 (Ubuntu 24.04: `sudo apt install libfuse2t64`, 22.04: `libfuse2`), or run it with `--appimage-extract-and-run`. Settings are kept in `~/.trackdeck`.
+
+**Feedback:** report a bug or suggest an idea with the [feedback form](https://khoshekh-dj.github.io/trackdeck/feedback.html) (no account needed; also in TrackDeck's menu as **Send Feedback...**), or [open an issue](https://github.com/khoshekh-dj/trackdeck/issues).
 
 ## Features
 
@@ -91,7 +94,7 @@ The fields are Title, Artist, Album, Album artist, Remixer, Date, Genre, BPM, Ke
 - Key detection uses [QM-DSP](https://github.com/c4dm/qm-dsp) by the Centre for Digital Music, Queen Mary University of London (GPL-2.0-or-later), with kissfft (BSD-3-Clause), in `3rdParty/qm-dsp`.
 - Made with AI assistance (Claude), directed, reviewed and tested by Khoshekh.
 - "Nulloy" is the name of the original project. TrackDeck is not affiliated with or endorsed by it.
-- The macOS and Windows builds bundle Qt, GStreamer, TagLib, aubio, QM-DSP and their dependencies. Their licences are in `TrackDeck.app/Contents/Resources/Licenses` on macOS and in the `licenses` folder on Windows.
+- The macOS, Windows and Linux builds bundle Qt, GStreamer, TagLib, aubio, QM-DSP and their dependencies. Their licences are in `TrackDeck.app/Contents/Resources/Licenses` on macOS and in the `licenses` folder on Windows; the AppImage has TrackDeck's and QM-DSP's in `usr/share/licenses`.
 
 ## Build Instructions
 
