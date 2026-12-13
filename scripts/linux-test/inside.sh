@@ -134,7 +134,8 @@ import -window root "$OUT/screenshot-columns.png"
 # in the same place on the virtual display)
 xdotool mousemove 520 600 click 3; sleep 1
 import -window root "$OUT/screenshot-menu.png"
-xdotool mousemove 597 747 click 1
+# (the last item: Copy Artist - Title and Search Online sit above it from 1.3.5)
+xdotool mousemove 597 805 click 1
 for i in $(seq 1 30); do
     sleep 0.5
     python3 "$AN/read-analysis.py" "$HOME/.trackdeck/trackdeck.tracks" 2>/dev/null | grep -q '"fresh.flac"' && break
