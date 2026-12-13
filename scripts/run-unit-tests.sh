@@ -19,7 +19,7 @@ QMAKE=${QMAKE:-qmake}
 JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 
 SUITES="testTrackAnalyzer testBpmDetector testKeyDetector testTrackCache testWaveformCache
-testTrackScanner testTagEditor testTrash testWaveformBuilder"
+testTrackScanner testTagEditor testTrash testWaveformBuilder testPlaybackEngine"
 
 case "$MODE" in
     plain) set -- ;;

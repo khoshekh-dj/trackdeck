@@ -36,10 +36,12 @@
 #include "common.h"
 #include "mainWindow.h"
 #include "multiLineEdit.h"
+#include "playbackEngineInterface.h"
 #include "player.h"
 #include "playlistWidget.h"
 #include "playlistWidgetItem.h"
 #include "preferencesDialog.h"
+#include "tagEditorDialog.h"
 #include "tagReaderInterface.h"
 #include "settings.h"
 #include "skinFileSystem.h"
@@ -506,6 +508,271 @@ private slots:
     }
 
 
+    // --- the tag editor window ----------------------------------------------------------
+
+private:
+    QMap<QString, QStringList> tagsOf(const QString &file)
+    {
+        NTagReaderInterface *reader = m_player->tagReader();
+        reader->setSource(file);
+        QMap<QString, QStringList> tags = reader->getTags();
+        reader->setSource("");
+        return tags;
+    }
+
+    // types into a field as a person does (the editor reacts to edits, not to setText)
+    static void retype(QLineEdit *field, const QString &text)
+    {
+        QVERIFY(field);
+        field->setFocus();
+        field->selectAll();
+        QTest::keyClick(field, Qt::Key_Backspace);
+        QTest::keyClicks(field, text);
+    }
+
+    static QAbstractButton *button(NTagEditorDialog &dialog, QDialogButtonBox::StandardButton which)
+    {
+        return dialog.findChild<QDialogButtonBox *>("buttonBox")->button(which);
+    }
+
+private slots:
+    void tagEditorSavesAnEditedTitle()
+    {
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", false);
+        QString file = makeTrack({{"TITLE", {"Old Title"}}, {"ARTIST", {"Someone"}}});
+        NTagEditorDialog dialog({file}, m_player->mainWindow());
+        QVERIFY(dialog.isValid());
+        dialog.show();
+        QLineEdit *title = dialog.findChild<QLineEdit *>("titleTagLineEdit");
+        QVERIFY(title);
+        QCOMPARE(title->text(), QString("Old Title"));
+        QVERIFY(!button(dialog, QDialogButtonBox::Save)->isEnabled()); // nothing to save yet
+
+        retype(title, "New Title");
+        QVERIFY(button(dialog, QDialogButtonBox::Save)->isEnabled());
+        button(dialog, QDialogButtonBox::Save)->click();
+        QCOMPARE(dialog.savedFiles(), QStringList() << file);
+        QMap<QString, QStringList> tags = tagsOf(file);
+        QCOMPARE(tags.value("TITLE"), QStringList() << "New Title");
+        QCOMPARE(tags.value("ARTIST"), QStringList() << "Someone"); // the rest is kept
+    }
+
+    void tagEditorRevertAndCloseLeaveTheFileAlone()
+    {
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", false);
+        QString file = makeTrack({{"TITLE", {"Keep Me"}}});
+        {
+            NTagEditorDialog dialog({file}, m_player->mainWindow());
+            dialog.show();
+            QLineEdit *title = dialog.findChild<QLineEdit *>("titleTagLineEdit");
+            retype(title, "Changed");
+            button(dialog, QDialogButtonBox::Reset)->click(); // Revert
+            QCOMPARE(title->text(), QString("Keep Me"));
+            QVERIFY(!button(dialog, QDialogButtonBox::Save)->isEnabled());
+            retype(title, "Changed again");
+            dialog.reject(); // closed without saving
+            QVERIFY(dialog.savedFiles().isEmpty());
+        }
+        QCOMPARE(tagsOf(file).value("TITLE"), QStringList() << "Keep Me");
+    }
+
+    void tagEditorCancelInTheQuestionDoesNotSave()
+    {
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", true);
+        QString file = makeTrack({{"TITLE", {"Keep Me Too"}}});
+        {
+            NTagEditorDialog dialog({file}, m_player->mainWindow());
+            dialog.show();
+            retype(dialog.findChild<QLineEdit *>("titleTagLineEdit"), "Changed");
+            ModalCloser closer; // answers Cancel to "Do you want to save your changes?"
+            button(dialog, QDialogButtonBox::Save)->click();
+            QCOMPARE(closer.seen.size(), 1);
+            QVERIFY(dialog.savedFiles().isEmpty());
+        }
+        QCOMPARE(tagsOf(file).value("TITLE"), QStringList() << "Keep Me Too");
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", false);
+    }
+
+    // several tracks: shared values are shown, different ones are marked, and saving
+    // changes only the field that was edited, on every track
+    void tagEditorOnSeveralTracksChangesOnlyTheEditedField()
+    {
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", false);
+        QStringList files = {
+            makeTrack({{"TITLE", {"One"}}, {"ARTIST", {"Same"}}, {"GENRE", {"Techno"}}}),
+            makeTrack({{"TITLE", {"Two"}}, {"ARTIST", {"Same"}}, {"GENRE", {"House"}}})};
+        NTagEditorDialog dialog(files, m_player->mainWindow());
+        QVERIFY(dialog.isValid());
+        dialog.show();
+        QLineEdit *artist = dialog.findChild<QLineEdit *>("artistTagLineEdit");
+        QLineEdit *title = dialog.findChild<QLineEdit *>("titleTagLineEdit");
+        QLineEdit *genre = dialog.findChild<QLineEdit *>("genreTagLineEdit");
+        QLineEdit *album = dialog.findChild<QLineEdit *>("albumTagLineEdit");
+        QVERIFY(artist && title && genre && album);
+        QCOMPARE(artist->text(), QString("Same"));
+        QCOMPARE(genre->text(), QString()); // differs: left empty, marked
+        QCOMPARE(genre->placeholderText(), QString("(various)"));
+        QVERIFY(!title->isEnabled()); // a title is per track
+
+        retype(album, "Compilation");
+        button(dialog, QDialogButtonBox::Save)->click();
+        QCOMPARE(dialog.savedFiles().size(), 2);
+        QCOMPARE(tagsOf(files.at(0)).value("ALBUM"), QStringList() << "Compilation");
+        QCOMPARE(tagsOf(files.at(1)).value("ALBUM"), QStringList() << "Compilation");
+        // the fields not edited keep each track's own value
+        QCOMPARE(tagsOf(files.at(0)).value("GENRE"), QStringList() << "Techno");
+        QCOMPARE(tagsOf(files.at(1)).value("GENRE"), QStringList() << "House");
+        QCOMPARE(tagsOf(files.at(0)).value("TITLE"), QStringList() << "One");
+        QCOMPARE(tagsOf(files.at(1)).value("TITLE"), QStringList() << "Two");
+        QCOMPARE(tagsOf(files.at(1)).value("ARTIST"), QStringList() << "Same");
+    }
+
+    // through the player, as the menu opens it: the playlist shows the saved title
+    void tagEditorSavesShowInThePlaylist()
+    {
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", false);
+        QString file = makeTrack({{"TITLE", {"Before"}}});
+        playlist()->setFiles({file});
+        int title = column("Title");
+        QCOMPARE(settledColumn(title), QStringList() << "Before");
+
+        bool edited = false;
+        QTimer::singleShot(200, this, [&]() {
+            auto *dialog = qobject_cast<NTagEditorDialog *>(QApplication::activeModalWidget());
+            if (!dialog) {
+                return;
+            }
+            retype(dialog->findChild<QLineEdit *>("titleTagLineEdit"), "After");
+            button(*dialog, QDialogButtonBox::Save)->click();
+            edited = true;
+            dialog->accept();
+        });
+        QElapsedTimer t;
+        t.start();
+        m_player->showTagEditor({file}); // modal: returns when the timer closed it
+        QVERIFY2(edited, "the tag editor didn't open");
+        QVERIFY(t.elapsed() < 10000);
+        QCOMPARE(settledColumn(title, {"After"}), QStringList() << "After");
+        playlist()->setFiles({});
+    }
+
+    // --- playing through a playlist ----------------------------------------------------
+
+private:
+    int playingRow()
+    {
+        NPlaylistWidgetItem *item = playlist()->playingItem();
+        return item ? playlist()->row(item) : -1;
+    }
+
+    // a playlist of tracks of these lengths, with the player settings the tests expect
+    QStringList playlistOf(const QList<double> &seconds)
+    {
+        NSettings::instance()->setValue("QuitWhenFinished", false);
+        NSettings::instance()->setValue("LoopPlaylist", false);
+        playlist()->setRepeatMode(false);
+        QStringList files;
+        for (double s : seconds) {
+            files << makeTrack({}, s);
+        }
+        playlist()->setFiles(files);
+        return files;
+    }
+
+    QStringList m_started; // files the engine started, in order
+
+public slots: // not a test: QtTest only runs private slots
+    void recordStarted(const QString &file, int)
+    {
+        if (!file.isEmpty()) {
+            m_started << file;
+        }
+    }
+
+private:
+    void stopPlaying()
+    {
+        m_player->playbackEngine()->stop();
+        playlist()->setRepeatMode(false);
+        playlist()->setFiles({});
+        QTest::qWait(100);
+    }
+
+private slots:
+    void nextAndPreviousMoveThroughThePlaylist()
+    {
+        playlistOf({5, 5, 5});
+        playlist()->playRow(0);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 5000);
+        QCOMPARE(playingRow(), 0);
+        playlist()->playNextItem();
+        QTRY_COMPARE(playingRow(), 1);
+        playlist()->playNextItem();
+        QTRY_COMPARE(playingRow(), 2);
+        playlist()->playPrevItem();
+        QTRY_COMPARE(playingRow(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 5000);
+        stopPlaying();
+    }
+
+    void eachTrackIsFollowedByTheNextUntilTheEnd_data()
+    {
+        QTest::addColumn<double>("seconds");
+        QTest::newRow("handed over before the end") << 1.5;
+        QTest::newRow("short, played after the end") << 0.4; // under a second: no hand-over
+    }
+
+    void eachTrackIsFollowedByTheNextUntilTheEnd()
+    {
+        QFETCH(double, seconds);
+        playlistOf({seconds, seconds, seconds});
+        bool finished = false;
+        QMetaObject::Connection c = connect(playlist(), &NPlaylistWidget::playlistFinished,
+                                            this, [&]() { finished = true; });
+        playlist()->playRow(0);
+        QTRY_COMPARE_WITH_TIMEOUT(playingRow(), 1, 8000);
+        QTRY_COMPARE_WITH_TIMEOUT(playingRow(), 2, 8000);
+        QTRY_VERIFY_WITH_TIMEOUT(finished, 8000);
+        disconnect(c);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackStopped, 2000);
+        stopPlaying();
+    }
+
+    void repeatPlaysTheSameTrackAgain_data() { eachTrackIsFollowedByTheNextUntilTheEnd_data(); }
+
+    void repeatPlaysTheSameTrackAgain()
+    {
+        QFETCH(double, seconds);
+        QStringList files = playlistOf({seconds, 5});
+        m_started.clear();
+        // the interface has no Q_OBJECT of its own: connect by signature
+        QVERIFY(connect(m_player->playbackEngine(), SIGNAL(mediaChanged(QString, int)), this,
+                        SLOT(recordStarted(QString, int))));
+        playlist()->setRepeatMode(true);
+        playlist()->playRow(0);
+        QTRY_VERIFY_WITH_TIMEOUT(m_started.count(files.at(0)) >= 3 || m_started.contains(files.at(1)),
+                                 int(seconds * 4000) + 4000);
+        disconnect(m_player->playbackEngine(), SIGNAL(mediaChanged(QString, int)), this,
+                   SLOT(recordStarted(QString, int)));
+        QVERIFY2(!m_started.contains(files.at(1)), "repeat went on to the next track");
+        QCOMPARE(playingRow(), 0);
+        stopPlaying();
+    }
+
+    // the missing track is the one marked as failed (it was the track before it)
+    void aMissingTrackIsMarkedAsFailed()
+    {
+        QStringList files = playlistOf({5, 5, 5});
+        QVERIFY(QFile::remove(files.at(1)));
+        playlist()->playRow(0);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 5000);
+        playlist()->playNextItem();
+        QTRY_VERIFY_WITH_TIMEOUT(playlist()->itemAtRow(1)->data(N::FailedRole).toBool(), 5000);
+        QVERIFY(!playlist()->itemAtRow(0)->data(N::FailedRole).toBool());
+        QCOMPARE(playingRow(), 1);
+        stopPlaying();
+    }
+
     // --- the playlist window -------------------------------------------------------------
 
     void sortingCyclesAscendingDescendingOriginal()
@@ -685,6 +952,8 @@ int main(int argc, char *argv[])
     // the test process itself never uses the real settings either
     QTemporaryDir own;
     qputenv("TRACKDECK_SETTINGS_DIR", own.path().toLocal8Bit());
+    // play into nothing, at real speed: CI machines have no sound card
+    qputenv("TRACKDECK_AUDIO_SINK", "fakesink");
     QApplication app(argc, argv);
     // sorting follows the language; test with one (a bare container has none)
     QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
