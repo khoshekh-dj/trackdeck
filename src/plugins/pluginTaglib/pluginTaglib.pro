@@ -1,7 +1,8 @@
 unix:TARGET = plugin_taglib
 win32:TARGET = PluginTagLib
 
-!mac:QMAKE_CXXFLAGS += -std=c++0x
+# TagLib 2 headers need C++17
+CONFIG += c++17
 
 include(../plugin.pri)
 

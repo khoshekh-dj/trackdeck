@@ -53,7 +53,8 @@ void NVolumeSlider::wheelEvent(QWheelEvent *event)
 {
     NSlider::wheelEvent(event);
     event->accept();
-    showToolTip(event->x(), event->y());
+    QPoint pos = event->position().toPoint();
+    showToolTip(pos.x(), pos.y());
 }
 
 QString NVolumeSlider::toolTipText(int value) const

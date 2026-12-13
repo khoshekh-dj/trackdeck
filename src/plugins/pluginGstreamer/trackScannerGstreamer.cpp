@@ -21,30 +21,33 @@
 #include <QFileInfo>
 #include <QMutexLocker>
 
-static void _scanBuffer(GstPad *pad, GstPadProbeInfo *info, gpointer userData)
+// GStreamer reads the return value: without one it got whatever was left in the
+// register, and GST_PAD_PROBE_REMOVE (2) would have stopped the analysis mid-track
+static GstPadProbeReturn _scanBuffer(GstPad *pad, GstPadProbeInfo *info, gpointer userData)
 {
     int channels = 0, rate = 0;
     GstCaps *caps = gst_pad_get_current_caps(pad);
     if (!caps) {
-        return;
+        return GST_PAD_PROBE_OK;
     }
     GstStructure *structure = gst_caps_get_structure(caps, 0);
     gst_structure_get_int(structure, "channels", &channels);
     gst_structure_get_int(structure, "rate", &rate);
     gst_caps_unref(caps);
     if (channels <= 0 || rate <= 0) {
-        return;
+        return GST_PAD_PROBE_OK;
     }
 
     GstBuffer *buffer = GST_PAD_PROBE_INFO_BUFFER(info);
     GstMapInfo mapInfo;
     if (!gst_buffer_map(buffer, &mapInfo, GST_MAP_READ)) {
-        return;
+        return GST_PAD_PROBE_OK;
     }
     int frames = (mapInfo.size / sizeof(gint16)) / channels;
     reinterpret_cast<NTrackScanner *>(userData)->handleBuffer((gint16 *)mapInfo.data, channels,
                                                               frames, rate);
     gst_buffer_unmap(buffer, &mapInfo);
+    return GST_PAD_PROBE_OK;
 }
 
 NTrackScanner::NTrackScanner(QObject *parent)
@@ -108,7 +111,7 @@ bool NTrackScanner::start(const QString &file, int detect)
 
     GstElement *sink = gst_bin_get_by_name(GST_BIN(m_pipeline), "s_sink");
     GstPad *pad = gst_element_get_static_pad(sink, "sink");
-    gst_pad_add_probe(pad, GST_PAD_PROBE_TYPE_BUFFER, (GstPadProbeCallback)_scanBuffer, this,
+    gst_pad_add_probe(pad, GST_PAD_PROBE_TYPE_BUFFER, _scanBuffer, this,
                       NULL);
     gst_object_unref(pad);
     gst_object_unref(sink);

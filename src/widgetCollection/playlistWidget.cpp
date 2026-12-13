@@ -26,6 +26,7 @@
 #include <QHeaderView>
 #include <QMap>
 #include <QScrollBar>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QStandardItemModel>
 
@@ -407,7 +408,7 @@ void NPlaylistWidget::removeFiles(const QStringList &files)
 {
     clearSortState();
     QList<int> rowsToRemove;
-    for (size_t row = 0; row < count(); ++row) {
+    for (int row = 0; row < count(); ++row) {
         if (files.contains(item(row)->data(N::PathRole).toString())) {
             rowsToRemove << row;
         }
@@ -635,7 +636,7 @@ void NPlaylistWidget::setPlayingItem(NPlaylistWidgetItem *item)
     QListWidget::viewport()->update();
 }
 
-void NPlaylistWidget::on_playbackEngine_mediaChanged(const QString &file, int id)
+void NPlaylistWidget::on_playbackEngine_mediaChanged(const QString &, int id)
 {
     if (m_playingItem) {
         m_playingItem->setData(N::PlayingRole, false);
@@ -691,7 +692,7 @@ void NPlaylistWidget::on_playbackEngine_mediaFinished(const QString &, int id)
     playItem(nextItem(item));
 }
 
-void NPlaylistWidget::on_playbackEngine_mediaFailed(const QString &file, int id)
+void NPlaylistWidget::on_playbackEngine_mediaFailed(const QString &, int id)
 {
     if (!m_itemMap.contains(id)) {
         return;
@@ -872,9 +873,8 @@ void NPlaylistWidget::shufflePlaylist()
     for (int i = 0; i < count(); ++i) {
         items.append(takeItem(0));
     }
-    qsrand(QDateTime::currentMSecsSinceEpoch() % UINT_MAX);
     for (int i = items.count() - 1; i > 0; --i) {
-        items.swap(i, qrand() % (i + 1));
+        items.swapItemsAt(i, QRandomGenerator::global()->bounded(i + 1));
     }
     for (int i = 0; i < items.count(); ++i) {
         QListWidget::addItem(items[i]);
