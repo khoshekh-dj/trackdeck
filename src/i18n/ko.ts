@@ -671,9 +671,87 @@
     </message>
 </context>
 <context>
+    <name>NPlaylistColumns</name>
+    <message>
+        <location filename="../widgetCollection/playlistWidget.cpp" line="+146"/>
+        <source>Artist</source>
+        <translation type="unfinished">아티스트</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Title</source>
+        <translation type="unfinished">제목</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Album</source>
+        <translation type="unfinished">앨범</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Genre</source>
+        <translation type="unfinished">장르</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Label</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>BPM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Year</source>
+        <translation type="unfinished">연도</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Track</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bitrate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Duration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>LUFS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>DR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Clipped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Format</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>NPlaylistWidget</name>
     <message>
-        <location filename="../widgetCollection/playlistWidget.cpp" line="+964"/>
+        <location line="+831"/>
         <source>Drop media here</source>
         <translation>미디어를 여기에 놓습니다</translation>
     </message>
@@ -681,7 +759,7 @@
 <context>
     <name>NPreferencesDialog</name>
     <message>
-        <location filename="../preferencesDialog.cpp" line="+229"/>
+        <location filename="../preferencesDialog.cpp" line="+234"/>
         <source>Ok</source>
         <translation>확인</translation>
     </message>
@@ -698,17 +776,52 @@
         <translation>연도</translation>
     </message>
     <message>
-        <location line="+276"/>
+        <location line="+277"/>
         <source> (Built-in)</source>
         <translation> (내장)</translation>
     </message>
     <message>
-        <location line="-279"/>
+        <location line="-280"/>
         <source>Album</source>
         <translation>앨범</translation>
     </message>
     <message>
-        <location line="-379"/>
+        <location line="-406"/>
+        <source>Electric blue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Neon green</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Pink</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Orange</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Purple</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Red</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Teal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
         <source>Blue</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1020,7 +1133,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+183"/>
+        <location line="+184"/>
         <source>Custom...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1040,7 +1153,7 @@
         <translation type="unfinished">시스템 트레이 (알림 영역)를 시스템에서 사용할 수 없습니다.</translation>
     </message>
     <message>
-        <location line="-498"/>
+        <location line="-499"/>
         <source>Genre</source>
         <translation>장르</translation>
     </message>
