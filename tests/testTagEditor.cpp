@@ -226,6 +226,9 @@ private slots:
         QString file = work("sample.ogg");
         readFresh(file);
         QCOMPARE(m_reader.getTags().value("ALBUM"), QStringList("Original Album"));
+        // TrackDeck lets go of the file first: on Windows an open file is locked, so the
+        // other app couldn't even open it before (that was the bug)
+        QTRY_VERIFY_WITH_TIMEOUT(!NTaglib::_tagRef, N_TAGLIB_CLOSE_MS + 2000);
         {
             // another app retags the file
             TagLib::FileRef other(file.toUtf8().constData());
@@ -233,7 +236,6 @@ private slots:
             other.tag()->setAlbum("Changed Elsewhere");
             QVERIFY(other.save());
         }
-        QTRY_VERIFY_WITH_TIMEOUT(!NTaglib::_tagRef, N_TAGLIB_CLOSE_MS + 2000);
         m_reader.setSource(file);
         QCOMPARE(m_reader.getTags().value("ALBUM"), QStringList("Changed Elsewhere"));
     }
