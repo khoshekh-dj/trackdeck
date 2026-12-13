@@ -88,7 +88,7 @@ void messageHandler(QtMsgType type, const QMessageLogContext &context, const QSt
         stream << QString("%1 %2: %3")
                       .arg(QTime::currentTime().toString("hh:mm:ss.zzz"), prefix,
                            msg.toLocal8Bit().constData())
-               << endl;
+               << Qt::endl;
         logFile.close();
     }
 }
@@ -107,12 +107,11 @@ int main(int argc, char *argv[])
 
 #ifdef Q_OS_MAC
     // https://bugreports.qt-project.org/browse/QTBUG-32789
-    if (QSysInfo::MacintoshVersion > QSysInfo::MV_10_8)
-        QFont::insertSubstitution(".Lucida Grande UI", "Lucida Grande");
+    // (every supported macOS is newer than 10.9, so no version check)
+    QFont::insertSubstitution(".Lucida Grande UI", "Lucida Grande");
 
     // https://bugreports.qt-project.org/browse/QTBUG-40833
-    if (QSysInfo::MacintoshVersion > QSysInfo::MV_10_9)
-        QFont::insertSubstitution(".Helvetica Neue DeskInterface", "Helvetica Neue");
+    QFont::insertSubstitution(".Helvetica Neue DeskInterface", "Helvetica Neue");
 #endif
 
     QtSingleApplication instance(argc, argv);

@@ -274,7 +274,7 @@ QString NTagReaderTaglib::getTag(QChar ch) const
             }
         }
         case 'D': { // duration in seconds
-            int seconds = NTaglib::_tagRef->audioProperties()->length();
+            int seconds = NTaglib::_tagRef->audioProperties()->lengthInSeconds();
             if (seconds == 0) {
                 return "";
             }
@@ -401,7 +401,10 @@ QString NTagReaderTaglib::tagToKey(N::Tag tag) const
             return "URL";
         case N::DateTag:
             return "DATE";
+        case N::UnknownTag:
+            break;
     }
+    return QString(); // was: no return, undefined behaviour for UnknownTag
 }
 
 QMap<QString, QStringList>

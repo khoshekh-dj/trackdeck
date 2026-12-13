@@ -403,7 +403,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
             new NAction(QString::fromUtf8("    ├  %1 ↓").arg(tr("By Name")), player);
         nextFileByNameAscdAction->setCheckable(true);
         nextFileByNameAscdAction->setObjectName("NextFileByNameAscdAction");
-        connect(nextFileByNameAscdAction, &NAction::triggered, [player](bool checked) {
+        connect(nextFileByNameAscdAction, &NAction::triggered, [player]() {
             player->settings()->setValue("LoadNextSort", (int)QDir::Name);
         });
         playlistSubMenu->addAction(nextFileByNameAscdAction);
@@ -413,7 +413,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
             new NAction(QString::fromUtf8("    ├  %1 ↑").arg(tr("By Name")), player);
         nextFileByNameDescAction->setCheckable(true);
         nextFileByNameDescAction->setObjectName("NextFileByNameDescAction");
-        connect(nextFileByNameDescAction, &NAction::triggered, [player](bool checked) {
+        connect(nextFileByNameDescAction, &NAction::triggered, [player]() {
             player->settings()->setValue("LoadNextSort", (int)(QDir::Name | QDir::Reversed));
         });
         playlistSubMenu->addAction(nextFileByNameDescAction);
@@ -423,7 +423,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
             new NAction(QString::fromUtf8("    ├  %1 ↓").arg(tr("By Date")), player);
         nextFileByDateAscd->setCheckable(true);
         nextFileByDateAscd->setObjectName("NextFileByDateAscd");
-        connect(nextFileByDateAscd, &NAction::triggered, [player](bool checked) {
+        connect(nextFileByDateAscd, &NAction::triggered, [player]() {
             player->settings()->setValue("LoadNextSort", (int)(QDir::Time | QDir::Reversed));
         });
         playlistSubMenu->addAction(nextFileByDateAscd);
@@ -433,7 +433,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
             new NAction(QString::fromUtf8("    └  %1 ↑").arg(tr("By Date")), player);
         nextFileByDateDesc->setCheckable(true);
         nextFileByDateDesc->setObjectName("NextFileByDateDesc");
-        connect(nextFileByDateDesc, &NAction::triggered, [player](bool checked) {
+        connect(nextFileByDateDesc, &NAction::triggered, [player]() {
             player->settings()->setValue("LoadNextSort", (int)(QDir::Time));
         });
         playlistSubMenu->addAction(nextFileByDateDesc);

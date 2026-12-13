@@ -87,7 +87,6 @@
 
 NPlayer::NPlayer()
 {
-    qsrand((uint)QTime::currentTime().msec());
     m_settings = NSettings::instance();
 
     QString styleName = m_settings->value("Style").toString();
@@ -373,7 +372,7 @@ void NPlayer::connectSignals()
     });
     connect(m_playlistWidget, &NPlaylistWidget::playingItemChanged,
             [this]() { savePlaybackState(); });
-    connect(m_playlistWidget, &NPlaylistWidget::playlistFinished, [this]() {
+    connect(m_playlistWidget, &NPlaylistWidget::playlistFinished, []() {
         if (NSettings::instance()->value("QuitWhenFinished").toBool()) {
             QCoreApplication::quit();
         }
@@ -1005,7 +1004,8 @@ void NPlayer::showOpenFileDialog()
 
 void NPlayer::on_mainWindow_scrolled(int delta)
 {
-    QWheelEvent event(QPoint(), delta, Qt::NoButton, Qt::NoModifier);
+    QWheelEvent event(QPointF(), QPointF(), QPoint(), QPoint(0, delta), Qt::NoButton,
+                      Qt::NoModifier, Qt::NoScrollPhase, false);
     QApplication::sendEvent(m_volumeSlider, &event);
 }
 
