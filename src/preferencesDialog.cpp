@@ -19,6 +19,7 @@
 #include "action.h"
 #include "i18nLoader.h"
 #include "player.h"
+#include "playlistWidget.h"
 #include "plugin.h"
 #include "settings.h"
 #include "skinFileSystem.h"
@@ -51,10 +52,14 @@
 #include <QVBoxLayout>
 
 // Accent colour presets (hex, label)
-static const QList<QPair<QString, QString>> _accentPresets = {
-    {"#3D8BFF", "Electric blue"}, {"#1ED760", "Neon green"}, {"#FF3D9A", "Pink"},
-    {"#FF8A3D", "Orange"},        {"#9B5CFF", "Purple"},     {"#FF4D5E", "Red"},
-    {"#22C3C3", "Teal"},
+static const QList<QPair<QString, const char *>> _accentPresets = {
+    {"#3D8BFF", QT_TRANSLATE_NOOP("NPreferencesDialog", "Electric blue")},
+    {"#1ED760", QT_TRANSLATE_NOOP("NPreferencesDialog", "Neon green")},
+    {"#FF3D9A", QT_TRANSLATE_NOOP("NPreferencesDialog", "Pink")},
+    {"#FF8A3D", QT_TRANSLATE_NOOP("NPreferencesDialog", "Orange")},
+    {"#9B5CFF", QT_TRANSLATE_NOOP("NPreferencesDialog", "Purple")},
+    {"#FF4D5E", QT_TRANSLATE_NOOP("NPreferencesDialog", "Red")},
+    {"#22C3C3", QT_TRANSLATE_NOOP("NPreferencesDialog", "Teal")},
 };
 
 static QIcon _swatch(const QColor &color)
@@ -333,6 +338,18 @@ void NPreferencesDialog::showEvent(QShowEvent *event)
 {
     loadSettings();
     QDialog::showEvent(event);
+
+    // the General rows have one fixed height; a row whose contents need more (a larger
+    // system font, or a script such as Chinese whose font is taller) grows to fit
+    QRegularExpression containers("Container$");
+    for (QWidget *widget : ui.generalTab->findChildren<QWidget *>(containers)) {
+        if (widget->layout() && widget->minimumHeight() == widget->maximumHeight()) {
+            int need = widget->layout()->minimumSize().height();
+            if (need > widget->maximumHeight()) {
+                widget->setFixedHeight(need);
+            }
+        }
+    }
 
     resize(ui.generalScrollAreaContents->sizeHint() + QSize(200, 0));
 
@@ -670,7 +687,8 @@ void NPreferencesDialog::loadSettings()
         QString accent = NSettings::instance()->value("AccentColor").toString().toUpper();
         ui.accentColorComboBox->clear();
         for (const auto &preset : _accentPresets) {
-            ui.accentColorComboBox->addItem(_swatch(QColor(preset.first)), preset.second, preset.first);
+            ui.accentColorComboBox->addItem(_swatch(QColor(preset.first)), tr(preset.second),
+                                             preset.first);
         }
         if (ui.accentColorComboBox->findData(accent) < 0 && QColor(accent).isValid()) {
             ui.accentColorComboBox->addItem(_swatch(QColor(accent)), accent, accent);
@@ -704,8 +722,8 @@ void NPreferencesDialog::loadSettings()
             }
         }
         for (const QString &spec : all) {
-            QListWidgetItem *item = new QListWidgetItem(spec.section('|', 0, 0),
-                                                        ui.playlistColumnsList);
+            QListWidgetItem *item = new QListWidgetItem(
+                NPlaylistWidget::columnLabel(spec.section('|', 0, 0)), ui.playlistColumnsList);
             item->setData(Qt::UserRole, spec);
             item->setFlags((item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsDragEnabled) &
                            ~Qt::ItemIsDropEnabled);

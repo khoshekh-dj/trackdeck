@@ -141,10 +141,29 @@ NPlaylistWidget::NPlaylistWidget(QWidget *parent) : QListWidget(parent)
     setColumnsMode(NSettings::instance()->value("PlaylistColumns").toBool());
 }
 
+// the playlist column names, for the translation files (the settings keep them in English)
+static const char *const _columnNames[] = {
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Artist"),  QT_TRANSLATE_NOOP("NPlaylistColumns", "Title"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Album"),   QT_TRANSLATE_NOOP("NPlaylistColumns", "Genre"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Key"),     QT_TRANSLATE_NOOP("NPlaylistColumns", "Label"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "BPM"),     QT_TRANSLATE_NOOP("NPlaylistColumns", "Year"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Track"),   QT_TRANSLATE_NOOP("NPlaylistColumns", "Bitrate"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Duration"), QT_TRANSLATE_NOOP("NPlaylistColumns", "LUFS"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "DR"),      QT_TRANSLATE_NOOP("NPlaylistColumns", "Clipped"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Format"),
+};
+
+QString NPlaylistWidget::columnLabel(const QString &name)
+{
+    Q_UNUSED(_columnNames);
+    return QCoreApplication::translate("NPlaylistColumns", name.toUtf8().constData());
+}
+
 void NPlaylistWidget::loadColumns()
 {
     m_columnFormats.clear();
     m_columnAlignments.clear();
+    m_columnKeys.clear();
     QStringList headers;
     for (const QString &spec : NSettings::instance()->value("PlaylistColumnsFormat").toStringList()) {
         // "Header|format[|r]"; the format itself may contain '|' (e.g. "{%t|%F}")
@@ -155,7 +174,8 @@ void NPlaylistWidget::loadColumns()
             format.chop(2);
             align = Qt::AlignRight;
         }
-        headers << header;
+        m_columnKeys << header;
+        headers << columnLabel(header);
         m_columnFormats << format;
         m_columnAlignments << align;
     }
@@ -201,7 +221,7 @@ void NPlaylistWidget::applyAutoColumnWidths()
     QList<int> weights;
     int total = 0;
     for (int i = 0; i < count; ++i) {
-        QString header = m_headerModel->headerData(i, Qt::Horizontal).toString().toLower();
+        QString header = m_columnKeys.value(i).toLower(); // English, whatever the language
         int w = 20;
         if (header == "title") {
             w = 35;

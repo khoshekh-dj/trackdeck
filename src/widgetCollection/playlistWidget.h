@@ -72,7 +72,8 @@ private:
     // sorting by a column reorders the playlist itself; clicking the column a
     // third time puts back the order from before the first sort, as long as
     // nothing else (drag, shuffle, add, remove) has changed the order since
-    QStringList m_headerLabels;
+    QStringList m_headerLabels; // shown, in the chosen language
+    QStringList m_columnKeys;   // the English names, as saved in the settings
     int m_sortColumn;
     Qt::SortOrder m_sortOrder;
     QList<QListWidgetItem *> m_presortOrder;
@@ -121,6 +122,9 @@ private slots:
 public:
     NPlaylistWidget(QWidget *parent = 0);
     ~NPlaylistWidget();
+
+    // a column's name in the chosen language; the settings keep the English name
+    static QString columnLabel(const QString &name);
 
     QStringList selectedFiles() const;
     QList<NPlaylistDataItem> selectedDataItems() const; // in playlist order
