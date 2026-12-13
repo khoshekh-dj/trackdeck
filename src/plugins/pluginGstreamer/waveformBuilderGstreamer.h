@@ -19,7 +19,10 @@
 #include <gst/gst.h>
 
 #include "abstractWaveformBuilder.h"
+#include "analysisThrottle.h"
 #include "bpmDetector.h"
+#include "trackAnalyzer.h"
+#include "trackScannerGstreamer.h"
 #include "global.h"
 #include "plugin.h"
 #include "waveformBuilderInterface.h"
@@ -37,20 +40,29 @@ private:
     GstElement *m_playbin;
     QString m_currentFile;
     QTimer *m_timer;
-    bool m_bpmRequested;
+    int m_bpmRequested; // N_DETECT_TEMPO and/or N_DETECT_KEY
     bool m_bpmActive;
     NBpmDetector m_bpmDetector;
+    NAnalysisThrottle m_throttle;
+    bool m_analysisRequested;
+    bool m_analysisActive;
+    NTrackAnalyzer m_analyzer;
+    NTrackScanner *m_scanner;
     qreal position() const;
 
 private slots:
     void update();
 
 signals:
-    void bpmDetected(const QString &file, qreal bpm);
+    void bpmDetected(const QString &file, qreal bpm, const QString &key);
+    void analysisDetected(const QString &file, const NTrackAnalysis &analysis);
+    void scanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm,
+                      const QString &key, bool ok);
 
 public:
     NWaveformBuilderGstreamer(QObject *parent = NULL)
-        : NWaveformBuilderInterface(parent), m_bpmRequested(false), m_bpmActive(false)
+        : NWaveformBuilderInterface(parent), m_bpmRequested(0), m_bpmActive(false),
+          m_analysisRequested(false), m_analysisActive(false), m_scanner(NULL)
     {}
     ~NWaveformBuilderGstreamer();
 
@@ -59,7 +71,10 @@ public:
     N::PluginType type() const { return N::WaveformBuilder; }
 
     void start(const QString &file);
-    void setBpmDetection(bool enabled) { m_bpmRequested = enabled; }
+    void setBpmDetection(int what) { m_bpmRequested = what; }
+    void setAnalysis(bool enabled) { m_analysisRequested = enabled; }
+    bool scanFile(const QString &file, int detect);
+    void cancelScan();
     void stop();
     void positionAndIndex(float &pos, int &index)
     {
@@ -68,6 +83,8 @@ public:
     const NWaveformPeaks &peaks() const { return NAbstractWaveformBuilder::peaks(); }
 
     void setSampleRate(int rate) { m_peaks.setSampleRate(rate); }
+    // spreads the analysis work out (see analysisThrottle.h); call with no lock held
+    void paceAnalysis() { m_throttle.sleepIfDue(); }
     void handleBuffer(gint16 *pcmBuffer, int nChannels, int nSamples, int rate);
 };
 

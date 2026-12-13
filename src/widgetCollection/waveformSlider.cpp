@@ -48,9 +48,10 @@ NWaveformSlider::NWaveformSlider(QWidget *parent) : QAbstractSlider(parent)
     m_pausedComposition = QPainter::CompositionMode_Screen;
     m_fileDropBorderColor = QColor(Qt::transparent);
     m_fileDropBackground = QBrush(Qt::NoBrush);
-    m_rgbMode = NSettings::instance()->value("WaveformRgb").toBool();
-    m_colorScheme = NSettings::instance()->value("WaveformColorScheme").toString();
+    m_colorScheme = NSettings::instance()->value("WaveformStyle").toString();
+    m_rgbMode = m_colorScheme != "skin";
     m_accentColor = QColor(NSettings::instance()->value("AccentColor").toString());
+    m_clipDuration = 0;
 
     setMinimum(0);
     setMaximum(10000);
@@ -136,7 +137,9 @@ void NWaveformSlider::checkForUpdate()
 
         // waveform >>
         waveImage.fill(0);
-        if (m_rgbMode) {
+        if (m_rgbMode && m_colorScheme == "3band") {
+            drawThreeBandWave(waveImage);
+        } else if (m_rgbMode) {
             drawRgbWave(waveImage);
         } else {
             painter.begin(&waveImage);
@@ -162,6 +165,7 @@ void NWaveformSlider::checkForUpdate()
             painter.drawPath(fullPath);
             painter.end();
         }
+        drawClipMarks(waveImage);
         // << waveform
 
         // main background >>
@@ -276,6 +280,130 @@ void NWaveformSlider::drawRgbWave(QImage &image)
     }
 }
 
+// Red lines through the waveform wherever the track clips (Audacity's "show clipping").
+void NWaveformSlider::drawClipMarks(QImage &image)
+{
+    if (m_clipTimeline.isEmpty() || m_clipDuration <= 0) {
+        return;
+    }
+    const NWaveformPeaks &peaks = m_waveBuilder->peaks();
+    int nPeaks = qMin(m_oldBuilderIndex, peaks.size());
+    if (nPeaks <= 0) {
+        return;
+    }
+
+    qreal dpr = image.devicePixelRatio();
+    qreal totalColumns = width() * dpr;
+    int nColumns = qCeil(m_oldBuilderPos * totalColumns); // device pixels already built
+    qreal halfHeight = height() / 2.0;
+    int nBins = m_clipTimeline.size();
+
+    QPainter painter(&image);
+    QPen pen;
+    pen.setWidthF(1.0 / dpr);
+    pen.setCapStyle(Qt::FlatCap);
+
+    for (int c = 0; c < nColumns; ++c) {
+        // the stretch of the track this column stands for
+        int b0 = qBound(0, (int)(c / totalColumns * m_clipDuration / N_CLIP_BIN_SECONDS),
+                        nBins - 1);
+        int b1 = qBound(b0, (int)((c + 1) / totalColumns * m_clipDuration / N_CLIP_BIN_SECONDS),
+                        nBins - 1);
+        int clipped = 0; // the most clipped samples in any bin under this column
+        for (int b = b0; b <= b1; ++b) {
+            clipped = qMax(clipped, (int)(quint8)m_clipTimeline.at(b));
+        }
+        if (clipped == 0) {
+            continue;
+        }
+        // a little clipping is a faint mark, a lot is solid red
+        pen.setColor(QColor(255, 45, 45, 90 + qMin(165, clipped * 6)));
+        painter.setPen(pen);
+
+        int i0 = qFloor((qreal)c / nColumns * nPeaks);
+        int i1 = qMin(nPeaks, qMax(i0 + 1, qFloor((qreal)(c + 1) / nColumns * nPeaks)));
+        if (i0 >= nPeaks) {
+            break;
+        }
+        qreal pos = 0, neg = 0;
+        for (int i = i0; i < i1; ++i) {
+            pos = qMax(pos, peaks.positive(i));
+            neg = qMin(neg, peaks.negative(i));
+        }
+        qreal x = (c + 0.5) / dpr;
+        painter.drawLine(QPointF(x, (1 + neg) * halfHeight), QPointF(x, (1 + pos) * halfHeight));
+    }
+}
+
+void NWaveformSlider::setClipTimeline(const QByteArray &timeline, double durationSec)
+{
+    if (timeline == m_clipTimeline && durationSec == m_clipDuration) {
+        return;
+    }
+    m_clipTimeline = timeline;
+    m_clipDuration = durationSec;
+    m_needsUpdate = true;
+    checkForUpdate();
+}
+
+// 3-Band: the low, mid and high bands as three overlaid waveforms, drawn back to front
+// in rekordbox's colours (low blue, mid amber, high white)
+void NWaveformSlider::drawThreeBandWave(QImage &image)
+{
+    const NWaveformPeaks &peaks = m_waveBuilder->peaks();
+    int nPeaks = qMin(m_oldBuilderIndex, peaks.size());
+    if (nPeaks <= 0) {
+        return;
+    }
+
+    qreal maxLevel[3] = {0, 0, 0};
+    for (int i = 0; i < nPeaks; ++i) {
+        maxLevel[0] = qMax(maxLevel[0], peaks.low(i));
+        maxLevel[1] = qMax(maxLevel[1], peaks.mid(i));
+        maxLevel[2] = qMax(maxLevel[2], peaks.high(i));
+    }
+    for (qreal &level : maxLevel) {
+        if (level <= 0) {
+            level = 1;
+        }
+    }
+
+    const QColor colors[3] = {QColor(0x2F, 0x6B, 0xFF), QColor(0xF2, 0xA3, 0x3A),
+                              QColor(0xFF, 0xFF, 0xFF)};
+    qreal dpr = image.devicePixelRatio();
+    int nColumns = qCeil(m_oldBuilderPos * width() * dpr); // device pixels already built
+    qreal halfHeight = height() / 2.0;
+
+    QPainter painter(&image);
+    QPen pen;
+    pen.setWidthF(1.0 / dpr);
+    pen.setCapStyle(Qt::FlatCap);
+
+    for (int c = 0; c < nColumns; ++c) {
+        int i0 = qFloor((qreal)c / nColumns * nPeaks);
+        int i1 = qMax(i0 + 1, qFloor((qreal)(c + 1) / nColumns * nPeaks));
+        i1 = qMin(i1, nPeaks);
+        if (i0 >= nPeaks) {
+            break;
+        }
+
+        qreal level[3] = {0, 0, 0};
+        for (int i = i0; i < i1; ++i) {
+            level[0] = qMax(level[0], peaks.low(i));
+            level[1] = qMax(level[1], peaks.mid(i));
+            level[2] = qMax(level[2], peaks.high(i));
+        }
+
+        qreal x = (c + 0.5) / dpr;
+        for (int band = 0; band < 3; ++band) {
+            qreal extent = qBound(0.0, level[band] / maxLevel[band], 1.0) * halfHeight;
+            pen.setColor(colors[band]);
+            painter.setPen(pen);
+            painter.drawLine(QPointF(x, halfHeight - extent), QPointF(x, halfHeight + extent));
+        }
+    }
+}
+
 // low/mid/high are band levels normalised to 0..1
 QColor NWaveformSlider::bandColor(qreal low, qreal mid, qreal high) const
 {
@@ -296,12 +424,13 @@ QColor NWaveformSlider::bandColor(qreal low, qreal mid, qreal high) const
         return QColor::fromRgbF(r, g, b);
     }
 
-    if (m_colorScheme == "accent" && m_accentColor.isValid()) {
-        // accent colour, brighter (towards white) where there's more top end
+    if (m_colorScheme == "blue" || (m_colorScheme == "accent" && m_accentColor.isValid())) {
+        // one colour, brighter (towards white) where there's more top end
+        QColor base = m_colorScheme == "blue" ? QColor(0x2F, 0x6B, 0xFF) : m_accentColor;
         qreal t = 0.7 * high / (low + mid + high);
-        return QColor::fromRgbF(m_accentColor.redF() + (1 - m_accentColor.redF()) * t,
-                                m_accentColor.greenF() + (1 - m_accentColor.greenF()) * t,
-                                m_accentColor.blueF() + (1 - m_accentColor.blueF()) * t);
+        return QColor::fromRgbF(base.redF() + (1 - base.redF()) * t,
+                                base.greenF() + (1 - base.greenF()) * t,
+                                base.blueF() + (1 - base.blueF()) * t);
     }
 
     return QColor::fromRgbF(r, g, b); // "rgb": balanced, as before

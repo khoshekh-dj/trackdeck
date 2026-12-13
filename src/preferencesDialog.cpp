@@ -73,11 +73,21 @@ struct _ComboOption
     QList<QPair<QString, const char *>> choices;
 };
 static const QList<_ComboOption> _comboOptions = {
-    {"waveformColorSchemeComboBox", "WaveformColorScheme",
+    {"waveformColorSchemeComboBox", "WaveformStyle",
      {
+      {"blue", QT_TRANSLATE_NOOP("NPreferencesDialog", "Blue")},
       {"rgb", QT_TRANSLATE_NOOP("NPreferencesDialog", "RGB (balanced)")},
+      {"3band", QT_TRANSLATE_NOOP("NPreferencesDialog", "3-Band")},
       {"vivid", QT_TRANSLATE_NOOP("NPreferencesDialog", "Vivid RGB")},
-      {"accent", QT_TRANSLATE_NOOP("NPreferencesDialog", "Accent colour")}}},
+      {"accent", QT_TRANSLATE_NOOP("NPreferencesDialog", "Accent colour")},
+      {"skin", QT_TRANSLATE_NOOP("NPreferencesDialog", "Single colour (from the skin)")}}},
+    {"trackAnalysisLimitComboBox", "TrackAnalysisMaxMinutes",
+     {
+      {"15", QT_TRANSLATE_NOOP("NPreferencesDialog", "15 minutes")},
+      {"30", QT_TRANSLATE_NOOP("NPreferencesDialog", "30 minutes")},
+      {"60", QT_TRANSLATE_NOOP("NPreferencesDialog", "1 hour")},
+      {"120", QT_TRANSLATE_NOOP("NPreferencesDialog", "2 hours")},
+      {"0", QT_TRANSLATE_NOOP("NPreferencesDialog", "No limit")}}},
     {"openPlaylistBehaviourComboBox", "OpenPlaylistBehaviour",
      {
       {"ask", QT_TRANSLATE_NOOP("NPreferencesDialog", "Ask each time")},
@@ -160,8 +170,6 @@ NPreferencesDialog::NPreferencesDialog(NPlayer *player, QWidget *parent) : QDial
             combo->addItem(tr(choice.second), choice.first);
         }
     }
-    connect(ui.waveformRgbCheckBox, &QCheckBox::toggled, ui.waveformColorSchemeComboBox,
-            &QWidget::setEnabled);
     // "Custom..." opens a colour picker and becomes a regular entry
     connect(ui.accentColorComboBox, QOverload<int>::of(&QComboBox::activated), [this](int index) {
         if (ui.accentColorComboBox->itemData(index).toString() != "custom") {
@@ -577,6 +585,8 @@ static const QStringList _playlistColumnCatalog = {
     "Artist|%a",       "Title|{%t|%F}",  "Album|%A",           "Genre|%g",
     "Key|%k",          "Label|%l",       "BPM|%M|r",           "Year|%y|r",
     "Track|%n|r",      "Bitrate|{%B kbps}|r", "Duration|%d|r",
+    "LUFS|%U|r",       "DR|%R|r",        "Clipped|%X|r",
+    "Format|%E",
 };
 
 void NPreferencesDialog::loadSettings()
@@ -653,8 +663,6 @@ void NPreferencesDialog::loadSettings()
 
     // waveform colours & accent >>
     {
-        ui.waveformColorSchemeComboBox->setEnabled(ui.waveformRgbCheckBox->isChecked());
-
         QString accent = NSettings::instance()->value("AccentColor").toString().toUpper();
         ui.accentColorComboBox->clear();
         for (const auto &preset : _accentPresets) {
@@ -695,7 +703,6 @@ void NPreferencesDialog::loadSettings()
             QListWidgetItem *item = new QListWidgetItem(spec.section('|', 0, 0),
                                                         ui.playlistColumnsList);
             item->setData(Qt::UserRole, spec);
-            item->setToolTip(spec.section('|', 1).remove(QRegExp("\\|r$")));
             item->setFlags((item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsDragEnabled) &
                            ~Qt::ItemIsDropEnabled);
             item->setCheckState(enabled.contains(spec) ? Qt::Checked : Qt::Unchecked);

@@ -403,7 +403,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
             new NAction(QString::fromUtf8("    ├  %1 ↓").arg(tr("By Name")), player);
         nextFileByNameAscdAction->setCheckable(true);
         nextFileByNameAscdAction->setObjectName("NextFileByNameAscdAction");
-        connect(nextFileByNameAscdAction, &NAction::triggered, [player](bool checked) {
+        connect(nextFileByNameAscdAction, &NAction::triggered, [player]() {
             player->settings()->setValue("LoadNextSort", (int)QDir::Name);
         });
         playlistSubMenu->addAction(nextFileByNameAscdAction);
@@ -413,7 +413,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
             new NAction(QString::fromUtf8("    ├  %1 ↑").arg(tr("By Name")), player);
         nextFileByNameDescAction->setCheckable(true);
         nextFileByNameDescAction->setObjectName("NextFileByNameDescAction");
-        connect(nextFileByNameDescAction, &NAction::triggered, [player](bool checked) {
+        connect(nextFileByNameDescAction, &NAction::triggered, [player]() {
             player->settings()->setValue("LoadNextSort", (int)(QDir::Name | QDir::Reversed));
         });
         playlistSubMenu->addAction(nextFileByNameDescAction);
@@ -423,7 +423,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
             new NAction(QString::fromUtf8("    ├  %1 ↓").arg(tr("By Date")), player);
         nextFileByDateAscd->setCheckable(true);
         nextFileByDateAscd->setObjectName("NextFileByDateAscd");
-        connect(nextFileByDateAscd, &NAction::triggered, [player](bool checked) {
+        connect(nextFileByDateAscd, &NAction::triggered, [player]() {
             player->settings()->setValue("LoadNextSort", (int)(QDir::Time | QDir::Reversed));
         });
         playlistSubMenu->addAction(nextFileByDateAscd);
@@ -433,7 +433,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
             new NAction(QString::fromUtf8("    └  %1 ↑").arg(tr("By Date")), player);
         nextFileByDateDesc->setCheckable(true);
         nextFileByDateDesc->setObjectName("NextFileByDateDesc");
-        connect(nextFileByDateDesc, &NAction::triggered, [player](bool checked) {
+        connect(nextFileByDateDesc, &NAction::triggered, [player]() {
             player->settings()->setValue("LoadNextSort", (int)(QDir::Time));
         });
         playlistSubMenu->addAction(nextFileByDateDesc);
@@ -525,8 +525,8 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
                 return;
             }
 
-            QStringList deleted = NTrash::moveToTrash(files);
-            player->playlistWidget()->removeFiles(deleted);
+            QStringList gone = NTrash::moveToTrash(files);
+            player->playlistWidget()->removeFiles(gone);
         });
         m_playlistContextMenu->addAction(trashSelectedAction);
     }
@@ -545,6 +545,51 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
             player->showTagEditor(files);
         });
         m_playlistContextMenu->addAction(tagEditorAction);
+    }
+
+    {
+        NAction *copyNameAction = new NAction(tr("Copy Artist - Title"), player);
+        copyNameAction->setObjectName("CopyTrackNameAction");
+        copyNameAction->setStatusTip(tr("Copy the artist and title of the selected tracks"));
+        copyNameAction->setCustomizable(true);
+        connect(copyNameAction, &NAction::triggered, [player]() {
+            player->copyTrackNames(player->playlistWidget()->selectedFiles());
+        });
+        m_playlistContextMenu->addAction(copyNameAction);
+
+        NAction *searchAction = new NAction(tr("Search Online"), player);
+        searchAction->setObjectName("SearchOnlineAction");
+        searchAction->setStatusTip(
+            tr("Search the web for the artist and title, in your default browser"));
+        searchAction->setCustomizable(true);
+        connect(searchAction, &NAction::triggered, [player]() {
+            player->searchOnline(player->playlistWidget()->selectedFiles());
+        });
+        m_playlistContextMenu->addAction(searchAction);
+    }
+
+    {
+        NAction *analyseAction = new NAction(tr("Analyse Tracks"), player);
+        analyseAction->setObjectName("AnalyseTracksAction");
+        analyseAction->setStatusTip(
+            tr("Measure loudness, dynamic range and clipping of the selected tracks"));
+        analyseAction->setCustomizable(true);
+        connect(analyseAction, &NAction::triggered, [player]() {
+            player->scanTracks(player->playlistWidget()->selectedFiles());
+        });
+        m_playlistContextMenu->addAction(analyseAction);
+
+        NAction *stopAnalysisAction = new NAction(tr("Stop Analysing"), player);
+        stopAnalysisAction->setObjectName("StopAnalysisAction");
+        stopAnalysisAction->setStatusTip(tr("Stop analysing the tracks still waiting"));
+        stopAnalysisAction->setCustomizable(true);
+        stopAnalysisAction->setVisible(false);
+        connect(stopAnalysisAction, &NAction::triggered, [player]() { player->cancelScans(); });
+        m_playlistContextMenu->addAction(stopAnalysisAction);
+        // only offered while there is something to stop
+        connect(m_playlistContextMenu, &QMenu::aboutToShow, [stopAnalysisAction, player]() {
+            stopAnalysisAction->setVisible(player->isScanning());
+        });
     }
 
     for (int i = 1; i <= 3; ++i) {

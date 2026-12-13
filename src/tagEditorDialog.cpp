@@ -478,7 +478,7 @@ void NTagEditorDialog::readTags()
             QLineEdit *rawTagLineEdit = new QLineEdit(value);
             rawTagsFormLayout->addRow(label, rawTagLineEdit);
 
-            connect(rawTagLineEdit, &QLineEdit::textEdited, [=](const QString &newValue) {
+            connect(rawTagLineEdit, &QLineEdit::textEdited, [=](const QString &) {
                 m_hasChanges = true;
                 ui.buttonBox->button(QDialogButtonBox::Save)->setEnabled(true);
                 ui.buttonBox->button(QDialogButtonBox::Reset)->setEnabled(true);
@@ -559,7 +559,7 @@ bool NTagEditorDialog::writeTags()
     QString tagName;
     QStringList valueList;
 
-    for (size_t i = 0; i < rawTagsFormLayout->rowCount(); ++i) {
+    for (int i = 0; i < rawTagsFormLayout->rowCount(); ++i) {
         QLayoutItem *item = rawTagsFormLayout->itemAt(i, QFormLayout::LabelRole);
         if (item) {
             if (!valueList.isEmpty()) {

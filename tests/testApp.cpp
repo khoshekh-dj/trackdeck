@@ -1,0 +1,655 @@
+/********************************************************************
+**  TrackDeck, a Nulloy fork
+**
+**  This program can be distributed under the terms of the GNU
+**  General Public License version 3.0 as published by the Free
+**  Software Foundation and appearing in the file LICENSE.GPL3
+**  included in the packaging of this file.
+**
+*********************************************************************/
+
+// App-level tests with the real player. Settings, playlist and caches go to a temporary
+// folder (TRACKDECK_SETTINGS_DIR), never to the user's own.
+//
+// A skin can only be loaded once per process, so each skin is checked in a child
+// process: "testApp --child-skin <name> <screenshot.png>".
+
+#include <QAbstractButton>
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QDoubleSpinBox>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QHeaderView>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QProcess>
+#include <QTimer>
+#include <QSettings>
+#include <QTemporaryDir>
+#include <QtTest>
+
+#include "action.h"
+#include "common.h"
+#include "mainWindow.h"
+#include "multiLineEdit.h"
+#include "player.h"
+#include "playlistWidget.h"
+#include "playlistWidgetItem.h"
+#include "preferencesDialog.h"
+#include "tagReaderInterface.h"
+#include "settings.h"
+#include "skinFileSystem.h"
+#include "skinLoader.h"
+#include "waveformSlider.h"
+
+// as in main.cpp: the skins' custom widgets (NLabel, NCoverWidget, ...)
+Q_IMPORT_PLUGIN(NWidgetCollection)
+
+// Prepares a settings folder: links to the built app's plugins and skins, and settings
+// that keep a test run offline and quiet.
+static void prepareSettingsDir(const QString &dir, const QString &skin = QString())
+{
+    QDir().mkpath(dir);
+    for (const char *sub : {"plugins", "skins"}) {
+        QString target = QString(N_TEST_APP_DIR "/") + sub;
+        QFile::link(target, dir + "/" + sub);
+    }
+    QString binary = QFileInfo(QCoreApplication::applicationFilePath()).completeBaseName();
+    QSettings cfg(dir + "/" + binary + ".cfg", QSettings::IniFormat);
+    cfg.setValue("SettingsVersion", "0.8");
+    cfg.setValue("AutoCheckUpdates", false);
+    cfg.setValue("RestorePlaylist", false);
+    cfg.setValue("TrayIcon", false);
+    if (!skin.isEmpty()) {
+        cfg.setValue("Skin", skin);
+    }
+}
+
+
+// Closes any message box that opens (a test must never wait for a click) and keeps its text.
+class ModalCloser : public QObject
+{
+public:
+    QStringList seen;
+    ModalCloser()
+    {
+        connect(&m_timer, &QTimer::timeout, this, [this]() {
+            QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            if (box && !box->property("closedByTest").toBool()) {
+                box->setProperty("closedByTest", true);
+                seen << box->text();
+                box->reject();
+            }
+        });
+        m_timer.start(20);
+    }
+
+private:
+    QTimer m_timer;
+};
+
+// The Preferences fields shown on this platform that are saved under their own name: "fooBarCheckBox" is
+// the setting "FooBar" (as NPreferencesDialog::loadSettings/saveSettings do it).
+static QMap<QString, QWidget *> boundFields(QWidget *dialog)
+{
+    QMap<QString, QWidget *> fields;
+    for (QWidget *widget : dialog->findChildren<QWidget *>()) {
+        if (!widget->inherits("QCheckBox") && !widget->inherits("QLineEdit") &&
+            !widget->inherits("NMultiLineEdit") && !widget->inherits("QDoubleSpinBox")) {
+            continue;
+        }
+        // another platform's option: Preferences hides its "...Container" (taskbar
+        // progress, minimize to tray). Fields on tabs that aren't open still count.
+        bool platformHidden = false;
+        for (QWidget *w = widget; w && w != dialog; w = w->parentWidget()) {
+            if (w->objectName().endsWith("Container") && w->isHidden()) {
+                platformHidden = true;
+            }
+        }
+        if (platformHidden) {
+            continue;
+        }
+        QString objectName = widget->objectName();
+        if (objectName.isEmpty() || objectName == "qt_spinbox_lineedit" ||
+            objectName.startsWith("tooltipOffset")) {
+            continue;
+        }
+        QString className = QString(widget->metaObject()->className()).mid(1);
+        QString setting = objectName;
+        setting.remove(className);
+        setting[0] = setting.at(0).toUpper();
+        fields.insert(setting, widget);
+    }
+    return fields;
+}
+
+static QVariant fieldValue(QWidget *w)
+{
+    if (auto *c = qobject_cast<QCheckBox *>(w)) return c->isChecked();
+    if (auto *l = qobject_cast<QLineEdit *>(w)) return l->text();
+    if (auto *m = qobject_cast<NMultiLineEdit *>(w)) return m->text();
+    if (auto *d = qobject_cast<QDoubleSpinBox *>(w)) return d->value();
+    return QVariant();
+}
+
+
+// a short stereo 16-bit WAV (silence is enough: only the tags and length matter)
+static void writeWav(const QString &path, double seconds)
+{
+    const int rate = 44100;
+    QByteArray pcm(int(seconds * rate) * 4, '\0');
+    QFile f(path);
+    f.open(QIODevice::WriteOnly);
+    QDataStream out(&f);
+    out.setByteOrder(QDataStream::LittleEndian);
+    f.write("RIFF");
+    out << (quint32)(36 + pcm.size());
+    f.write("WAVEfmt ");
+    out << (quint32)16 << (quint16)1 << (quint16)2 << (quint32)rate << (quint32)(rate * 4)
+        << (quint16)4 << (quint16)16;
+    f.write("data");
+    out << (quint32)pcm.size();
+    f.write(pcm);
+}
+
+// --- child process: start the player with one skin -------------------------------------
+
+static QStringList g_problems;
+
+static void childMessageHandler(QtMsgType type, const QMessageLogContext &, const QString &msg)
+{
+    fprintf(stderr, "%s\n", qPrintable(msg));
+    if (msg.startsWith("Skin script error") || (type >= QtCriticalMsg) ||
+        msg.contains("QUiLoader") || msg.contains("ReferenceError") ||
+        msg.contains("TypeError")) {
+        g_problems << msg;
+    }
+}
+
+static int runSkinChild(const QString &skin, const QString &screenshot)
+{
+    qInstallMessageHandler(childMessageHandler);
+    NSkinFileSystem::init(); // as in main.cpp
+    NPlayer *player = new NPlayer();
+    NMainWindow *window = player->mainWindow();
+
+    QString loaded = NSettings::instance()->value("Skin").toString();
+    if (loaded != skin) {
+        g_problems << QString("asked for skin %1, got %2").arg(skin, loaded);
+    }
+    if (!window->findChild<NPlaylistWidget *>("playlistWidget")) {
+        g_problems << "no playlist widget";
+    }
+    if (!window->findChild<NWaveformSlider *>("waveformSlider")) {
+        g_problems << "no waveform";
+    }
+
+    window->resize(900, 600);
+    window->show();
+    QTest::qWait(500); // let the skin's script and timers run
+    if (!screenshot.isEmpty()) {
+        window->grab().save(screenshot);
+    }
+
+    delete player;
+    for (const QString &p : g_problems) {
+        fprintf(stdout, "PROBLEM: %s\n", qPrintable(p));
+    }
+    return g_problems.isEmpty() ? 0 : 1;
+}
+
+// --- the tests ---------------------------------------------------------------------------
+
+class TestApp : public QObject
+{
+    Q_OBJECT
+
+    QTemporaryDir m_dir;
+    NPlayer *m_player = NULL;
+    int m_fileCounter = 0;
+
+    // test tracks, named so they can be found (and taken out of the Trash) afterwards
+    QString makeTrack(const QMap<QString, QStringList> &tags = {}, double seconds = 0.2)
+    {
+        QString path = m_dir.filePath(QString("testApp-%1-%2.wav")
+                                          .arg(QCoreApplication::applicationPid())
+                                          .arg(++m_fileCounter));
+        writeWav(path, seconds);
+        if (!tags.isEmpty()) {
+            NTagReaderInterface *reader = m_player->tagReader();
+            reader->setSource(path);
+            reader->updateTags(tags);
+            reader->setSource("");
+        }
+        return path;
+    }
+
+    NPlaylistWidget *playlist() { return m_player->playlistWidget(); }
+
+    int column(const QString &label)
+    {
+        QHeaderView *header = playlist()->findChild<QHeaderView *>();
+        for (int i = 0; i < header->model()->columnCount(); ++i) {
+            QString text = header->model()->headerData(i, Qt::Horizontal).toString();
+            if (text == label || text.startsWith(label + " ") || text.endsWith(" " + label)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    void clickHeader(int col) { emit playlist()->findChild<QHeaderView *>()->sectionClicked(col); }
+
+    QStringList columnTexts(int col)
+    {
+        QStringList texts;
+        for (int row = 0; row < playlist()->count(); ++row) {
+            texts << playlist()->itemAtRow(row)->data(N::ColumnsRole).toStringList().value(col);
+        }
+        return texts;
+    }
+
+    // waits until every row has its column values and the sort (if any) is done
+    QStringList settledColumn(int col, const QStringList &until = {})
+    {
+        QElapsedTimer t;
+        t.start();
+        QStringList texts;
+        do {
+            QTest::qWait(20);
+            texts = columnTexts(col);
+        } while (t.elapsed() < 20000 && ((!until.isEmpty() && texts != until) ||
+                                         texts.contains(QString())));
+        return texts;
+    }
+
+    // runs a child process with its own settings folder; returns its exit code
+    int runChild(const QStringList &args, const QString &settingsDir, QString *output)
+    {
+        QProcess child;
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert("TRACKDECK_SETTINGS_DIR", settingsDir);
+        child.setProcessEnvironment(env);
+        child.setProcessChannelMode(QProcess::MergedChannels);
+        child.start(QCoreApplication::applicationFilePath(), args);
+        if (!child.waitForFinished(60000)) {
+            child.kill();
+            child.waitForFinished();
+            *output = QString::fromLocal8Bit(child.readAll()) + "\n(timed out)";
+            return -1;
+        }
+        *output = QString::fromLocal8Bit(child.readAll());
+        return child.exitStatus() == QProcess::NormalExit ? child.exitCode() : -2;
+    }
+
+private slots:
+    void initTestCase() { QVERIFY(m_dir.isValid()); }
+
+    void everySkinLoads_data()
+    {
+        QTest::addColumn<QString>("skin");
+        // every skin in the source tree, by the name in its id.txt ("Nulloy/Skin/Booth/1.0");
+        // the Skin setting holds "Booth/1.0", the built-in Native skin "Native (Built-in)/0.9"
+        QDir skins(QString(N_TEST_SRC_DIR "/skins"));
+        for (const QString &dir : skins.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+            QFile id(skins.filePath(dir + "/id.txt"));
+            if (!id.open(QIODevice::ReadOnly)) {
+                continue;
+            }
+            QString nameVersion = QString::fromUtf8(id.readLine()).trimmed().section('/', 2);
+            QString name = nameVersion.section('/', 0, 0);
+            // skins not shipped as .nzs files are built into the app
+            if (!QFileInfo::exists(QString(N_TEST_APP_DIR "/skins/") + dir + ".nzs")) {
+                nameVersion = name + " (Built-in)/" + nameVersion.section('/', 1);
+            }
+            QTest::newRow(qPrintable(name)) << nameVersion;
+        }
+        QVERIFY2(QFileInfo::exists(N_TEST_APP_DIR "/skins"), "no built skins: build the app first");
+    }
+
+    void everySkinLoads()
+    {
+        QFETCH(QString, skin); // "Booth/1.0"
+        QString name = skin.section('/', 0, 0).section(' ', 0, 0);
+        QString settingsDir = m_dir.filePath("skin-" + name);
+        prepareSettingsDir(settingsDir, skin);
+        QString screenshot = m_dir.filePath("skin-" + name + ".png");
+        QString output;
+        int code = runChild({"--child-skin", skin, screenshot}, settingsDir, &output);
+        if (code != 0) {
+            qWarning().noquote() << output;
+        }
+        QCOMPARE(code, 0);
+        QVERIFY2(QImage(screenshot).width() > 0, "no screenshot");
+        // keep the screenshots where a person (or CI) can look at them
+        QString keep = qEnvironmentVariable("TRACKDECK_TEST_SCREENSHOTS");
+        if (!keep.isEmpty()) {
+            QDir().mkpath(keep);
+            QFile::remove(keep + "/" + name + ".png");
+            QFile::copy(screenshot, keep + "/" + name + ".png");
+        }
+    }
+
+    // --- Preferences and menus, with one player in this process --------------------------
+
+    void startPlayer()
+    {
+        NSkinFileSystem::init();
+        m_player = new NPlayer();
+        QVERIFY(m_player->mainWindow());
+    }
+
+    void everyPreferencesFieldHasASetting()
+    {
+        NPreferencesDialog dialog(m_player);
+        QMap<QString, QWidget *> fields = boundFields(&dialog);
+        QVERIFY(fields.size() > 20);
+        QStringList unknown;
+        for (const QString &setting : fields.keys()) {
+            if (!NSettings::instance()->contains(setting)) {
+                unknown << setting + " (" + fields.value(setting)->objectName() + ")";
+            }
+        }
+        // a field without a setting reads as empty and saves a value nothing reads
+        QVERIFY2(unknown.isEmpty(), qPrintable("no such setting: " + unknown.join(", ")));
+    }
+
+    void preferencesSaveAndLoadBack()
+    {
+        // fields whose change opens a dialog or reloads the app; left alone
+        const QStringList skip = {"TrayIcon", "SingleInstance"};
+        QMap<QString, QVariant> before;
+        for (const QString &key : NSettings::instance()->allKeys()) {
+            before.insert(key, NSettings::instance()->value(key));
+        }
+
+        ModalCloser closer;
+        QMap<QString, QVariant> expected;
+        {
+            NPreferencesDialog dialog(m_player);
+            dialog.show(); // loads the settings
+            QTest::qWait(50);
+            QMap<QString, QWidget *> fields = boundFields(&dialog);
+            for (auto it = fields.constBegin(); it != fields.constEnd(); ++it) {
+                if (skip.contains(it.key())) {
+                    continue;
+                }
+                QWidget *w = it.value();
+                if (auto *c = qobject_cast<QCheckBox *>(w)) {
+                    c->setChecked(!c->isChecked());
+                } else if (auto *l = qobject_cast<QLineEdit *>(w)) {
+                    l->setText(l->text() + " changed");
+                } else if (auto *m = qobject_cast<NMultiLineEdit *>(w)) {
+                    m->setText(m->text() + " changed");
+                } else if (auto *d = qobject_cast<QDoubleSpinBox *>(w)) {
+                    d->setValue(d->value() == d->maximum() ? d->minimum() : d->maximum());
+                }
+                expected.insert(it.key(), fieldValue(w));
+            }
+            QVERIFY(expected.size() > 20);
+            qInfo("changed %d fields", int(expected.size()));
+            dialog.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Apply)->click();
+            dialog.hide();
+        }
+
+        QStringList notSaved;
+        for (auto it = expected.constBegin(); it != expected.constEnd(); ++it) {
+            QVariant saved = NSettings::instance()->value(it.key());
+            if (saved.toString() != it.value().toString()) {
+                notSaved << QString("%1 = %2, saved %3")
+                                .arg(it.key(), it.value().toString(), saved.toString());
+            }
+        }
+        QVERIFY2(notSaved.isEmpty(), qPrintable("not saved: " + notSaved.join("; ")));
+
+        // a dialog opened afterwards shows the saved values
+        QStringList notLoaded;
+        {
+            NPreferencesDialog dialog(m_player);
+            dialog.show();
+            QTest::qWait(50);
+            QMap<QString, QWidget *> fields = boundFields(&dialog);
+            for (auto it = expected.constBegin(); it != expected.constEnd(); ++it) {
+                if (fieldValue(fields.value(it.key())).toString() != it.value().toString()) {
+                    notLoaded << it.key();
+                }
+            }
+            dialog.hide();
+        }
+        QVERIFY2(notLoaded.isEmpty(), qPrintable("not shown again: " + notLoaded.join(", ")));
+        QVERIFY2(closer.seen.isEmpty(), qPrintable("message boxes: " + closer.seen.join(" | ")));
+
+        for (auto it = before.constBegin(); it != before.constEnd(); ++it) {
+            NSettings::instance()->setValue(it.key(), it.value());
+        }
+    }
+
+    void menuActionsHaveUniqueNamesAndShortcuts()
+    {
+        QList<NAction *> actions = m_player->findChildren<NAction *>();
+        QVERIFY(actions.size() > 20);
+        QMap<QString, QString> shortcutOwner;
+        QStringList problems;
+        QSet<QString> names;
+        for (NAction *a : actions) {
+            if (a->isCustomizable()) {
+                if (a->objectName().isEmpty()) {
+                    problems << "customizable action without a name: " + a->text();
+                } else if (names.contains(a->objectName())) {
+                    problems << "two actions named " + a->objectName();
+                }
+                names.insert(a->objectName());
+            }
+            for (const QString &shortcut : a->shortcuts()) {
+                if (shortcut.isEmpty()) {
+                    continue;
+                }
+                if (shortcutOwner.contains(shortcut) && shortcutOwner.value(shortcut) != a->objectName()) {
+                    problems << QString("%1 is the shortcut of both %2 and %3")
+                                    .arg(shortcut, shortcutOwner.value(shortcut), a->objectName());
+                }
+                shortcutOwner.insert(shortcut, a->objectName());
+            }
+        }
+        // every saved shortcut belongs to an action that still exists
+        for (const QString &key : NSettings::instance()->allKeys()) {
+            if (key.startsWith("Shortcuts/") && !names.contains(key.mid(10))) {
+                problems << "shortcut setting for a missing action: " + key;
+            }
+        }
+        QVERIFY2(problems.isEmpty(), qPrintable(problems.join("\n")));
+    }
+
+    void stopAnalysingIsOnlyShownWhileAnalysing()
+    {
+        NAction *stop = m_player->findChild<NAction *>("StopAnalysisAction");
+        QVERIFY(stop);
+        QVERIFY(!m_player->isScanning());
+        QVERIFY(!stop->isVisible());
+    }
+
+
+    // --- the playlist window -------------------------------------------------------------
+
+    void sortingCyclesAscendingDescendingOriginal()
+    {
+        QStringList titles = {"Track 2", "track 10", "Track 1", "B", "a", "C"};
+        QStringList files;
+        for (const QString &t : titles) {
+            files << makeTrack({{"TITLE", {t}}, {"ARTIST", {"Artist"}}});
+        }
+        playlist()->setFiles(files);
+        int title = column("Title");
+        QVERIFY(title >= 0);
+        QCOMPARE(settledColumn(title), titles);
+
+        QStringList ascending = {"a", "B", "C", "Track 1", "Track 2", "track 10"};
+        clickHeader(title);
+        QCOMPARE(settledColumn(title, ascending), ascending); // numbers in names sort as numbers
+
+        QStringList descending = ascending;
+        std::reverse(descending.begin(), descending.end());
+        clickHeader(title);
+        QCOMPARE(settledColumn(title, descending), descending);
+
+        clickHeader(title); // the third click puts the original order back
+        QCOMPARE(settledColumn(title, titles), titles);
+    }
+
+    void numbersSortAsNumbersAndEmptyValuesGoLast()
+    {
+        QStringList files = {makeTrack({{"TITLE", {"slow"}}, {"BPM", {"90"}}}),
+                             makeTrack({{"TITLE", {"none"}}}),
+                             makeTrack({{"TITLE", {"fast"}}, {"BPM", {"174"}}}),
+                             makeTrack({{"TITLE", {"mid"}}, {"BPM", {"128"}}})};
+        playlist()->setFiles(files);
+        int bpm = column("BPM"), title = column("Title");
+        QVERIFY(bpm >= 0);
+        settledColumn(title);
+        clickHeader(bpm);
+        QStringList up = {"slow", "mid", "fast", "none"};
+        QCOMPARE(settledColumn(title, up), up);
+        clickHeader(bpm);
+        QStringList down = {"fast", "mid", "slow", "none"}; // empty last both ways
+        QCOMPARE(settledColumn(title, down), down);
+        clickHeader(bpm);
+    }
+
+    void sortingALongPlaylistDoesNotFreezeTheWindow()
+    {
+        QStringList files;
+        for (int i = 0; i < 1000; ++i) {
+            files << makeTrack({}, 0.02);
+        }
+        playlist()->setFiles(files); // only the rows on screen get read now
+        QTest::qWait(100);
+        int title = column("Title");
+
+        QElapsedTimer call;
+        call.start();
+        clickHeader(title);
+        qint64 blocked = call.elapsed();
+        QElapsedTimer all;
+        all.start();
+        settledColumn(title);
+        QTRY_VERIFY_WITH_TIMEOUT(playlist()->viewport()->cursor().shape() != Qt::BusyCursor, 30000);
+        qInfo("click returned after %lld ms; reading and sorting 1000 rows took %lld ms more",
+              blocked, all.elapsed());
+        // the click hands the reading to slices of at most 25 ms between repaints
+        QVERIFY2(blocked < 100, qPrintable(QString("the window was blocked for %1 ms").arg(blocked)));
+        clickHeader(title);
+        clickHeader(title);
+        playlist()->setFiles({});
+        for (const QString &f : files) {
+            QFile::remove(f);
+        }
+    }
+
+    void shuffleKeepsEveryTrack()
+    {
+        QStringList files;
+        for (int i = 0; i < 30; ++i) {
+            files << makeTrack();
+        }
+        playlist()->setFiles(files);
+        playlist()->shufflePlaylist();
+        QStringList after;
+        for (int row = 0; row < playlist()->count(); ++row) {
+            after << playlist()->itemAtRow(row)->data(N::PathRole).toString();
+        }
+        QCOMPARE(after.size(), files.size());
+        QVERIFY(after != files); // 1 in 30! to fail by chance
+        std::sort(after.begin(), after.end());
+        QStringList sorted = files;
+        std::sort(sorted.begin(), sorted.end());
+        QCOMPARE(after, sorted);
+    }
+
+    void aMissingTrackIsReadOnceItTurnsUp()
+    {
+        QString path = m_dir.filePath("testApp-later.wav");
+        playlist()->setFiles({path});
+        int title = column("Title");
+        QTRY_COMPARE(columnTexts(title).value(0), QString("testApp-later.wav")); // the file name
+        // the drive comes back
+        QString made = makeTrack({{"TITLE", {"Back Again"}}});
+        QVERIFY(QFile::rename(made, path));
+        QTRY_COMPARE_WITH_TIMEOUT(columnTexts(title).value(0), QString("Back Again"), 8000);
+    }
+
+    void moveToTrashCancelKeepsTheTracks()
+    {
+        QStringList files = {makeTrack(), makeTrack(), makeTrack()};
+        playlist()->setFiles(files);
+        playlist()->itemAtRow(0)->setSelected(true);
+        playlist()->itemAtRow(2)->setSelected(true);
+        NAction *trash = m_player->findChild<NAction *>("MoveToTrashAction");
+        QVERIFY(trash);
+
+        NSettings::instance()->setValue("DisplayMoveToTrashConfirmDialog", true);
+        {
+            ModalCloser closer; // answers Cancel
+            trash->trigger();
+            QCOMPARE(closer.seen.size(), 1);
+        }
+        QCOMPARE(playlist()->count(), 3); // was: Cancel removed the selected tracks
+        for (const QString &f : files) {
+            QVERIFY(QFile::exists(f));
+        }
+
+        // Linux has no system Trash here: a custom command moves the files into a folder
+        QDir(m_dir.path()).mkpath("trash");
+        NSettings::instance()->setValue("CustomTrash", true);
+        NSettings::instance()->setValue("CustomTrashCommand",
+                                        QString("mv '%p' '%1/'").arg(m_dir.filePath("trash")));
+        NSettings::instance()->setValue("DisplayMoveToTrashConfirmDialog", false);
+        trash->trigger();
+        QCOMPARE(playlist()->count(), 1); // was: trashed tracks stayed in the playlist
+        QCOMPARE(playlist()->itemAtRow(0)->data(N::PathRole).toString(), files.at(1));
+        QVERIFY(!QFile::exists(files.at(0)));
+        QVERIFY(!QFile::exists(files.at(2)));
+        playlist()->setFiles({});
+    }
+
+    void cleanupTestCase()
+    {
+        delete m_player;
+#ifdef Q_OS_MAC
+        // take our test files back out of the user's Trash
+        QDir trash(QDir::home().filePath(".Trash"));
+        QString ours = QString("testApp-%1-*").arg(QCoreApplication::applicationPid());
+        for (const QString &name : trash.entryList(QStringList() << ours, QDir::Files)) {
+            QFile::remove(trash.filePath(name));
+        }
+#endif
+    }
+};
+
+int main(int argc, char *argv[])
+{
+    QStringList args;
+    for (int i = 0; i < argc; ++i) {
+        args << QString::fromLocal8Bit(argv[i]);
+    }
+    int child = args.indexOf("--child-skin");
+    if (child > 0) {
+        QApplication app(argc, argv);
+        return runSkinChild(args.value(child + 1), args.value(child + 2));
+    }
+
+    // the test process itself never uses the real settings either
+    QTemporaryDir own;
+    qputenv("TRACKDECK_SETTINGS_DIR", own.path().toLocal8Bit());
+    QApplication app(argc, argv);
+    // sorting follows the language; test with one (a bare container has none)
+    QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+    prepareSettingsDir(own.path());
+    TestApp test;
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "testApp.moc"

@@ -3,12 +3,21 @@ name: macOS 12 build (self-hosted)
 # Builds TrackDeck with MacPorts on the maintainer's own macOS 12 Monterey Mac,
 # registered as a self-hosted runner, for Macs too old for the Homebrew builds.
 #
-# SECURITY: this runs on a personal machine, so it must never run for pull
-# requests (a PR could change this file to run anything). Only release tags
-# and manual starts trigger it. Don't add pull_request here.
+# It is also TrackDeck's Intel build for every push to main and every pull request.
+#
+# SECURITY: this runs on a personal machine. Pull requests run only from branches in this
+# repository (only people with write access can push those), never from forks: see the job's
+# "if". A fork's pull request carries its own copy of this file, so that check alone isn't
+# enough; the repository also requires approval before workflows from outside contributors
+# run (Settings > Actions > General). Keep it that way, and read any change to a workflow
+# file before approving a fork's run.
 on:
   push:
+    branches: [main]
     tags: ["trackdeck-v*"]
+    paths-ignore: ["docs/**", "**.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
 
 concurrency:
@@ -18,8 +27,11 @@ concurrency:
 jobs:
   build:
     name: Build TrackDeck.dmg (macOS 12, MacPorts)
-    # only in the main repository, never in forks
-    if: github.repository == 'khoshekh-dj/trackdeck'
+    # only in the main repository, and never for a pull request from a fork
+    if: >-
+      github.repository == 'khoshekh-dj/trackdeck' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, macOS, monterey]
     # if the Mac is off, the job waits in the queue; this caps the build itself
     timeout-minutes: 120

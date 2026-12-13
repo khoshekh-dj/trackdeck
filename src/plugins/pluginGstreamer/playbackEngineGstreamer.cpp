@@ -714,7 +714,7 @@ static QVector<float> _levelValues(const GstStructure *s, const char *field)
         return values;
     }
     G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-    if (G_VALUE_HOLDS(v, G_TYPE_VALUE_ARRAY)) {
+    if (G_VALUE_HOLDS(v, g_value_array_get_type())) {
         GValueArray *array = (GValueArray *)g_value_get_boxed(v);
         for (guint i = 0; array && i < array->n_values; ++i) {
             values.append((float)g_value_get_double(g_value_array_get_nth(array, i)));

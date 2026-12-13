@@ -24,9 +24,29 @@ NSString *QStringToNSString(const QString &string)
 
 int _trash(const QString &file, QString *error)
 {
-    FSRef fsRef;
-    FSPathMakeRefWithOptions((const UInt8 *)[QStringToNSString(file) fileSystemRepresentation],
-                             kFSPathMakeRefDoNotFollowLeafSymlink, &fsRef, NULL);
-    return FSMoveObjectToTrashSync(&fsRef, NULL, kFSFileOperationDefaultOptions);
+    @autoreleasepool {
+        NSURL *url = [NSURL fileURLWithPath:QStringToNSString(file)];
+        NSError *err = nil;
+        if ([[NSFileManager defaultManager] trashItemAtURL:url resultingItemURL:nil error:&err]) {
+            return 0;
+        }
+        if (error && err) {
+            *error = QString::fromNSString([err localizedDescription]);
+        }
+        return -1;
+    }
 }
 
+QString _cloudService(const QString &file)
+{
+    @autoreleasepool {
+        NSURL *url = [NSURL fileURLWithPath:QStringToNSString(file)];
+        NSNumber *ubiquitous = nil;
+        [url getResourceValue:&ubiquitous forKey:NSURLIsUbiquitousItemKey error:nil];
+        // iCloud Drive, including Desktop & Documents when they're synced
+        if ([ubiquitous boolValue] || file.contains("/Library/Mobile Documents/")) {
+            return "iCloud Drive";
+        }
+        return QString();
+    }
+}

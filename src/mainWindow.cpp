@@ -168,7 +168,7 @@ void NMainWindow::show()
 {
     if (isMaximized()) {
         showMaximized();
-        setGeometry(QApplication::desktop()->availableGeometry());
+        setGeometry(screen()->availableGeometry());
         showMaximized();
     } else {
         showNormal();
@@ -486,8 +486,9 @@ void NMainWindow::wheelEvent(QWheelEvent *event)
 {
     QDialog::wheelEvent(event);
 
-    if (event->orientation() == Qt::Vertical) {
-        emit scrolled(event->delta());
+    QPoint delta = event->angleDelta();
+    if (delta.y() != 0 && qAbs(delta.y()) >= qAbs(delta.x())) { // vertical
+        emit scrolled(delta.y());
     }
 }
 

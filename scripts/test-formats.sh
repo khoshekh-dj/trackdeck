@@ -22,11 +22,15 @@ cp -R "$APP" "$WORK/app"
 BIN="$WORK/app/$BIN_REL"
 BIN_DIR=$(dirname "$BIN")
 # where the app keeps its settings, playlist and GStreamer registry: next to the binary
-# (macOS "portable", Windows), or e.g. RC_DIR=~/.trackdeck on Linux
+# (macOS with a "portable" file, Windows), or e.g. RC_DIR=~/.trackdeck on Linux
 RC_DIR=${RC_DIR:-$BIN_DIR}
 CFG="$RC_DIR/trackdeck.cfg"
 [ "$RC_DIR" = "$BIN_DIR" ] && CFG="$BIN_DIR/$(basename "$BIN" .exe).cfg"
 mkdir -p "$RC_DIR"
+# macOS keeps settings in ~/Library/Application Support unless a "portable" file sits next to
+# the binary. Without it, the test would read and overwrite the settings, playlist and caches of
+# whoever runs it (or hand the files to their running TrackDeck), e.g. on a self-hosted runner.
+case "$(uname -s)" in Darwin) touch "$BIN_DIR/portable" ;; esac
 
 # --- generate test files ------------------------------------------------------
 # name | ffmpeg codec options | expected decoder element(s) (regex)

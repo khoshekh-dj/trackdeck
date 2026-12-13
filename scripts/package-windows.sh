@@ -59,8 +59,12 @@ done
 
 # --- licences ----------------------------------------------------------------
 LIC="$APP/licenses"
-mkdir -p "$LIC/TrackDeck"
+mkdir -p "$LIC/TrackDeck" "$LIC/qm-dsp"
 cp "$PROJECT/LICENSE.GPL3" "$LIC/TrackDeck/"
+# QM-DSP (key detection) and its kissfft are compiled into the GStreamer plugin
+cp "$PROJECT/3rdParty/qm-dsp/COPYING" "$LIC/qm-dsp/"
+cp "$PROJECT/3rdParty/qm-dsp/README-TrackDeck.txt" "$LIC/qm-dsp/INFO.txt"
+cp "$PROJECT/3rdParty/qm-dsp/ext/kissfft/COPYING" "$LIC/qm-dsp/COPYING-kissfft"
 printf '%s\n' "TrackDeck, based on Nulloy by Sergey Vlasov (https://github.com/nulloy/nulloy)" \
     "License: GPL-3.0. Source: https://github.com/khoshekh-dj/trackdeck" "Skins: CC-BY-SA 3.0." \
     > "$LIC/TrackDeck/INFO.txt"
