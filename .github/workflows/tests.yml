@@ -46,7 +46,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            g++ make pkg-config zip \
+            g++ make pkg-config zip imagemagick librsvg2-bin \
             qtbase5-dev qtbase5-private-dev qttools5-dev qttools5-dev-tools \
             qtscript5-dev libqt5svg5-dev libqt5x11extras5-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
