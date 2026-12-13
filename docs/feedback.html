@@ -231,7 +231,8 @@
             return;
           }
           return response.json().then(function (data) {
-            var errors = (data && data.errors) ? data.errors.map(function (e) { return e.message; }).join(" ") : "";
+            var errors = (data && data.errors) ? data.errors.map(function (e) { return e.message; }).join(" ")
+                                               : (data && data.error) || "";
             show("error", "It didn't send: " + (errors || "the form service answered with an error") + ". Please try again.");
           });
         })
