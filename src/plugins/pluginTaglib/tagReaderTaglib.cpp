@@ -539,7 +539,8 @@ bool NTagReaderTaglib::saveFile()
     // car stereos and Windows Explorer read most reliably), keep the other tag
     // types as they are, and don't add an ID3v1 tag to files that have none.
     TagLib::File *file = NTaglib::_tagRef->file();
-#if TAGLIB_MAJOR_VERSION >= 2
+    // these save() overloads arrived in TagLib 1.12; 1.13 deprecates the older ones
+#if TAGLIB_MAJOR_VERSION >= 2 || (TAGLIB_MAJOR_VERSION == 1 && TAGLIB_MINOR_VERSION >= 12)
     TagLib::ID3v2::Version version = (m_id3v2Version == 4) ? TagLib::ID3v2::v4
                                                            : TagLib::ID3v2::v3;
     // TagLib keeps an in-memory ID3v1 (MP3) or INFO (WAV) tag even when the
