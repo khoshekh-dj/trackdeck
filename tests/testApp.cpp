@@ -14,18 +14,29 @@
 // A skin can only be loaded once per process, so each skin is checked in a child
 // process: "testApp --child-skin <name> <screenshot.png>".
 
+#include <QAbstractButton>
 #include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialogButtonBox>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QFile>
+#include <QLineEdit>
+#include <QMessageBox>
 #include <QProcess>
+#include <QTimer>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "action.h"
 #include "common.h"
 #include "mainWindow.h"
+#include "multiLineEdit.h"
 #include "player.h"
 #include "playlistWidget.h"
+#include "preferencesDialog.h"
 #include "settings.h"
 #include "skinFileSystem.h"
 #include "skinLoader.h"
@@ -52,6 +63,73 @@ static void prepareSettingsDir(const QString &dir, const QString &skin = QString
     if (!skin.isEmpty()) {
         cfg.setValue("Skin", skin);
     }
+}
+
+
+// Closes any message box that opens (a test must never wait for a click) and keeps its text.
+class ModalCloser : public QObject
+{
+public:
+    QStringList seen;
+    ModalCloser()
+    {
+        connect(&m_timer, &QTimer::timeout, this, [this]() {
+            QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            if (box && !box->property("closedByTest").toBool()) {
+                box->setProperty("closedByTest", true);
+                seen << box->text();
+                box->reject();
+            }
+        });
+        m_timer.start(20);
+    }
+
+private:
+    QTimer m_timer;
+};
+
+// The Preferences fields shown on this platform that are saved under their own name: "fooBarCheckBox" is
+// the setting "FooBar" (as NPreferencesDialog::loadSettings/saveSettings do it).
+static QMap<QString, QWidget *> boundFields(QWidget *dialog)
+{
+    QMap<QString, QWidget *> fields;
+    for (QWidget *widget : dialog->findChildren<QWidget *>()) {
+        if (!widget->inherits("QCheckBox") && !widget->inherits("QLineEdit") &&
+            !widget->inherits("NMultiLineEdit") && !widget->inherits("QDoubleSpinBox")) {
+            continue;
+        }
+        // another platform's option: Preferences hides its "...Container" (taskbar
+        // progress, minimize to tray). Fields on tabs that aren't open still count.
+        bool platformHidden = false;
+        for (QWidget *w = widget; w && w != dialog; w = w->parentWidget()) {
+            if (w->objectName().endsWith("Container") && w->isHidden()) {
+                platformHidden = true;
+            }
+        }
+        if (platformHidden) {
+            continue;
+        }
+        QString objectName = widget->objectName();
+        if (objectName.isEmpty() || objectName == "qt_spinbox_lineedit" ||
+            objectName.startsWith("tooltipOffset")) {
+            continue;
+        }
+        QString className = QString(widget->metaObject()->className()).mid(1);
+        QString setting = objectName;
+        setting.remove(className);
+        setting[0] = setting.at(0).toUpper();
+        fields.insert(setting, widget);
+    }
+    return fields;
+}
+
+static QVariant fieldValue(QWidget *w)
+{
+    if (auto *c = qobject_cast<QCheckBox *>(w)) return c->isChecked();
+    if (auto *l = qobject_cast<QLineEdit *>(w)) return l->text();
+    if (auto *m = qobject_cast<NMultiLineEdit *>(w)) return m->text();
+    if (auto *d = qobject_cast<QDoubleSpinBox *>(w)) return d->value();
+    return QVariant();
 }
 
 // --- child process: start the player with one skin -------------------------------------
@@ -107,6 +185,7 @@ class TestApp : public QObject
     Q_OBJECT
 
     QTemporaryDir m_dir;
+    NPlayer *m_player = NULL;
 
     // runs a child process with its own settings folder; returns its exit code
     int runChild(const QStringList &args, const QString &settingsDir, QString *output)
@@ -174,6 +253,146 @@ private slots:
             QFile::copy(screenshot, keep + "/" + name + ".png");
         }
     }
+
+    // --- Preferences and menus, with one player in this process --------------------------
+
+    void startPlayer()
+    {
+        NSkinFileSystem::init();
+        m_player = new NPlayer();
+        QVERIFY(m_player->mainWindow());
+    }
+
+    void everyPreferencesFieldHasASetting()
+    {
+        NPreferencesDialog dialog(m_player);
+        QMap<QString, QWidget *> fields = boundFields(&dialog);
+        QVERIFY(fields.size() > 20);
+        QStringList unknown;
+        for (const QString &setting : fields.keys()) {
+            if (!NSettings::instance()->contains(setting)) {
+                unknown << setting + " (" + fields.value(setting)->objectName() + ")";
+            }
+        }
+        // a field without a setting reads as empty and saves a value nothing reads
+        QVERIFY2(unknown.isEmpty(), qPrintable("no such setting: " + unknown.join(", ")));
+    }
+
+    void preferencesSaveAndLoadBack()
+    {
+        // fields whose change opens a dialog or reloads the app; left alone
+        const QStringList skip = {"TrayIcon", "SingleInstance"};
+        QMap<QString, QVariant> before;
+        for (const QString &key : NSettings::instance()->allKeys()) {
+            before.insert(key, NSettings::instance()->value(key));
+        }
+
+        ModalCloser closer;
+        QMap<QString, QVariant> expected;
+        {
+            NPreferencesDialog dialog(m_player);
+            dialog.show(); // loads the settings
+            QTest::qWait(50);
+            QMap<QString, QWidget *> fields = boundFields(&dialog);
+            for (auto it = fields.constBegin(); it != fields.constEnd(); ++it) {
+                if (skip.contains(it.key())) {
+                    continue;
+                }
+                QWidget *w = it.value();
+                if (auto *c = qobject_cast<QCheckBox *>(w)) {
+                    c->setChecked(!c->isChecked());
+                } else if (auto *l = qobject_cast<QLineEdit *>(w)) {
+                    l->setText(l->text() + " changed");
+                } else if (auto *m = qobject_cast<NMultiLineEdit *>(w)) {
+                    m->setText(m->text() + " changed");
+                } else if (auto *d = qobject_cast<QDoubleSpinBox *>(w)) {
+                    d->setValue(d->value() == d->maximum() ? d->minimum() : d->maximum());
+                }
+                expected.insert(it.key(), fieldValue(w));
+            }
+            QVERIFY(expected.size() > 20);
+            qInfo("changed %d fields", int(expected.size()));
+            dialog.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Apply)->click();
+            dialog.hide();
+        }
+
+        QStringList notSaved;
+        for (auto it = expected.constBegin(); it != expected.constEnd(); ++it) {
+            QVariant saved = NSettings::instance()->value(it.key());
+            if (saved.toString() != it.value().toString()) {
+                notSaved << QString("%1 = %2, saved %3")
+                                .arg(it.key(), it.value().toString(), saved.toString());
+            }
+        }
+        QVERIFY2(notSaved.isEmpty(), qPrintable("not saved: " + notSaved.join("; ")));
+
+        // a dialog opened afterwards shows the saved values
+        QStringList notLoaded;
+        {
+            NPreferencesDialog dialog(m_player);
+            dialog.show();
+            QTest::qWait(50);
+            QMap<QString, QWidget *> fields = boundFields(&dialog);
+            for (auto it = expected.constBegin(); it != expected.constEnd(); ++it) {
+                if (fieldValue(fields.value(it.key())).toString() != it.value().toString()) {
+                    notLoaded << it.key();
+                }
+            }
+            dialog.hide();
+        }
+        QVERIFY2(notLoaded.isEmpty(), qPrintable("not shown again: " + notLoaded.join(", ")));
+        QVERIFY2(closer.seen.isEmpty(), qPrintable("message boxes: " + closer.seen.join(" | ")));
+
+        for (auto it = before.constBegin(); it != before.constEnd(); ++it) {
+            NSettings::instance()->setValue(it.key(), it.value());
+        }
+    }
+
+    void menuActionsHaveUniqueNamesAndShortcuts()
+    {
+        QList<NAction *> actions = m_player->findChildren<NAction *>();
+        QVERIFY(actions.size() > 20);
+        QMap<QString, QString> shortcutOwner;
+        QStringList problems;
+        QSet<QString> names;
+        for (NAction *a : actions) {
+            if (a->isCustomizable()) {
+                if (a->objectName().isEmpty()) {
+                    problems << "customizable action without a name: " + a->text();
+                } else if (names.contains(a->objectName())) {
+                    problems << "two actions named " + a->objectName();
+                }
+                names.insert(a->objectName());
+            }
+            for (const QString &shortcut : a->shortcuts()) {
+                if (shortcut.isEmpty()) {
+                    continue;
+                }
+                if (shortcutOwner.contains(shortcut) && shortcutOwner.value(shortcut) != a->objectName()) {
+                    problems << QString("%1 is the shortcut of both %2 and %3")
+                                    .arg(shortcut, shortcutOwner.value(shortcut), a->objectName());
+                }
+                shortcutOwner.insert(shortcut, a->objectName());
+            }
+        }
+        // every saved shortcut belongs to an action that still exists
+        for (const QString &key : NSettings::instance()->allKeys()) {
+            if (key.startsWith("Shortcuts/") && !names.contains(key.mid(10))) {
+                problems << "shortcut setting for a missing action: " + key;
+            }
+        }
+        QVERIFY2(problems.isEmpty(), qPrintable(problems.join("\n")));
+    }
+
+    void stopAnalysingIsOnlyShownWhileAnalysing()
+    {
+        NAction *stop = m_player->findChild<NAction *>("StopAnalysisAction");
+        QVERIFY(stop);
+        QVERIFY(!m_player->isScanning());
+        QVERIFY(!stop->isVisible());
+    }
+
+    void cleanupTestCase() { delete m_player; }
 };
 
 int main(int argc, char *argv[])
