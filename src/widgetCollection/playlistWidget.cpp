@@ -677,19 +677,18 @@ void NPlaylistWidget::on_playbackEngine_mediaFinished(const QString &, int id)
         return;
     }
 
-    NPlaylistWidgetItem *item = NULL;
-    if (m_repeatMode) {
-        item = m_itemMap[id];
-    } else {
-        item = nextItem(item);
-    }
+    // a track that ended without a hand-over (short tracks, or the last one): repeat it,
+    // or play the one after it (this asked for the track after "none", so playback stopped,
+    // and with repeat on it played the next track instead)
+    NPlaylistWidgetItem *finished = m_itemMap[id];
+    NPlaylistWidgetItem *item = m_repeatMode ? finished : nextItem(finished);
 
     if (!item) {
         emit playlistFinished();
         return;
     }
 
-    playItem(nextItem(item));
+    playItem(item);
 }
 
 void NPlaylistWidget::on_playbackEngine_mediaFailed(const QString &, int id)
