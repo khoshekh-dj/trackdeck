@@ -131,4 +131,11 @@ with open(os.path.join(own, "INFO.txt"), "w") as fh:
         "License: GPL-3.0. Source: https://github.com/khoshekh-dj/trackdeck\n"
         "Skins: CC-BY-SA 3.0.\n"
     )
+# QM-DSP (key detection) and its kissfft are compiled into the GStreamer plugin
+qm = os.path.join(DEST, "qm-dsp")
+os.makedirs(qm, exist_ok=True)
+qm_src = os.path.join(PROJECT, "3rdParty", "qm-dsp")
+shutil.copy2(os.path.join(qm_src, "COPYING"), qm)
+shutil.copy2(os.path.join(qm_src, "README-TrackDeck.txt"), os.path.join(qm, "INFO.txt"))
+shutil.copy2(os.path.join(qm_src, "ext", "kissfft", "COPYING"), os.path.join(qm, "COPYING-kissfft"))
 print(f"licences collected for {len(formulae)} Homebrew packages")

@@ -68,8 +68,13 @@ else
     # MacPorts: the port that installed each bundled library, with its licence
     # and homepage, plus any licence files the port installed
     LIC="$APP/Contents/Resources/Licenses"
-    mkdir -p "$LIC/TrackDeck"
+    mkdir -p "$LIC/TrackDeck" "$LIC/qm-dsp"
     cp "$(dirname "$0")/../LICENSE.GPL3" "$LIC/TrackDeck/"
+    # QM-DSP (key detection) and its kissfft are compiled into the GStreamer plugin
+    QM="$(dirname "$0")/../3rdParty/qm-dsp"
+    cp "$QM/COPYING" "$LIC/qm-dsp/"
+    cp "$QM/README-TrackDeck.txt" "$LIC/qm-dsp/INFO.txt"
+    cp "$QM/ext/kissfft/COPYING" "$LIC/qm-dsp/COPYING-kissfft"
     for f in "$APP"/Contents/Frameworks/*.dylib "$APP"/Contents/PlugIns/gstreamer/*.dylib; do
         orig="$PREFIX/lib/$(basename "$f")"
         [ -f "$orig" ] || orig="$GSTLIB/$(basename "$f")"
