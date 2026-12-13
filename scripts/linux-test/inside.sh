@@ -65,14 +65,14 @@ analyse_in_app() { # file...: open each in the app, one run per file, so each ge
         local pid=$!
         for i in $(seq 1 40); do
             sleep 0.5
-            python3 "$AN/read-analysis.py" "$HOME/.trackdeck/trackdeck.analysis" 2>/dev/null | grep -q "\"$(basename "$f")\"" && break
+            python3 "$AN/read-analysis.py" "$HOME/.trackdeck/trackdeck.tracks" 2>/dev/null | grep -q "\"$(basename "$f")\"" && break
         done
         kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
     done
 }
-mkdir -p "$HOME/.trackdeck"; rm -f "$HOME/.trackdeck/trackdeck.analysis"
+mkdir -p "$HOME/.trackdeck"; rm -f "$HOME/.trackdeck/trackdeck.tracks"
 analyse_in_app "$AN/clean.flac" "$AN/loud.flac" "$AN/quiet.flac"
-python3 "$AN/read-analysis.py" "$HOME/.trackdeck/trackdeck.analysis" | tee "$OUT/analysis-cache.json" | python3 -c "
+python3 "$AN/read-analysis.py" "$HOME/.trackdeck/trackdeck.tracks" | tee "$OUT/analysis-cache.json" | python3 -c "
 import json,sys
 for n,e in json.load(sys.stdin)['entries'].items(): print('  %-12s LUFS %7.2f  DR %5.2f  clipped %7.4f%% (%d events)'%(n,e['lufs'],e['dr'],e['clipped_percent'],e['clip_events']))"
 for f in clean loud quiet; do
@@ -137,12 +137,12 @@ import -window root "$OUT/screenshot-menu.png"
 xdotool mousemove 597 747 click 1
 for i in $(seq 1 30); do
     sleep 0.5
-    python3 "$AN/read-analysis.py" "$HOME/.trackdeck/trackdeck.analysis" 2>/dev/null | grep -q '"fresh.flac"' && break
+    python3 "$AN/read-analysis.py" "$HOME/.trackdeck/trackdeck.tracks" 2>/dev/null | grep -q '"fresh.flac"' && break
 done
 sleep 1
 import -window root "$OUT/screenshot-scanned.png"
 kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
-if python3 "$AN/read-analysis.py" "$HOME/.trackdeck/trackdeck.analysis" | python3 -c "
+if python3 "$AN/read-analysis.py" "$HOME/.trackdeck/trackdeck.tracks" | python3 -c "
 import json,sys
 e=json.load(sys.stdin)['entries'].get('fresh.flac')
 sys.exit(0 if e and e['valid'] and abs(e['lufs']+25.2)<0.5 else 1)"; then

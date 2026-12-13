@@ -57,3 +57,9 @@ int _trash(const QString &file, QString *error)
 
     return 0;
 }
+
+QString _cloudService(const QString &file)
+{
+    Q_UNUSED(file);
+    return QString();
+}

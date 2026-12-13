@@ -20,7 +20,7 @@
 #include <QPainter>
 #include <QVector>
 
-class NPlaylistDataItem;
+struct NPlaylistDataItem;
 class NWaveformBuilderInterface;
 
 class NWaveformSlider : public QAbstractSlider
@@ -58,11 +58,15 @@ private:
     bool m_hasMedia;
     bool m_needsUpdate;
     bool m_rgbMode;
-    QString m_colorScheme; // "rgb", "vivid" or "accent"
+    QByteArray m_clipTimeline; // clipped samples per N_CLIP_BIN_SECONDS, empty: none known
+    double m_clipDuration;
+    QString m_colorScheme; // "rgb", "vivid", "accent", "blue", "3band" or "skin"
     QColor m_accentColor;
     QColor bandColor(qreal low, qreal mid, qreal high) const;
 
     void drawRgbWave(QImage &image);
+    void drawThreeBandWave(QImage &image);
+    void drawClipMarks(QImage &image);
     void mousePressEvent(QMouseEvent *event);
     void wheelEvent(QWheelEvent *event);
     void paintEvent(QPaintEvent *event);
@@ -80,6 +84,8 @@ public slots:
     void setPausedState(bool);
     void setValue(qreal value);
     void setRgbMode(bool enabled);
+    // red marks where the track clips; an empty timeline turns them off
+    void setClipTimeline(const QByteArray &timeline, double durationSec);
     void setColorScheme(const QString &scheme, const QColor &accent);
 
 private slots:

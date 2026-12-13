@@ -25,9 +25,9 @@ class NMultiLineEdit : public QPlainTextEdit
 private:
     void keyPressEvent(QKeyEvent *e);
     void insertFromMimeData(const QMimeData *source);
-    void appendPlainText(const QString &text) {}
-    void insertPlainText(const QString &text) {}
-    void setPlainText(const QString &text) {}
+    void appendPlainText(const QString &) {}
+    void insertPlainText(const QString &) {}
+    void setPlainText(const QString &) {}
 
 public:
     NMultiLineEdit(QWidget *parent = 0);

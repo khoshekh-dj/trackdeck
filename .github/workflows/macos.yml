@@ -21,21 +21,33 @@ jobs:
       fail-fast: false # one chip's failure shouldn't cancel the other's build
       matrix:
         include:
-          # GitHub retired its macOS 14 runners, so this .dmg also needs macOS 15
-          - runner: macos-15
+          # The maintainer's own Apple Silicon Mac (GitHub's macos-15 runners were too often
+          # unavailable). See the job's "if" for which events may run on it.
+          - runner: [self-hosted, macOS, applesilicon]
             title: Apple Silicon
             label: AppleSilicon
-          # Intel build; the .dmg needs at least the runner's macOS (15)
-          - runner: macos-15-intel
-            title: Intel
-            label: Intel
+          # No Intel build here: GitHub's macos-15-intel jobs kept stalling in Homebrew until
+          # the six-hour limit. The Intel .dmg comes from macos-12.yml (MacPorts, on the
+          # maintainer's Intel Mac), which runs on macOS 12 and later.
     runs-on: ${{ matrix.runner }}
+    # SECURITY: the Apple Silicon build runs on a personal Mac, so code from forks must never
+    # reach it: pull requests only from branches in this repository (which only people with
+    # write access can push), and only in this repository.
+    if: >-
+      github.repository == 'khoshekh-dj/trackdeck' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    # a stuck job (e.g. Homebrew building from source) is stopped instead of holding a runner
+    # for GitHub's six-hour limit
+    timeout-minutes: 60
     permissions:
       contents: write # only used on tag pushes, to attach the .dmg to the release
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
       HOMEBREW_NO_ENV_HINTS: "1"
+      # on the self-hosted Mac, installing must not upgrade packages its owner already has
+      HOMEBREW_NO_INSTALL_UPGRADE: "1"
     steps:
       - uses: actions/checkout@v4
 

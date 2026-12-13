@@ -26,6 +26,7 @@
 #include <QHeaderView>
 #include <QMap>
 #include <QScrollBar>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QStandardItemModel>
 
@@ -78,6 +79,11 @@ NPlaylistWidget::NPlaylistWidget(QWidget *parent) : QListWidget(parent)
     m_itemDrag = NULL;
     m_fetchRunning = 0;
     m_sortWaitingForFetch = false;
+    m_sortLoadRow = -1;
+    m_sortLoadTimer = new QTimer(this);
+    m_sortLoadTimer->setSingleShot(true);
+    m_sortLoadTimer->setInterval(0);
+    connect(m_sortLoadTimer, &QTimer::timeout, this, &NPlaylistWidget::continueSortLoad);
     m_pressOnItem = false;
     m_fileDrop = false;
     m_dragStart = DragStartInside;
@@ -201,7 +207,7 @@ void NPlaylistWidget::applyAutoColumnWidths()
             w = 35;
         } else if (header == "artist" || header == "album") {
             w = 25;
-        } else if (header == "bpm" || header == "key" || header == "year" ||
+        } else if (header == "bpm" || header == "key" || header == "year" || header == "format" ||
                    m_columnAlignments.value(i) == Qt::AlignRight) {
             w = 8;
         }
@@ -402,7 +408,7 @@ void NPlaylistWidget::removeFiles(const QStringList &files)
 {
     clearSortState();
     QList<int> rowsToRemove;
-    for (size_t row = 0; row < count(); ++row) {
+    for (int row = 0; row < count(); ++row) {
         if (files.contains(item(row)->data(N::PathRole).toString())) {
             rowsToRemove << row;
         }
@@ -410,7 +416,12 @@ void NPlaylistWidget::removeFiles(const QStringList &files)
 
     std::reverse(rowsToRemove.begin(), rowsToRemove.end());
     for (int row : rowsToRemove) {
-        delete takeItem(row);
+        NPlaylistWidgetItem *removed = reinterpret_cast<NPlaylistWidgetItem *>(takeItem(row));
+        if (m_playingItem == removed) {
+            m_playingItem = NULL;
+        }
+        m_itemMap.remove(removed->data(N::IdRole).toInt()); // no stale pointer left to look up
+        delete removed;
     }
 
     viewport()->update();
@@ -625,7 +636,7 @@ void NPlaylistWidget::setPlayingItem(NPlaylistWidgetItem *item)
     QListWidget::viewport()->update();
 }
 
-void NPlaylistWidget::on_playbackEngine_mediaChanged(const QString &file, int id)
+void NPlaylistWidget::on_playbackEngine_mediaChanged(const QString &, int id)
 {
     if (m_playingItem) {
         m_playingItem->setData(N::PlayingRole, false);
@@ -681,7 +692,7 @@ void NPlaylistWidget::on_playbackEngine_mediaFinished(const QString &, int id)
     playItem(nextItem(item));
 }
 
-void NPlaylistWidget::on_playbackEngine_mediaFailed(const QString &file, int id)
+void NPlaylistWidget::on_playbackEngine_mediaFailed(const QString &, int id)
 {
     if (!m_itemMap.contains(id)) {
         return;
@@ -767,11 +778,19 @@ void NPlaylistWidget::addItems(const QList<NPlaylistDataItem> &dataItems)
     emit itemsChanged();
 }
 
+// Deletes every item. The id map must go with them: the engine can still report an id from the
+// old list (the next track it had queued), and looking that up would hand back a freed item.
+void NPlaylistWidget::clearItems()
+{
+    m_playingItem = NULL;
+    m_itemMap.clear();
+    clear();
+}
+
 void NPlaylistWidget::setFiles(const QStringList &files)
 {
     clearSortState();
-    clear();
-    m_playingItem = NULL;
+    clearItems();
     foreach (QString path, files)
         addItem(new NPlaylistWidgetItem(QFileInfo(path)));
 
@@ -784,8 +803,7 @@ void NPlaylistWidget::setFiles(const QStringList &files)
 void NPlaylistWidget::setItems(const QList<NPlaylistDataItem> &dataItems)
 {
     clearSortState();
-    clear();
-    m_playingItem = NULL;
+    clearItems();
 
     foreach (NPlaylistDataItem dataItem, dataItems)
         addItem(new NPlaylistWidgetItem(dataItem));
@@ -799,8 +817,7 @@ void NPlaylistWidget::setItems(const QList<NPlaylistDataItem> &dataItems)
 bool NPlaylistWidget::setPlaylist(const QString &file)
 {
     clearSortState();
-    clear();
-    m_playingItem = NULL;
+    clearItems();
 
     QList<NPlaylistDataItem> dataItemsList = NPlaylistStorage::readM3u(file);
 
@@ -856,9 +873,8 @@ void NPlaylistWidget::shufflePlaylist()
     for (int i = 0; i < count(); ++i) {
         items.append(takeItem(0));
     }
-    qsrand(QDateTime::currentMSecsSinceEpoch() % UINT_MAX);
     for (int i = items.count() - 1; i > 0; --i) {
-        items.swap(i, qrand() % (i + 1));
+        items.swapItemsAt(i, QRandomGenerator::global()->bounded(i + 1));
     }
     for (int i = 0; i < items.count(); ++i) {
         QListWidget::addItem(items[i]);
@@ -1250,7 +1266,7 @@ SortKind sortKindForFormat(const QString &format)
     if (format.contains("%k")) {
         return SortKey;
     }
-    for (const char *tag : {"%M", "%y", "%n", "%B", "%s", "%b", "%C"}) {
+    for (const char *tag : {"%M", "%y", "%n", "%B", "%s", "%b", "%C", "%U", "%R", "%X"}) {
         if (format.contains(tag)) {
             return SortNumber;
         }
@@ -1280,12 +1296,55 @@ double parseDuration(const QString &text)
 // first number in the text ("320 kbps" -> 320); NaN-free: -1 if none
 double parseNumber(const QString &text)
 {
+    if (text == "No") { // the Clipped column: not clipped sorts below any amount of clipping
+        return 0;
+    }
     static const QRegularExpression number("[-+]?\\d+(?:[.,]\\d+)?");
     QRegularExpressionMatch m = number.match(text);
     if (!m.hasMatch()) {
         return -1;
     }
     return m.captured(0).replace(',', '.').toDouble();
+}
+
+// Natural order: runs of digits compare as numbers ("Track 2" before "Track 10"), the
+// text between them with the collator (language-aware, case-insensitive). QCollator's
+// own numeric mode isn't applied by every Qt build (Ubuntu's sorted "Track 10" first).
+int naturalCompare(const QCollator &collator, const QString &a, const QString &b)
+{
+    int i = 0, j = 0;
+    while (i < a.size() && j < b.size()) {
+        bool aDigit = a.at(i).isDigit(), bDigit = b.at(j).isDigit();
+        int iEnd = i, jEnd = j;
+        while (iEnd < a.size() && a.at(iEnd).isDigit() == aDigit) {
+            ++iEnd;
+        }
+        while (jEnd < b.size() && b.at(jEnd).isDigit() == bDigit) {
+            ++jEnd;
+        }
+        QStringRef aPart = a.midRef(i, iEnd - i), bPart = b.midRef(j, jEnd - j);
+        int cmp;
+        if (aDigit && bDigit) {
+            // by value: drop leading zeros, then the longer number is larger
+            int az = 0, bz = 0;
+            while (az < aPart.size() - 1 && aPart.at(az) == '0') {
+                ++az;
+            }
+            while (bz < bPart.size() - 1 && bPart.at(bz) == '0') {
+                ++bz;
+            }
+            QStringRef an = aPart.mid(az), bn = bPart.mid(bz);
+            cmp = an.size() != bn.size() ? (an.size() < bn.size() ? -1 : 1) : an.compare(bn);
+        } else {
+            cmp = collator.compare(aPart.toString(), bPart.toString());
+        }
+        if (cmp != 0) {
+            return cmp;
+        }
+        i = iEnd;
+        j = jEnd;
+    }
+    return (a.size() - i) - (b.size() - j) < 0 ? -1 : ((a.size() - i) == (b.size() - j) ? 0 : 1);
 }
 
 } // namespace
@@ -1307,6 +1366,7 @@ void NPlaylistWidget::updateSortIndicator()
 
 void NPlaylistWidget::clearSortState()
 {
+    stopSortLoad();
     m_sortWaitingForFetch = false;
     m_presortOrder.clear();
     if (m_sortColumn != -1) {
@@ -1350,6 +1410,7 @@ void NPlaylistWidget::sortByColumn(int column)
 
     // clicks cycle: ascending -> descending -> back to the order before sorting
     if (column == m_sortColumn && m_sortOrder == Qt::DescendingOrder) {
+        stopSortLoad();
         m_sortWaitingForFetch = false;
         QList<QListWidgetItem *> original = m_presortOrder;
         m_presortOrder.clear();
@@ -1372,17 +1433,50 @@ void NPlaylistWidget::sortByColumn(int column)
     m_sortOrder = order;
     updateSortIndicator();
 
-    // every row needs its column values, not only the visible ones; files
-    // still being fetched from the cloud are sorted once they arrive
-    QString titleFormat = NSettings::instance()->value("PlaylistTrackInfo").toString();
-    for (int i = 0; i < count(); ++i) {
-        refreshItemData(itemAtRow(i), titleFormat);
+    // every row needs its column values, not only the visible ones
+    m_sortWaitingForFetch = false;
+    m_sortLoadRow = 0;
+    viewport()->setCursor(Qt::BusyCursor);
+    continueSortLoad();
+}
+
+void NPlaylistWidget::stopSortLoad()
+{
+    if (m_sortLoadRow < 0) {
+        return;
     }
+    m_sortLoadTimer->stop();
+    m_sortLoadRow = -1;
+    viewport()->unsetCursor();
+}
+
+void NPlaylistWidget::continueSortLoad()
+{
+    if (m_sortLoadRow < 0 || m_sortColumn < 0) {
+        stopSortLoad();
+        return;
+    }
+
+    // reading tags takes milliseconds a file (longer on USB or network
+    // drives): read for at most 25 ms, then let the window repaint
+    QString titleFormat = NSettings::instance()->value("PlaylistTrackInfo").toString();
+    QElapsedTimer budget;
+    budget.start();
+    while (m_sortLoadRow < count()) {
+        refreshItemData(itemAtRow(m_sortLoadRow++), titleFormat);
+        if (m_sortLoadRow < count() && budget.elapsed() > 25) {
+            m_sortLoadTimer->start();
+            return;
+        }
+    }
+    stopSortLoad();
+
+    // files still being fetched from the cloud are sorted once they arrive
     if (!m_fetchPending.isEmpty()) {
         m_sortWaitingForFetch = true;
         return;
     }
-    sortRows(column, order);
+    sortRows(m_sortColumn, m_sortOrder);
 }
 
 void NPlaylistWidget::sortRows(int column, Qt::SortOrder order)
@@ -1426,7 +1520,6 @@ void NPlaylistWidget::sortRows(int column, Qt::SortOrder order)
     }
 
     QCollator collator;
-    collator.setNumericMode(true); // "Track 2" before "Track 10"
     collator.setCaseSensitivity(Qt::CaseInsensitive);
     bool ascending = order == Qt::AscendingOrder;
 
@@ -1445,7 +1538,7 @@ void NPlaylistWidget::sortRows(int column, Qt::SortOrder order)
         } else if (kind != SortText && (a.value >= 0) != (b.value >= 0)) {
             return a.value >= 0; // unparseable values after the real ones
         } else {
-            cmp = collator.compare(a.text, b.text);
+            cmp = naturalCompare(collator, a.text, b.text); // "Track 2" before "Track 10"
         }
         return ascending ? cmp < 0 : cmp > 0;
     });

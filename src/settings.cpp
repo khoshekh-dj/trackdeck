@@ -15,6 +15,8 @@
 
 #include "settings.h"
 
+#include "trackAnalyzer.h"
+
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDebug>
@@ -144,8 +146,18 @@ NSettings::NSettings(QObject *parent)
     initValue("WaveformRgb", true);
     initValue("WaveformColorScheme", QString("vivid")); // rgb, vivid, accent
     initValue("AccentColor", QString("#FF8A3D")); // orange
+    // one choice replaces WaveformRgb + WaveformColorScheme: skin, blue, rgb, 3band, vivid, accent
+    if (!contains("WaveformStyle")) {
+        setValue("WaveformStyle",
+                 value("WaveformRgb").toBool() ? value("WaveformColorScheme").toString()
+                                               : QString("skin"));
+    }
     initValue("AmbientBackground", true);
     initValue("BpmDetection", true);
+    initValue("TrackAnalysis", true);
+    // where "Search Online" goes; %s is replaced by the artist and title
+    initValue("SearchUrl", "https://www.google.com/search?q=%s");
+    initValue("TrackAnalysisMaxMinutes", N_ANALYSIS_DEFAULT_MAX_MINUTES); // loudness, dynamic range and clipping when a track loads
     initValue("PlaylistsFolder", QString("~/Music/TrackDeck Playlists"));
     initValue("OpenPlaylistBehaviour", QString("ask")); // ask, replace, add
     initValue("RecentPlaylists", QStringList());
