@@ -78,8 +78,9 @@ private:
     bool m_positionPostponed;
     GstState m_gstState;
     gint64 m_durationNsec;
-    bool m_crossfading;
+    bool m_crossfading; // the next track is queued behind the current one
     bool m_nextMediaRequestBlock;
+    bool m_awaitingNextMedia = false; // asking the playlist for the next track right now
 
     QString m_currentMedia;
     int m_currentContext;

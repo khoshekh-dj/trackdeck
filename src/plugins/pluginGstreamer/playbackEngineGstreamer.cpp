@@ -141,7 +141,19 @@ void NPlaybackEngineGStreamer::init()
         g_object_set(m_playbin, "audio-sink", bin, NULL);
     }
 
-#ifdef _TESTS_
+#ifndef _TESTS_
+    // TRACKDECK_AUDIO_SINK=<GStreamer element> plays into that instead of the default output,
+    // e.g. fakesink for the app tests on machines without a sound card
+    QByteArray sinkName = qgetenv("TRACKDECK_AUDIO_SINK");
+    if (!sinkName.isEmpty()) {
+        if (GstElement *sink = gst_element_factory_make(sinkName.constData(), NULL)) {
+            if (g_object_class_find_property(G_OBJECT_GET_CLASS(sink), "sync")) {
+                g_object_set(sink, "sync", TRUE, NULL); // keep real time, as a sound card does
+            }
+            g_object_set(m_playbin, "audio-sink", sink, NULL);
+        }
+    }
+#else
     GstElement *sink = gst_element_factory_make("fakesink", NULL);
     g_object_set(sink, "sync", TRUE, NULL);
     g_object_set(m_playbin, "audio-sink", sink, NULL);
@@ -260,7 +272,11 @@ bool NPlaybackEngineGStreamer::gstSetFile(const QString &file, int context, bool
         return false;
     }
 
+    // a failure is reported for this file, not the one before it (the playlist marks
+    // the reported track as failed)
     if (!QFile(file).exists()) {
+        m_currentMedia = file;
+        m_currentContext = context;
         emit message(N::Warning, file, tr("No such file or directory"));
         fail();
         return false;
@@ -278,6 +294,8 @@ bool NPlaybackEngineGStreamer::gstSetFile(const QString &file, int context, bool
         g_object_set(m_playbin, "uri", uri, NULL);
         g_free(uri);
     } else {
+        m_currentMedia = file;
+        m_currentContext = context;
         emit message(N::Critical, file, err ? QString::fromUtf8(err->message) : tr("Invalid path"));
         if (err) {
             g_error_free(err);
@@ -302,9 +320,10 @@ void NPlaybackEngineGStreamer::setMedia(const QString &file, int context)
 
 void NPlaybackEngineGStreamer::nextMediaRespond(const QString &file, int context)
 {
-    if (!m_crossfading) {
+    if (!m_awaitingNextMedia) {
         return;
     }
+    m_crossfading = true;
     m_bkpMedia = m_currentMedia;
     m_bkpContext = m_currentContext;
 
@@ -374,11 +393,12 @@ void NPlaybackEngineGStreamer::jump(qint64 msec)
     }
 
     if (m_crossfading) {
-        // abort cross-fading:
+        // abort cross-fading, and keep playing (as setPosition does)
         if (!gstSetFile(m_bkpMedia, m_bkpContext, false)) {
             fail();
             return;
         }
+        gst_element_set_state(m_playbin, GST_STATE_PLAYING);
     }
     m_position += ((qreal)msec * NSEC_IN_MSEC) / m_durationNsec;
     m_positionPostponed = true;
@@ -592,10 +612,15 @@ void NPlaybackEngineGStreamer::fail()
     m_currentContext = 0;
 }
 
+// Called on GStreamer's thread shortly before the end; the playlist answers with
+// nextMediaRespond() before the signal returns (a blocking queued connection). Only an
+// answer queues a next track: with none (the end of the playlist) seeking must stay on
+// this one, not go "back" to a track queued earlier, or to none.
 void NPlaybackEngineGStreamer::_emitNextMediaRequest()
 {
-    m_crossfading = true;
+    m_awaitingNextMedia = true;
     emit nextMediaRequested();
+    m_awaitingNextMedia = false;
 }
 
 bool NPlaybackEngineGStreamer::_nextMediaRequestBlocked()
