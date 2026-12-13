@@ -196,8 +196,18 @@ void NLayoutPrototype::insertSpacing(int index, int size)
 void NLayoutPrototype::insertWidget(int index, QWidget *widget)
 {
     QLayout *layout = qscriptvalue_cast<QLayout *>(thisObject());
+    if (QBoxLayout *box = qobject_cast<QBoxLayout *>(layout)) {
+        box->insertWidget(index, widget);
+    }
+}
+
+// common.js puts the window buttons at the right with it (Windows and Linux); it
+// didn't exist, so the script stopped there with a TypeError
+void NLayoutPrototype::addWidget(QWidget *widget)
+{
+    QLayout *layout = qscriptvalue_cast<QLayout *>(thisObject());
     if (layout) {
-        qobject_cast<QBoxLayout *>(layout)->insertWidget(index, widget);
+        layout->addWidget(widget);
     }
 }
 

@@ -102,6 +102,15 @@ QString NCore::settingsPath()
 QString NCore::rcDir()
 {
     if (!_rcDir_init) {
+        // tests (and anyone who wants a separate profile) can point the settings,
+        // playlist and caches somewhere else; plugins and skins there are found too
+        QString overrideDir = QString::fromLocal8Bit(qgetenv("TRACKDECK_SETTINGS_DIR"));
+        if (!overrideDir.isEmpty()) {
+            QDir().mkpath(overrideDir);
+            _rcDir = QDir(overrideDir).absolutePath();
+            _rcDir_init = true;
+            return _rcDir;
+        }
 #if defined Q_OS_MAC
         // ~/Library/Application Support/TrackDeck, so updates keep the settings and
         // playlist. A file named "portable" next to the binary keeps them there instead.
