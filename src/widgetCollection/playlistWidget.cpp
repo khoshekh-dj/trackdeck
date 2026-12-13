@@ -1307,6 +1307,46 @@ double parseNumber(const QString &text)
     return m.captured(0).replace(',', '.').toDouble();
 }
 
+// Natural order: runs of digits compare as numbers ("Track 2" before "Track 10"), the
+// text between them with the collator (language-aware, case-insensitive). QCollator's
+// own numeric mode isn't applied by every Qt build (Ubuntu's sorted "Track 10" first).
+int naturalCompare(const QCollator &collator, const QString &a, const QString &b)
+{
+    int i = 0, j = 0;
+    while (i < a.size() && j < b.size()) {
+        bool aDigit = a.at(i).isDigit(), bDigit = b.at(j).isDigit();
+        int iEnd = i, jEnd = j;
+        while (iEnd < a.size() && a.at(iEnd).isDigit() == aDigit) {
+            ++iEnd;
+        }
+        while (jEnd < b.size() && b.at(jEnd).isDigit() == bDigit) {
+            ++jEnd;
+        }
+        QStringRef aPart = a.midRef(i, iEnd - i), bPart = b.midRef(j, jEnd - j);
+        int cmp;
+        if (aDigit && bDigit) {
+            // by value: drop leading zeros, then the longer number is larger
+            int az = 0, bz = 0;
+            while (az < aPart.size() - 1 && aPart.at(az) == '0') {
+                ++az;
+            }
+            while (bz < bPart.size() - 1 && bPart.at(bz) == '0') {
+                ++bz;
+            }
+            QStringRef an = aPart.mid(az), bn = bPart.mid(bz);
+            cmp = an.size() != bn.size() ? (an.size() < bn.size() ? -1 : 1) : an.compare(bn);
+        } else {
+            cmp = collator.compare(aPart.toString(), bPart.toString());
+        }
+        if (cmp != 0) {
+            return cmp;
+        }
+        i = iEnd;
+        j = jEnd;
+    }
+    return (a.size() - i) - (b.size() - j) < 0 ? -1 : ((a.size() - i) == (b.size() - j) ? 0 : 1);
+}
+
 } // namespace
 
 void NPlaylistWidget::updateSortIndicator()
@@ -1480,7 +1520,6 @@ void NPlaylistWidget::sortRows(int column, Qt::SortOrder order)
     }
 
     QCollator collator;
-    collator.setNumericMode(true); // "Track 2" before "Track 10"
     collator.setCaseSensitivity(Qt::CaseInsensitive);
     bool ascending = order == Qt::AscendingOrder;
 
@@ -1499,7 +1538,7 @@ void NPlaylistWidget::sortRows(int column, Qt::SortOrder order)
         } else if (kind != SortText && (a.value >= 0) != (b.value >= 0)) {
             return a.value >= 0; // unparseable values after the real ones
         } else {
-            cmp = collator.compare(a.text, b.text);
+            cmp = naturalCompare(collator, a.text, b.text); // "Track 2" before "Track 10"
         }
         return ascending ? cmp < 0 : cmp > 0;
     });
