@@ -23,7 +23,8 @@ permissions:
 
 jobs:
   winget:
-    if: github.repository == 'khoshekh-dj/trackdeck'
+    # test builds are published as pre-releases and aren't winget packages
+    if: github.repository == 'khoshekh-dj/trackdeck' && !github.event.release.prerelease
     runs-on: windows-2025
     timeout-minutes: 30
     env:

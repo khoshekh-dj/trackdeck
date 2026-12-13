@@ -1,0 +1,20 @@
+# Linux test environment for TrackDeck: Ubuntu 22.04 (the oldest glibc we ship for),
+# build dependencies, a virtual X display, a virtual sound card and ffmpeg for test files.
+FROM docker.io/library/ubuntu:22.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl git g++ make pkg-config zip file patchelf rsync \
+    imagemagick librsvg2-bin ffmpeg xvfb x11-utils xdotool \
+    pulseaudio pulseaudio-utils dbus-x11 \
+    qtbase5-dev qtbase5-private-dev qttools5-dev qttools5-dev-tools \
+    qtscript5-dev libqt5svg5-dev libqt5x11extras5-dev \
+    libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+    libx11-dev libx11-xcb-dev libxcb1-dev libtag1-dev libaubio-dev \
+    gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+    gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav \
+    gstreamer1.0-alsa gstreamer1.0-pulseaudio gstreamer1.0-pipewire \
+    && apt-get remove -y 'libunwind-*-dev' 2>/dev/null; \
+    apt-get install -y --no-install-recommends libgstreamer1.0-dev && rm -rf /var/lib/apt/lists/*
+RUN useradd -m -s /bin/bash tester
+USER tester
+WORKDIR /home/tester
