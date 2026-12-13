@@ -18,6 +18,7 @@
 #include <QtCore/private/qabstractfileengine_p.h>
 
 #include <QByteArray>
+#include <algorithm>
 #include <QString>
 
 static const char _prefix[] = "skin:";
@@ -107,7 +108,7 @@ bool NSkinFileEngine::open(QIODevice::OpenMode mode)
 qint64 NSkinFileEngine::read(char *data, qint64 maxlen)
 {
     maxlen = qBound(qint64(0), m_bytes.size() - m_pos, maxlen);
-    qCopy(m_bytes.constData() + m_pos, m_bytes.constData() + m_pos + maxlen, data);
+    std::copy(m_bytes.constData() + m_pos, m_bytes.constData() + m_pos + maxlen, data);
     m_pos += maxlen;
     return maxlen;
 }

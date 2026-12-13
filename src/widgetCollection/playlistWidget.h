@@ -23,7 +23,7 @@
 
 #include "global.h"
 
-class NPlaylistDataItem;
+struct NPlaylistDataItem;
 class NPlaylistWidgetItem;
 class NTrackInfoReader;
 class NPlaybackEngineInterface;
@@ -92,10 +92,10 @@ private:
     // << columns mode
 
     void addItem(NPlaylistWidgetItem *item);
-    void paintEvent(QPaintEvent *event);
-    void contextMenuEvent(QContextMenuEvent *event);
-    void resizeEvent(QResizeEvent *event);
-    void changeEvent(QEvent *event);
+    void paintEvent(QPaintEvent *event) override;
+    void contextMenuEvent(QContextMenuEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+    void changeEvent(QEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
     bool refreshItemData(NPlaylistWidgetItem *item, QString titleFormat, bool force = false);
     NPlaylistWidgetItem *nextItem(NPlaylistWidgetItem *) const;
@@ -104,11 +104,11 @@ private:
     bool revealInFileManager(const QString &file, QString *error) const;
 
 protected:
-    void wheelEvent(QWheelEvent *event);
-    void mousePressEvent(QMouseEvent *event);
+    void wheelEvent(QWheelEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
 
 protected slots:
-    void rowsInserted(const QModelIndex &parent, int start, int end);
+    void rowsInserted(const QModelIndex &parent, int start, int end) override;
 
 private slots:
     void startProcessVisibleItemsTimer();
@@ -215,16 +215,16 @@ private:
     bool m_pressOnItem;    // ...and whether that was on a track
     bool m_fileDrop;
     QList<QUrl> m_mimeDataUrls;
-    QStringList mimeTypes() const;
-    QMimeData *mimeData(const QList<QListWidgetItem *> items) const;
-    bool dropMimeData(int index, const QMimeData *data, Qt::DropAction action);
+    QStringList mimeTypes() const override;
+    QMimeData *mimeData(const QList<QListWidgetItem *> items) const override;
+    bool dropMimeData(int index, const QMimeData *data, Qt::DropAction action) override;
 
 protected:
-    void dropEvent(QDropEvent *event);
-    void dragEnterEvent(QDragEnterEvent *event);
-    void dragMoveEvent(QDragMoveEvent *event);
-    void dragLeaveEvent(QDragLeaveEvent *event);
-    void mouseMoveEvent(QMouseEvent *event);
+    void dropEvent(QDropEvent *event) override;
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dragMoveEvent(QDragMoveEvent *event) override;
+    void dragLeaveEvent(QDragLeaveEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
     // << DRAG & DROP
 
     // STYLESHEET PROPERTIES >>

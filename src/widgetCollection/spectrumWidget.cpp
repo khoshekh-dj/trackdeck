@@ -587,7 +587,6 @@ void NSpectrumWidget::paintCurve(QPainter &painter)
     double w = width();
     double h = height();
     double usable = h - CAP_HEIGHT - 2;
-    int n = m_level.size();
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(Qt::NoPen);
 

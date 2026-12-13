@@ -20,7 +20,7 @@
 #include <QPainter>
 #include <QVector>
 
-class NPlaylistDataItem;
+struct NPlaylistDataItem;
 class NWaveformBuilderInterface;
 
 class NWaveformSlider : public QAbstractSlider

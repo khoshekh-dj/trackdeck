@@ -7,9 +7,20 @@ on:
 
 jobs:
   unit:
-    name: Unit tests (Ubuntu)
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20 # a hung test must not hold a runner for hours
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # any compiler warning in the code under test fails the build
+          - name: Unit tests (Ubuntu)
+            mode: werror
+          # AddressSanitizer + UndefinedBehaviorSanitizer + LeakSanitizer: memory
+          # errors, undefined behaviour and leaks fail the test
+          - name: Unit tests with sanitizers (Ubuntu)
+            mode: sanitize
     steps:
       - uses: actions/checkout@v4
 
@@ -20,14 +31,4 @@ jobs:
             libgstreamer1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good
 
       - name: Build and run the tests
-        run: |
-          set -e
-          mkdir -p /tmp/tests && cd /tmp/tests
-          failed=0
-          for t in testTrackAnalyzer testBpmDetector testKeyDetector testTrackCache testWaveformCache testTrackScanner testTagEditor testTrash testWaveformBuilder; do
-            mkdir -p $t && (cd $t && qmake "$GITHUB_WORKSPACE/tests/$t.pro" && make -j"$(nproc)")
-            echo "::group::$t"
-            if ! QT_QPA_PLATFORM=offscreen ./$t/$t; then failed=1; fi
-            echo "::endgroup::"
-          done
-          exit $failed
+        run: scripts/run-unit-tests.sh ${{ matrix.mode }} /tmp/tests

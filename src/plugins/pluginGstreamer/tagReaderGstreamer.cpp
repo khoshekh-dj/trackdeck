@@ -73,14 +73,24 @@ void NTagReaderGstreamer::setSource(const QString &file)
         if (err) {
             g_error_free(err);
         }
+        g_free(uri);
         return;
     }
 
+    // (uri, discoverer, info, err and the codec string were never freed)
     GstDiscovererInfo *info = gst_discoverer_discover_uri(discoverer, uri, &err);
-    GList *audioInfo = gst_discoverer_info_get_audio_streams(info);
+    g_free(uri);
+    g_object_unref(discoverer);
+    if (err) {
+        g_error_free(err);
+    }
+    GList *audioInfo = info ? gst_discoverer_info_get_audio_streams(info) : NULL;
     if (!audioInfo) {
         qWarning() << "NTagReaderGstreamer :: GstDiscoverer error ::"
                    << "not an audio file";
+        if (info) {
+            g_object_unref(info);
+        }
         return;
     }
 
@@ -98,9 +108,11 @@ void NTagReaderGstreamer::setSource(const QString &file)
         gchar *gstr = NULL;
         if (gst_tag_list_get_string(m_taglist, GST_TAG_AUDIO_CODEC, &gstr)) {
             m_codecName = QString::fromUtf8(gstr);
+            g_free(gstr);
         }
         m_isValid = true;
     }
+    g_object_unref(info);
 }
 
 void NTagReaderGstreamer::setEncoding(const QString &encoding)

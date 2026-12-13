@@ -26,7 +26,9 @@
 
 static QMutex _mutex;
 
-static void _handleBuffer(GstPad *pad, GstPadProbeInfo *info, gpointer userData)
+// GStreamer reads the return value: without one it got whatever was left in the
+// register, and GST_PAD_PROBE_REMOVE (2) would have stopped the analysis mid-track
+static GstPadProbeReturn _handleBuffer(GstPad *pad, GstPadProbeInfo *info, gpointer userData)
 {
     NWaveformBuilderGstreamer *obj = reinterpret_cast<NWaveformBuilderGstreamer *>(userData);
     {
@@ -36,19 +38,21 @@ static void _handleBuffer(GstPad *pad, GstPadProbeInfo *info, gpointer userData)
         int rate = 0;
         GstCaps *caps = gst_pad_get_current_caps(pad);
         if (!caps) {
-            return;
+            return GST_PAD_PROBE_OK;
         }
         GstStructure *structure = gst_caps_get_structure(caps, 0);
         gst_structure_get_int(structure, "channels", &nChannels);
         gst_structure_get_int(structure, "rate", &rate);
         gst_caps_unref(caps);
         if (nChannels <= 0) {
-            return;
+            return GST_PAD_PROBE_OK;
         }
 
         GstBuffer *buffer = GST_PAD_PROBE_INFO_BUFFER(info);
         GstMapInfo mapInfo;
-        gst_buffer_map(buffer, &mapInfo, GST_MAP_READ);
+        if (!gst_buffer_map(buffer, &mapInfo, GST_MAP_READ)) {
+            return GST_PAD_PROBE_OK;
+        }
         gint16 *pcmBuffer = (gint16 *)mapInfo.data;
         int nSamples = (mapInfo.size / sizeof(gint16)) / nChannels;
 
@@ -58,6 +62,7 @@ static void _handleBuffer(GstPad *pad, GstPadProbeInfo *info, gpointer userData)
     }
     // the UI thread takes _mutex when a track starts or finishes: never sleep holding it
     obj->paceAnalysis();
+    return GST_PAD_PROBE_OK;
 }
 
 void NWaveformBuilderGstreamer::handleBuffer(gint16 *pcmBuffer, int nChannels, int nSamples, int rate)
@@ -195,10 +200,11 @@ void NWaveformBuilderGstreamer::start(const QString &file)
     GstElement *uridecodebin = gst_bin_get_by_name(GST_BIN(m_playbin), "w_uridecodebin");
     g_object_set(uridecodebin, "uri", uri, NULL);
     gst_object_unref(uridecodebin);
+    g_free(uri); // was leaked for every track
 
     GstElement *sink = gst_bin_get_by_name(GST_BIN(m_playbin), "w_sink");
     GstPad *pad = gst_element_get_static_pad(sink, "sink");
-    gst_pad_add_probe(pad, GST_PAD_PROBE_TYPE_BUFFER, (GstPadProbeCallback)_handleBuffer, this,
+    gst_pad_add_probe(pad, GST_PAD_PROBE_TYPE_BUFFER, _handleBuffer, this,
                       NULL);
     gst_object_unref(sink);
     gst_object_unref(pad);
