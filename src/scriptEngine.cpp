@@ -145,8 +145,35 @@ QScriptValue addApplicationFont(QScriptContext *context, QScriptEngine *)
 }
 #endif
 
+QScriptValue NScriptEngine::evaluateLogged(const QString &program, const QString &fileName)
+{
+    QScriptValue result = evaluate(program, fileName);
+    logException(fileName);
+    return result;
+}
+
+bool NScriptEngine::logException(const QString &context)
+{
+    if (!hasUncaughtException()) {
+        return false;
+    }
+    QScriptValue exception = uncaughtException();
+    qWarning().noquote() << "Skin script error ::" << context << "line"
+                         << uncaughtExceptionLineNumber() << "::" << exception.toString();
+    QStringList backtrace = uncaughtExceptionBacktrace();
+    if (!backtrace.isEmpty()) {
+        qWarning().noquote() << "  " + backtrace.join("\n   ");
+    }
+    clearExceptions();
+    return true;
+}
+
 NScriptEngine::NScriptEngine(NPlayer *player) : QScriptEngine(player)
 {
+    // errors in skin code run from signals (button clicks, timers) were silent
+    connect(this, &QScriptEngine::signalHandlerException, this,
+            [this](const QScriptValue &) { logException("signal handler"); });
+
     QScriptValue global = globalObject();
 
     QScriptValue Qt = newQMetaObject(QtMetaObject::get());
