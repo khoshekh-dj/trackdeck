@@ -165,7 +165,7 @@
         <a class="btn" id="btn-linux" href="https://github.com/khoshekh-dj/trackdeck/releases/latest"><span>Download for Linux (x86-64)</span><span>AppImage &darr;</span></a>
         <a class="btn ghost" href="https://github.com/khoshekh-dj/trackdeck"><span>Source code on GitHub</span><span>&rarr;</span></a>
       </div>
-      <div class="facts mono soft"><a href="#download">Intel Mac?</a><span id="version">Latest release</span><span>Free</span><span>Open source</span><span>No account</span></div>
+      <div class="facts mono soft"><a href="#download">Intel Mac?</a><span id="version">Latest release</span><span id="downloads" style="display: none"></span><span>Free</span><span>Open source</span><span>No account</span></div>
     </div>
   </section>
 
@@ -422,6 +422,25 @@ scoop install trackdeck/trackdeck</code></pre></li>
         // the main button offers the installer, or the zip for releases without one
         if (winSetup || winZip) document.getElementById("btn-win").href = winSetup || winZip;
         if (!winSetup && winZip) document.getElementById("btn-win-kind").innerHTML = ".zip &darr;";
+      })
+      .catch(function () {});
+    // downloads of every release so far (GitHub counts each file; checksums aren't counted)
+    fetch("https://api.github.com/repos/khoshekh-dj/trackdeck/releases?per_page=100")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rels) {
+        if (!rels || !rels.length) return;
+        var total = 0;
+        rels.forEach(function (rel) {
+          if (rel.draft || rel.prerelease) return; // test builds aren't counted
+          (rel.assets || []).forEach(function (a) {
+            if (!/\.sha256$/i.test(a.name)) total += a.download_count || 0;
+          });
+        });
+        if (total > 0) {
+          var el = document.getElementById("downloads");
+          el.textContent = total.toLocaleString("en-GB") + " downloads";
+          el.style.display = "";
+        }
       })
       .catch(function () {});
   })();
