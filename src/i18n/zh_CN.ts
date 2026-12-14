@@ -851,7 +851,7 @@
 <context>
     <name>NPlaylistWidget</name>
     <message>
-        <location line="+870"/>
+        <location line="+874"/>
         <source>Drop media here</source>
         <translation>在这里放入媒体</translation>
     </message>
@@ -1601,7 +1601,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
 <context>
     <name>NUpdateChecker</name>
     <message>
-        <location filename="../updateChecker.cpp" line="+71"/>
+        <location filename="../updateChecker.cpp" line="+140"/>
         <source>Update</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1701,7 +1701,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
 <context>
     <name>PreferencesDialog</name>
     <message>
-        <location filename="../preferencesDialog.ui" line="+1477"/>
+        <location filename="../preferencesDialog.ui" line="+1480"/>
         <source>Top</source>
         <translation>顶部</translation>
     </message>
@@ -1723,7 +1723,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>右侧</translation>
     </message>
     <message>
-        <location line="-1292"/>
+        <location line="-1295"/>
         <source>Skin:</source>
         <translation>皮肤:</translation>
     </message>
@@ -1753,7 +1753,12 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>在任务栏显示进度（Windows 7 +只）</translation>
     </message>
     <message>
-        <location line="+179"/>
+        <location line="+80"/>
+        <source>Once a day, ask whether there&apos;s a new version. Only TrackDeck&apos;s version and system (Mac, Windows or Linux) are sent, for a public count of copies in use.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+102"/>
         <source>Ask before moving files to the Trash</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1960,12 +1965,12 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>文件过滤器:</translation>
     </message>
     <message>
-        <location line="-923"/>
+        <location line="-926"/>
         <source>Switching languages requires restart</source>
         <translation>切换语言要求重新启动</translation>
     </message>
     <message>
-        <location line="+1333"/>
+        <location line="+1336"/>
         <source>Bottom</source>
         <translation>底部</translation>
     </message>
@@ -1975,12 +1980,12 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>中心</translation>
     </message>
     <message>
-        <location line="-1373"/>
+        <location line="-1376"/>
         <source>Language:</source>
         <translation>语言:</translation>
     </message>
     <message>
-        <location line="+1076"/>
+        <location line="+1079"/>
         <source>Playlist item:</source>
         <translation>播放列表项:</translation>
     </message>
@@ -1990,7 +1995,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>正中</translation>
     </message>
     <message>
-        <location line="-869"/>
+        <location line="-872"/>
         <source>Allow only one instance</source>
         <translation>只允许一个实例</translation>
     </message>
@@ -2000,7 +2005,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>播放文件切换队列</translation>
     </message>
     <message>
-        <location line="+477"/>
+        <location line="+480"/>
         <source>Track Information</source>
         <translation>跟踪信息</translation>
     </message>
@@ -2025,12 +2030,12 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>插件</translation>
     </message>
     <message>
-        <location line="-1206"/>
+        <location line="-1209"/>
         <source>Show volume in decibels (using Stevens&apos; law)</source>
         <translation>显示音量分贝（使用史蒂文斯定律）</translation>
     </message>
     <message>
-        <location line="+260"/>
+        <location line="+263"/>
         <source>Custom Trash Command:</source>
         <translation>自定义垃圾桶:</translation>
     </message>
@@ -2040,7 +2045,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>自定义文件管理器:</translation>
     </message>
     <message>
-        <location line="-82"/>
+        <location line="-85"/>
         <source>Automatically check for updates</source>
         <translation>自动检查更新</translation>
     </message>
@@ -2050,17 +2055,17 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>暂停状态</translation>
     </message>
     <message>
-        <location line="+1417"/>
+        <location line="+1420"/>
         <source>Switching plugins requires restart</source>
         <translation>切换插件需要重新启动</translation>
     </message>
     <message>
-        <location line="-1577"/>
+        <location line="-1580"/>
         <source>Hide to system tray when closed</source>
         <translation>在关闭时隐藏系统托盘</translation>
     </message>
     <message>
-        <location line="+780"/>
+        <location line="+783"/>
         <source>Window title:</source>
         <translation>窗口标题:</translation>
     </message>
@@ -2075,7 +2080,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>现在检查</translation>
     </message>
     <message>
-        <location line="-490"/>
+        <location line="-493"/>
         <source>Always show icon in system tray</source>
         <translation>在系统托盘中显示图标</translation>
     </message>
@@ -2085,12 +2090,12 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
         <translation>一个文件实例</translation>
     </message>
     <message>
-        <location line="+1051"/>
+        <location line="+1054"/>
         <source>Keyboard</source>
         <translation>键盘</translation>
     </message>
     <message>
-        <location line="-1171"/>
+        <location line="-1174"/>
         <source>Restore playlist after restart</source>
         <translation>重启后恢复播放</translation>
     </message>
@@ -2367,6 +2372,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     <name>mainWindow</name>
     <message>
         <location filename="../skins/booth/form.ui" line="+965"/>
+        <location filename="../skins/graphite/form.ui" line="+987"/>
         <location filename="../skins/khoshekh/form.ui" line="+819"/>
         <location filename="../skins/metro/form.ui" line="+785"/>
         <location filename="../skins/mixer/form.ui" line="+1092"/>
@@ -2381,6 +2387,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="-126"/>
+        <location filename="../skins/graphite/form.ui" line="-126"/>
         <location filename="../skins/khoshekh/form.ui" line="-126"/>
         <location filename="../skins/metro/form.ui" line="-46"/>
         <location filename="../skins/mixer/form.ui" line="-126"/>
@@ -2394,6 +2401,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="-434"/>
+        <location filename="../skins/graphite/form.ui" line="-434"/>
         <location filename="../skins/khoshekh/form.ui" line="-292"/>
         <location filename="../skins/metro/form.ui" line="-224"/>
         <location filename="../skins/mixer/form.ui" line="-530"/>
@@ -2407,6 +2415,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="+19"/>
+        <location filename="../skins/graphite/form.ui" line="+19"/>
         <location filename="../skins/khoshekh/form.ui" line="+19"/>
         <location filename="../skins/metro/form.ui" line="-22"/>
         <location filename="../skins/mixer/form.ui" line="+19"/>
@@ -2425,6 +2434,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location filename="../skins/booth/form.ui" line="+519"/>
+        <location filename="../skins/graphite/form.ui" line="+519"/>
         <location filename="../skins/khoshekh/form.ui" line="+377"/>
         <location filename="../skins/metro/form.ui" line="-216"/>
         <location filename="../skins/mixer/form.ui" line="+615"/>
@@ -2439,6 +2449,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="+44"/>
+        <location filename="../skins/graphite/form.ui" line="+44"/>
         <location filename="../skins/khoshekh/form.ui" line="+44"/>
         <location filename="../skins/metro/form.ui" line="+149"/>
         <location filename="../skins/mixer/form.ui" line="+44"/>
@@ -2452,6 +2463,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="+106"/>
+        <location filename="../skins/graphite/form.ui" line="+106"/>
         <location filename="../skins/khoshekh/form.ui" line="+106"/>
         <location filename="../skins/metro/form.ui" line="+111"/>
         <location filename="../skins/mixer/form.ui" line="-509"/>
@@ -2466,6 +2478,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="-178"/>
+        <location filename="../skins/graphite/form.ui" line="-178"/>
         <location filename="../skins/khoshekh/form.ui" line="-178"/>
         <location filename="../skins/metro/form.ui" line="-312"/>
         <location filename="../skins/mixer/form.ui" line="+437"/>
@@ -2480,6 +2493,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="-430"/>
+        <location filename="../skins/graphite/form.ui" line="-430"/>
         <location filename="../skins/khoshekh/form.ui" line="-288"/>
         <location filename="../skins/mixer/form.ui" line="-526"/>
         <location filename="../skins/modern/form.ui" line="-288"/>
@@ -2491,6 +2505,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="+86"/>
+        <location filename="../skins/graphite/form.ui" line="+86"/>
         <location filename="../skins/khoshekh/form.ui" line="+73"/>
         <location filename="../skins/mixer/form.ui" line="+182"/>
         <location filename="../skins/modern/form.ui" line="+73"/>
@@ -2501,6 +2516,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="+13"/>
+        <location filename="../skins/graphite/form.ui" line="+13"/>
         <location filename="../skins/khoshekh/form.ui" line="+13"/>
         <location filename="../skins/mixer/form.ui" line="+13"/>
         <location filename="../skins/modern/form.ui" line="+13"/>
@@ -2511,6 +2527,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="+33"/>
+        <location filename="../skins/graphite/form.ui" line="+33"/>
         <location filename="../skins/mixer/form.ui" line="+33"/>
         <location filename="../skins/turntable/form.ui" line="+17"/>
         <source>BPM</source>
@@ -2518,12 +2535,14 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../skins/graphite/form.ui" line="+7"/>
         <location filename="../skins/mixer/form.ui" line="+7"/>
         <source>---.-</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+28"/>
+        <location filename="../skins/graphite/form.ui" line="+28"/>
         <location filename="../skins/mixer/form.ui" line="+28"/>
         <location filename="../skins/turntable/form.ui" line="+17"/>
         <source>KEY</source>
@@ -2531,12 +2550,14 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../skins/graphite/form.ui" line="+7"/>
         <location filename="../skins/mixer/form.ui" line="+7"/>
         <source>--</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+28"/>
+        <location filename="../skins/graphite/form.ui" line="+28"/>
         <location filename="../skins/mixer/form.ui" line="+28"/>
         <location filename="../skins/turntable/form.ui" line="+17"/>
         <source>REMAIN</source>
@@ -2544,12 +2565,14 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../skins/graphite/form.ui" line="+7"/>
         <location filename="../skins/mixer/form.ui" line="+7"/>
         <source>-0:00</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+196"/>
+        <location filename="../skins/graphite/form.ui" line="+196"/>
         <location filename="../skins/khoshekh/form.ui" line="+177"/>
         <location filename="../skins/metro/form.ui" line="+229"/>
         <location filename="../skins/mixer/form.ui" line="+196"/>

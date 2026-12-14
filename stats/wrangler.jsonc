@@ -1,0 +1,19 @@
+// TrackDeck's update check and active-users count: https://stats.trackdeck.workers.dev
+// Deploy: npx wrangler deploy (from this folder). Schema: schema.sql.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "stats",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // no request logs, so no IP addresses are kept anywhere
+  "observability": { "enabled": false },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "trackdeck-stats",
+      "database_id": "d0caac40-776e-4a71-8750-ce98c0db5b13"
+    }
+  ]
+}

@@ -860,7 +860,7 @@
 <context>
     <name>NPlaylistWidget</name>
     <message>
-        <location line="+870"/>
+        <location line="+874"/>
         <source>Drop media here</source>
         <translation>Déposer des médias ici</translation>
     </message>
@@ -1615,7 +1615,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
 <context>
     <name>NUpdateChecker</name>
     <message>
-        <location filename="../updateChecker.cpp" line="+71"/>
+        <location filename="../updateChecker.cpp" line="+140"/>
         <source>Update</source>
         <translation type="unfinished">Mise à jour</translation>
     </message>
@@ -1815,7 +1815,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
         <translation>Chercher automatiquement des mises-à-jour</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+16"/>
         <source>Check now</source>
         <translation>Vérifier manuellement</translation>
     </message>
@@ -1979,7 +1979,12 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
         <translation>Aller (en secondes):</translation>
     </message>
     <message>
-        <location line="-467"/>
+        <location line="-881"/>
+        <source>Once a day, ask whether there&apos;s a new version. Only TrackDeck&apos;s version and system (Mac, Windows or Linux) are sent, for a public count of copies in use.</source>
+        <translation type="unfinished">Une fois par jour, vérifier si une nouvelle version existe. Seuls la version de TrackDeck et le système (Mac, Windows ou Linux) sont envoyés, pour un décompte public des copies utilisées.</translation>
+    </message>
+    <message>
+        <location line="+414"/>
         <source>The ID3 tag version the Tag Editor writes to MP3, WAV and AIFF files</source>
         <translation type="unfinished">La version des tags ID3 que l’éditeur de tags écrit dans les fichiers MP3, WAV et AIFF</translation>
     </message>
@@ -2384,6 +2389,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     <name>mainWindow</name>
     <message>
         <location filename="../skins/booth/form.ui" line="+424"/>
+        <location filename="../skins/graphite/form.ui" line="+446"/>
         <location filename="../skins/khoshekh/form.ui" line="+420"/>
         <location filename="../skins/metro/form.ui" line="+493"/>
         <location filename="../skins/mixer/form.ui" line="+455"/>
@@ -2397,6 +2403,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="-19"/>
+        <location filename="../skins/graphite/form.ui" line="-19"/>
         <location filename="../skins/khoshekh/form.ui" line="-19"/>
         <location filename="../skins/metro/form.ui" line="+22"/>
         <location filename="../skins/mixer/form.ui" line="-19"/>
@@ -2410,6 +2417,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="+80"/>
+        <location filename="../skins/graphite/form.ui" line="+80"/>
         <location filename="../skins/khoshekh/form.ui" line="+80"/>
         <location filename="../skins/mixer/form.ui" line="+80"/>
         <location filename="../skins/modern/form.ui" line="+80"/>
@@ -2421,6 +2429,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="+86"/>
+        <location filename="../skins/graphite/form.ui" line="+86"/>
         <location filename="../skins/khoshekh/form.ui" line="+73"/>
         <location filename="../skins/mixer/form.ui" line="+182"/>
         <location filename="../skins/modern/form.ui" line="+73"/>
@@ -2431,6 +2440,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="+13"/>
+        <location filename="../skins/graphite/form.ui" line="+13"/>
         <location filename="../skins/khoshekh/form.ui" line="+13"/>
         <location filename="../skins/mixer/form.ui" line="+13"/>
         <location filename="../skins/modern/form.ui" line="+13"/>
@@ -2441,6 +2451,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="+33"/>
+        <location filename="../skins/graphite/form.ui" line="+33"/>
         <location filename="../skins/mixer/form.ui" line="+33"/>
         <location filename="../skins/turntable/form.ui" line="+17"/>
         <source>BPM</source>
@@ -2448,12 +2459,14 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../skins/graphite/form.ui" line="+7"/>
         <location filename="../skins/mixer/form.ui" line="+7"/>
         <source>---.-</source>
         <translation type="unfinished">---.-</translation>
     </message>
     <message>
         <location line="+28"/>
+        <location filename="../skins/graphite/form.ui" line="+28"/>
         <location filename="../skins/mixer/form.ui" line="+28"/>
         <location filename="../skins/turntable/form.ui" line="+17"/>
         <source>KEY</source>
@@ -2461,12 +2474,14 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../skins/graphite/form.ui" line="+7"/>
         <location filename="../skins/mixer/form.ui" line="+7"/>
         <source>--</source>
         <translation type="unfinished">--</translation>
     </message>
     <message>
         <location line="+28"/>
+        <location filename="../skins/graphite/form.ui" line="+28"/>
         <location filename="../skins/mixer/form.ui" line="+28"/>
         <location filename="../skins/turntable/form.ui" line="+17"/>
         <source>REMAIN</source>
@@ -2474,12 +2489,14 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../skins/graphite/form.ui" line="+7"/>
         <location filename="../skins/mixer/form.ui" line="+7"/>
         <source>-0:00</source>
         <translation type="unfinished">-0:00</translation>
     </message>
     <message>
         <location line="+221"/>
+        <location filename="../skins/graphite/form.ui" line="+221"/>
         <location filename="../skins/khoshekh/form.ui" line="+202"/>
         <location filename="../skins/metro/form.ui" line="+120"/>
         <location filename="../skins/mixer/form.ui" line="+221"/>
@@ -2494,6 +2511,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="+28"/>
+        <location filename="../skins/graphite/form.ui" line="+28"/>
         <location filename="../skins/khoshekh/form.ui" line="+28"/>
         <location filename="../skins/metro/form.ui" line="+52"/>
         <location filename="../skins/mixer/form.ui" line="+28"/>
@@ -2508,6 +2526,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="-104"/>
+        <location filename="../skins/graphite/form.ui" line="-104"/>
         <location filename="../skins/khoshekh/form.ui" line="-104"/>
         <location filename="../skins/metro/form.ui" line="+52"/>
         <location filename="../skins/mixer/form.ui" line="-104"/>
@@ -2521,6 +2540,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="+126"/>
+        <location filename="../skins/graphite/form.ui" line="+126"/>
         <location filename="../skins/khoshekh/form.ui" line="+126"/>
         <location filename="../skins/metro/form.ui" line="+46"/>
         <location filename="../skins/mixer/form.ui" line="+126"/>
@@ -2535,6 +2555,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="+22"/>
+        <location filename="../skins/graphite/form.ui" line="+22"/>
         <location filename="../skins/khoshekh/form.ui" line="+22"/>
         <location filename="../skins/metro/form.ui" line="+51"/>
         <location filename="../skins/mixer/form.ui" line="+22"/>
@@ -2548,6 +2569,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location line="-97"/>
+        <location filename="../skins/graphite/form.ui" line="-97"/>
         <location filename="../skins/khoshekh/form.ui" line="-97"/>
         <location filename="../skins/metro/form.ui" line="+28"/>
         <location filename="../skins/mixer/form.ui" line="-97"/>
@@ -2566,6 +2588,7 @@ choisie dans Préférences → Affichage → Tags MP3.</translation>
     </message>
     <message>
         <location filename="../skins/booth/form.ui" line="+203"/>
+        <location filename="../skins/graphite/form.ui" line="+203"/>
         <location filename="../skins/khoshekh/form.ui" line="+203"/>
         <location filename="../skins/metro/form.ui" line="+44"/>
         <location filename="../skins/mixer/form.ui" line="-412"/>

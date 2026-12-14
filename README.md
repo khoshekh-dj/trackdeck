@@ -91,6 +91,9 @@ The fields are Title, Artist, Album, Album artist, Remixer, Date, Genre, BPM, Ke
 - **Languages:** TrackDeck is in English. German, French and Spanish translations can be chosen in Preferences → Language; they're machine translations that a native speaker hasn't checked yet, and corrections are welcome. Korean, Lithuanian, Dutch, Polish, Russian, Ukrainian and Chinese are partial translations from Nulloy, with the rest of the text in English.
 - **Crash fix:** blank global shortcuts were registered as the "A" key system-wide, which made typing "a" pop up the player and could crash it.
 
+### Privacy and the update check
+TrackDeck collects nothing about you or your music. With **Preferences → General → Automatically check for updates** on (the default), it asks once a day whether there's a new version, and sends only its own version number and system (Mac, Windows or Linux). The server adds one to a count for that day, version and system, and keeps nothing else: no IP address, ID or cookie, and no request logs. The counts are public at [stats.trackdeck.workers.dev/v1/stats](https://stats.trackdeck.workers.dev/v1/stats); the server's code is in [`stats/`](stats). Turn the setting off and nothing is sent; **Check now** asks for the latest version without sending either.
+
 ## Credits and licence
 
 - TrackDeck is a fork of [Nulloy](https://github.com/nulloy/nulloy), Copyright (C) 2010-2024 Sergey Vlasov. TrackDeck modifications are copyright (C) 2026 Khoshekh.

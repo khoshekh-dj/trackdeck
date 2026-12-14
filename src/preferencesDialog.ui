@@ -849,6 +849,9 @@ padding: 5px;</string>
                 <property name="text">
                  <string>Automatically check for updates</string>
                 </property>
+                <property name="toolTip">
+                 <string>Once a day, ask whether there's a new version. Only TrackDeck's version and system (Mac, Windows or Linux) are sent, for a public count of copies in use.</string>
+                </property>
                </widget>
               </item>
               <item>
