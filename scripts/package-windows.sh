@@ -23,7 +23,7 @@ GSTLIB="$PREFIX/lib/gstreamer-1.0"
 PLUGINS="coreelements typefindfunctions playback autodetect app audioconvert
  audioresample volume audioparsers id3demux apetag icydemux isomp4 mpg123
  flac ogg vorbis opus opusparse wavparse aiff faad musepack libav
- asf wavpack spectrum level wasapi wasapi2 directsound"
+ asf wavpack spectrum level wasapi wasapi2 directsound soup hls"
 mkdir -p "$APP/gstreamer"
 for p in $PLUGINS; do
     if [ -f "$GSTLIB/libgst$p.dll" ]; then
@@ -33,6 +33,16 @@ for p in $PLUGINS; do
     fi
 done
 cp "$PREFIX/libexec/gstreamer-1.0/gst-plugin-scanner.exe" "$APP/"
+# online radio over HTTPS: GLib's TLS module (glib-networking); its DLLs are copied below
+GIOMODS="$PREFIX/lib/gio/modules"
+for m in libgiognutls.dll libgioopenssl.dll; do
+    if [ -f "$GIOMODS/$m" ]; then
+        mkdir -p "$APP/gio"
+        cp "$GIOMODS/$m" "$APP/gio/"
+        break
+    fi
+done
+[ -d "$APP/gio" ] || echo "note: glib-networking not installed: no online radio over HTTPS"
 
 # --- Qt runtime (platform plugin, styles, image formats, ...) ---------------
 WINDEPLOYQT=$(command -v windeployqt-qt5 || command -v windeployqt)
@@ -72,6 +82,7 @@ find "$APP" -name "*.dll" -o -name "*.exe" | while read -r f; do
     src="$PREFIX/bin/$(basename "$f")"
     [ -f "$src" ] || src="$GSTLIB/$(basename "$f")"
     [ -f "$src" ] || src="$PREFIX/libexec/gstreamer-1.0/$(basename "$f")"
+    [ -f "$src" ] || src="$GIOMODS/$(basename "$f")"
     [ -f "$src" ] || continue
     pacman -Qoq "$src" 2>/dev/null || true
 done | sort -u | while read -r pkg; do
