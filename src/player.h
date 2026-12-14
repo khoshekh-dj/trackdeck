@@ -20,6 +20,7 @@
 #include <QWidget>
 
 #include "global.h"
+#include "playlistDataItem.h"
 
 struct NTrackAnalysis;
 class NLogDialog;
@@ -137,6 +138,9 @@ private slots:
     void handleAnalysisDetected(const QString &file, const NTrackAnalysis &analysis);
     void handleScanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm,
                             const QString &key, bool ok);
+    // online radio: the station's name and "now playing" title, and its buffer
+    void on_playbackEngine_streamTagsChanged(const QString &url, const QVariantMap &tags);
+    void on_playbackEngine_bufferingChanged(int percent);
 
 public slots:
     void quit();
@@ -155,6 +159,10 @@ public slots:
     void searchOnline(const QStringList &files);
     void showOpenFileDialog();
     void showOpenDirDialog();
+    // online radio: asks for a station's web address (or its .pls/.m3u station file's)
+    void showOpenUrlDialog();
+    // adds the station (or the stations in a station file at that address) and plays it
+    void openUrl(const QString &url);
     void showSavePlaylistDialog(); // "Save Playlist As..."
 
     // playlists kept as .m3u8 files in a playlists folder >>
@@ -195,6 +203,13 @@ private:
     QString m_speedMedia; // the track the playback speed was last set for
     int m_ambientImageCounter = 0;
     void updateAmbientImage();
+
+    // online radio >>
+    class QNetworkAccessManager *m_network = nullptr;
+    bool m_buffering = false;
+    void fetchStationList(const QString &url);
+    void addStations(const QList<NPlaylistDataItem> &stations);
+    // <<
 };
 
 #endif

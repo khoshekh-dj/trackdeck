@@ -29,6 +29,9 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QProcess>
+
+#include "playlistStorage.h"
+#include "testRadioServer.h"
 #include <QTimer>
 #include <QSettings>
 #include <QStyleOptionComboBox>
@@ -227,6 +230,12 @@ static int runSkinChild(const QString &skin, const QString &screenshot)
     window->resize(900, 600);
     window->show();
     QTest::qWait(500); // let the skin's script and timers run
+    // for looking at a skin playing a station: TRACKDECK_SKIN_DEMO_URL=<station address>
+    QString station = qEnvironmentVariable("TRACKDECK_SKIN_DEMO_URL");
+    if (!station.isEmpty()) {
+        player->openUrl(station);
+        QTest::qWait(12000);
+    }
     if (!screenshot.isEmpty()) {
         window->grab().save(screenshot);
     }
@@ -993,6 +1002,101 @@ private slots:
         QVERIFY(!playlist()->itemAtRow(0)->data(N::FailedRole).toBool());
         QCOMPARE(playingRow(), 1);
         stopPlaying();
+    }
+
+    // --- online radio, from a test station on 127.0.0.1 -----------------------------------
+
+    void aRadioStationPlaysAndShowsWhatItPlays()
+    {
+        stopPlaying();
+        TestRadioServer radio;
+        m_player->openUrl(radio.url());
+        QCOMPARE(playlist()->count(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 8000);
+        QCOMPARE(playingRow(), 0);
+
+        // the row takes the station's name; the player shows what it plays
+        QTRY_COMPARE_WITH_TIMEOUT(playlist()->itemAtRow(0)->text(), QString("Test Radio"), 8000);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->trackInfo("%a - %t"), QString("Test Artist - First Song"),
+                                  8000);
+        QCOMPARE(m_player->trackInfo("%A"), QString("Test Radio"));
+        QCOMPARE(m_player->trackInfo("{%d|live}"), QString("live")); // no length
+
+        radio.title = "Other Artist - Second Song";
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->trackInfo("%t"), QString("Second Song"), 8000);
+        // what "Copy Artist - Title" and "Search Online" use
+        QCOMPARE(m_player->trackName(radio.url()), QString("Other Artist - Second Song"));
+
+        // opening it again plays the row it already has
+        m_player->openUrl(radio.url());
+        QCOMPARE(playlist()->count(), 1);
+        QVERIFY(!playlist()->itemAtRow(0)->data(N::FailedRole).toBool());
+        stopPlaying();
+    }
+
+    void aStationFileOpensItsStation()
+    {
+        stopPlaying();
+        TestRadioServer radio;
+        radio.stationName = "Station From File";
+
+        // a .pls file opened like a track (from Finder, Explorer or the command line)
+        QString pls = m_dir.filePath("station.pls");
+        QFile f(pls);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(radio.pls());
+        f.close();
+        m_player->readMessage(pls);
+        QTRY_COMPARE(playlist()->count(), 1);
+        QCOMPARE(playlist()->itemAtRow(0)->data(N::PathRole).toString(), radio.url());
+        QCOMPARE(playlist()->itemAtRow(0)->text(), QString("Station From File"));
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 8000);
+        stopPlaying();
+
+        // and the same file at a web address, as Open URL gets it
+        m_player->openUrl(radio.url("/listen.pls"));
+        QTRY_COMPARE_WITH_TIMEOUT(playlist()->count(), 1, 8000);
+        QCOMPARE(playlist()->itemAtRow(0)->data(N::PathRole).toString(), radio.url());
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 8000);
+        stopPlaying();
+    }
+
+    void aSavedPlaylistKeepsItsStations()
+    {
+        NPlaylistDataItem station("https://radio.example.com/live");
+        station.title = "Example, the Station"; // a comma in the name
+        station.duration = 0;
+        NPlaylistDataItem track(makeTrack({}, 1));
+        QString m3u = m_dir.filePath("with-station.m3u8");
+        NPlaylistStorage::writeM3u(m3u, {station, track}, N::ExtM3u);
+
+        QFile f(m3u);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QString text = QString::fromUtf8(f.readAll());
+        QVERIFY2(text.contains("#EXTINF:-1,Example, the Station\nhttps://radio.example.com/live\n"),
+                 qPrintable(text));
+
+        QList<NPlaylistDataItem> read = NPlaylistStorage::readM3u(m3u);
+        QCOMPARE(read.size(), 2);
+        QCOMPARE(read.at(0).path, QString("https://radio.example.com/live"));
+        QCOMPARE(read.at(0).title, QString("Example, the Station"));
+        QVERIFY(!read.at(0).failed);
+
+        // the same station added twice is one row
+        QList<NPlaylistDataItem> items = read;
+        QCOMPARE(NPlaylistStorage::appendNew(items, {station}), 1);
+
+        // and a station list from a web site, in both formats
+        QList<NPlaylistDataItem> pls = NPlaylistStorage::parseStationList(
+            "[playlist]\r\nNumberOfEntries=2\r\nFile1=http://a.example/1\r\nTitle1=One\r\n"
+            "File2=http://b.example/2\r\nFile3=relative/file.mp3\r\nVersion=2\r\n");
+        QCOMPARE(pls.size(), 2);
+        QCOMPARE(pls.at(0).title, QString("One"));
+        QCOMPARE(pls.at(1).title, QString("b.example/2"));
+        QList<NPlaylistDataItem> list = NPlaylistStorage::parseStationList(
+            "#EXTM3U\n#EXTINF:-1 tvg-logo=\"x.png\",Two\nhttps://c.example/stream\n");
+        QCOMPARE(list.size(), 1);
+        QCOMPARE(list.at(0).title, QString("Two"));
     }
 
     // --- the playlist window -------------------------------------------------------------

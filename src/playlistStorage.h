@@ -25,6 +25,11 @@
 namespace NPlaylistStorage
 {
     QList<NPlaylistDataItem> readM3u(const QString &file);
+    // a .pls station file, as radio stations offer for download
+    QList<NPlaylistDataItem> readPls(const QString &file);
+    // the entries of a station file's text (.pls or .m3u), as downloaded from a station's
+    // web site; relative entries can't be used and are left out
+    QList<NPlaylistDataItem> parseStationList(const QByteArray &data);
     void writeM3u(const QString &file, QList<NPlaylistDataItem> items, N::M3uExtention ext);
 
     // Appends the items of `add` whose file isn't already in `items` (or earlier in `add`).

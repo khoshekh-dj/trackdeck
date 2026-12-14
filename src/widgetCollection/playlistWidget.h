@@ -214,6 +214,8 @@ private:
     QTimer *m_missingFilesTimer;
     void checkMissingFiles();
     void setPlaceholderData(NPlaylistWidgetItem *item, const QString &file);
+    void setStreamItemData(NPlaylistWidgetItem *item);
+    NPlaylistWidgetItem *newItem(const QString &path);
 
     QPoint m_pressPos;     // where the left button went down
     bool m_pressOnItem;    // ...and whether that was on a track

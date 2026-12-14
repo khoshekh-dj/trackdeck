@@ -22,6 +22,7 @@
 #include <QTextCodec>
 
 #include "playlistStorage.h"
+#include "common.h"
 #include "settings.h"
 
 namespace NUtils
@@ -33,6 +34,13 @@ namespace NUtils
 QList<NPlaylistDataItem> NUtils::_processPath(const QString &path, const QStringList &nameFilters)
 {
     QList<NPlaylistDataItem> dataItemsList;
+    if (NCore::isStream(path)) { // online radio
+        NPlaylistDataItem item(path);
+        item.duration = 0;
+        item.title = NCore::streamPlaceholder(path);
+        dataItemsList << item;
+        return dataItemsList;
+    }
     QFileInfo fileInfo = QFileInfo(path);
     if (fileInfo.isDir()) {
         QStringList entryList;
@@ -45,6 +53,9 @@ QList<NPlaylistDataItem> NUtils::_processPath(const QString &path, const QString
 
         foreach (QString f, entryList)
             dataItemsList << _processPath(path + "/" + f, nameFilters);
+    } else if (fileInfo.suffix().compare("pls", Qt::CaseInsensitive) == 0) {
+        // a station file from a radio station's web site
+        dataItemsList << NPlaylistStorage::readPls(path);
     } else {
         if (QDir::match(nameFilters, fileInfo.fileName())) {
             if (path.endsWith(".m3u") || path.endsWith(".m3u8")) {

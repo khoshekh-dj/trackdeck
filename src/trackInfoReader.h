@@ -20,6 +20,7 @@
 
 #include <QFileInfo>
 #include <QObject>
+#include <QVariantMap>
 
 class NTrackInfoReader : public QObject
 {
@@ -33,6 +34,11 @@ private:
     int m_positionSec;
     int m_playlistDurationSec;
 
+    // online radio: what the station has told about itself and what it plays
+    bool m_stream = false;
+    QString m_streamUrl;
+    QString getStreamInfo(QChar ch) const;
+
     QString parseFormat(const QString &format, int &cur, bool skip, bool &ok) const;
 
 public:
@@ -45,6 +51,10 @@ public:
     QString toString(const QString &format) const;
     QString getInfo(QChar ch) const;
     static QString formatTime(int durationSec);
+
+    // the latest "station", "title", "artist", "genre", "bitrate" of a stream
+    static void setStreamTags(const QString &url, const QVariantMap &tags);
+    static QVariantMap streamTags(const QString &url);
 };
 
 #endif

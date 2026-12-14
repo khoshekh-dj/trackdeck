@@ -75,6 +75,9 @@
 #endif
 
 #include <QFileDialog>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QFileInfo>
 #include <QMenu>
 #include <QCheckBox>
@@ -288,6 +291,14 @@ void NPlayer::connectSignals()
     }
     connect(m_playbackEngine, SIGNAL(tick(qint64)), m_trackInfoWidget,
             SLOT(updatePlaybackLabels(qint64)));
+    // online radio (an engine that plays streams says what the station plays)
+    if (m_playbackEngine->metaObject()->indexOfSignal(
+            "streamTagsChanged(QString,QVariantMap)") >= 0) {
+        connect(m_playbackEngine, SIGNAL(streamTagsChanged(const QString &, const QVariantMap &)),
+                this, SLOT(on_playbackEngine_streamTagsChanged(const QString &, const QVariantMap &)));
+        connect(m_playbackEngine, SIGNAL(bufferingChanged(int)), this,
+                SLOT(on_playbackEngine_bufferingChanged(int)));
+    }
     connect(m_playbackEngine, SIGNAL(message(N::MessageIcon, const QString &, const QString &)),
             m_logDialog, SLOT(showMessage(N::MessageIcon, const QString &, const QString &)));
 
@@ -404,6 +415,11 @@ NTagReaderInterface *NPlayer::tagReader()
 
 QString NPlayer::trackName(const QString &file)
 {
+    if (NCore::isStream(file)) { // what the station plays now, else the station
+        NTrackInfoReader reader(tagReader());
+        reader.setSource(file);
+        return reader.toString("{%a - %t|%t|%F}");
+    }
     NTagReaderInterface *reader = tagReader();
     reader->setSource(file);
     QString artist = reader->getTag('a').trimmed();
@@ -489,6 +505,7 @@ bool NPlayer::eventFilter(QObject *obj, QEvent *event)
             }
         });
     }
+
     if (event->type() == QEvent::FileOpen) {
         QFileOpenEvent *fileEvent = static_cast<QFileOpenEvent *>(event);
 
@@ -514,10 +531,14 @@ void NPlayer::readMessage(const QString &str)
     QStringList argList = str.split(MSG_SPLITTER);
     QStringList files;
     QStringList options;
+    QList<NPlaylistDataItem> stations;
     foreach (QString arg, argList) {
         if (arg.startsWith("--")) {
             options << arg;
-        } else if (QFile(arg).exists()) {
+        } else if (QFileInfo(arg).suffix().compare("pls", Qt::CaseInsensitive) == 0 &&
+                   QFile(arg).exists()) {
+            stations << NPlaylistStorage::readPls(arg); // a station file
+        } else if (QFile(arg).exists() || NCore::isStream(arg)) { // or a station's address
             files << arg;
         }
     }
@@ -550,6 +571,14 @@ void NPlayer::readMessage(const QString &str)
         } else {
             m_playlistWidget->setFiles(files);
             m_playlistWidget->playRow(0);
+        }
+    }
+
+    if (!stations.isEmpty()) {
+        if (files.isEmpty()) {
+            addStations(stations);
+        } else {
+            m_playlistWidget->addItems(stations);
         }
     }
 }
@@ -806,7 +835,8 @@ void NPlayer::loadCoverArt(const QString &file)
         return;
     }
     QImage image;
-    if (m_coverReader) {
+    bool stream = NCore::isStream(file); // a station: no cover to read
+    if (m_coverReader && !stream) {
         m_coverReader->setSource(file);
         QList<QImage> images = m_coverReader->getImages();
 
@@ -815,7 +845,7 @@ void NPlayer::loadCoverArt(const QString &file)
         }
     }
 
-    if (image.isNull()) {
+    if (image.isNull() && !stream) {
         QFileInfo fileInfo(file);
         QDir dir = fileInfo.absoluteDir();
         QStringList images = dir.entryList(QStringList() << "*.jpg"
@@ -1056,6 +1086,138 @@ void NPlayer::showOpenDirDialog()
         m_playlistWidget->playRow(0);
     }
 }
+
+// ONLINE RADIO >>
+
+void NPlayer::showOpenUrlDialog()
+{
+    // an address just copied from a station's web site is the likely one
+    QString suggestion = QGuiApplication::clipboard()->text().trimmed();
+    if (!NCore::isStream(suggestion) || suggestion.contains('\n')) {
+        suggestion.clear();
+    }
+    bool ok = false;
+    QString url = QInputDialog::getText(
+                      m_mainWindow, tr("Open URL"),
+                      tr("Web address of an online radio station, or of its .pls or .m3u file:"),
+                      QLineEdit::Normal, suggestion, &ok)
+                      .trimmed();
+    if (!ok || url.isEmpty()) {
+        return;
+    }
+    if (!url.contains("://")) {
+        url.prepend("http://");
+    }
+    if (!NCore::isStream(url) || !QUrl(url, QUrl::StrictMode).isValid() || QUrl(url).host().isEmpty()) {
+        QMessageBox::warning(m_mainWindow, tr("Open URL"),
+                             tr("\"%1\" isn't a web address (http:// or https://).").arg(url));
+        return;
+    }
+    openUrl(url);
+}
+
+void NPlayer::openUrl(const QString &url)
+{
+    // a station file (not .m3u8, which is a stream itself: HLS)
+    QString path = QUrl(url).path().toLower();
+    if (path.endsWith(".pls") || path.endsWith(".m3u")) {
+        fetchStationList(url);
+        return;
+    }
+    NPlaylistDataItem station(url);
+    station.duration = 0;
+    station.title = NCore::streamPlaceholder(url);
+    addStations(QList<NPlaylistDataItem>() << station);
+}
+
+// adds the stations (the ones not in the playlist yet) and plays the first
+void NPlayer::addStations(const QList<NPlaylistDataItem> &stations)
+{
+    if (stations.isEmpty()) {
+        return;
+    }
+    QString first = stations.first().path;
+    for (int row = 0; row < m_playlistWidget->count(); ++row) {
+        if (m_playlistWidget->itemAtRow(row)->data(N::PathRole).toString() == first) {
+            m_playlistWidget->playRow(row); // already there
+            return;
+        }
+    }
+    int row = m_playlistWidget->count();
+    m_playlistWidget->addItems(stations);
+    m_playlistWidget->playRow(row);
+}
+
+void NPlayer::fetchStationList(const QString &url)
+{
+    if (!m_network) {
+        m_network = new QNetworkAccessManager(this);
+    }
+    QNetworkRequest request{QUrl(url)};
+    request.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
+    request.setRawHeader("User-Agent",
+                         QString("TrackDeck/%1").arg(QCoreApplication::applicationVersion()).toUtf8());
+    request.setTransferTimeout(15000);
+    QNetworkReply *reply = m_network->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, url]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            QMessageBox::warning(m_mainWindow, tr("Open URL"),
+                                 tr("Couldn't download the station file %1:\n%2")
+                                     .arg(url, reply->errorString()));
+            return;
+        }
+        QList<NPlaylistDataItem> stations =
+            NPlaylistStorage::parseStationList(reply->read(1024 * 1024));
+        if (stations.isEmpty()) {
+            QMessageBox::warning(m_mainWindow, tr("Open URL"),
+                                 tr("There's no station in %1.").arg(url));
+            return;
+        }
+        addStations(stations);
+    });
+}
+
+void NPlayer::on_playbackEngine_streamTagsChanged(const QString &url, const QVariantMap &tags)
+{
+    NTrackInfoReader::setStreamTags(url, tags);
+    if (url != m_playbackEngine->currentMedia()) {
+        return;
+    }
+    // the station's own name for its row, the first time it says it
+    m_playlistWidget->refreshItemsForFiles(QStringList() << url);
+    emit m_playlistWidget->itemsChanged();
+
+    QString title;
+    QString format = NSettings::instance()->value("WindowTitleTrackInfo").toString();
+    if (!format.isEmpty()) {
+        m_trackInfoReader->setSource(url);
+        title = m_trackInfoReader->toString(format);
+    }
+    m_mainWindow->setTitle(title);
+    m_systemTray->setToolTip(title);
+    m_trackInfoWidget->updateFileLabels(url);
+    emit trackInfoChanged();
+
+#ifdef Q_OS_MAC
+    m_trackInfoReader->setSource(url);
+    NMacMediaKeys::instance()->setNowPlaying(m_trackInfoReader->toString("{%t|%F}"),
+                                             m_trackInfoReader->toString("{%a|%A}"), 0);
+#endif
+}
+
+void NPlayer::on_playbackEngine_bufferingChanged(int percent)
+{
+    // say so once while it fills, not at every percent
+    if (percent < 100 && !m_buffering) {
+        m_buffering = true;
+        showNotice(tr("Buffering..."), 2000);
+    } else if (percent >= 100) {
+        m_buffering = false;
+    }
+}
+
+// <<
 
 void NPlayer::showSavePlaylistDialog()
 {

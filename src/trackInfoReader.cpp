@@ -14,6 +14,11 @@
 *********************************************************************/
 
 #include "trackInfoReader.h"
+
+#include <QHash>
+#include <QUrl>
+
+#include "common.h"
 #include "trackCache.h"
 #include "utils.h"
 #include "pluginLoader.h"
@@ -41,8 +46,29 @@ NTrackInfoReader::NTrackInfoReader(NTagReaderInterface *tagReader, QObject *pare
     Q_ASSERT(m_reader);
 }
 
+static QHash<QString, QVariantMap> _streamTags;
+
+void NTrackInfoReader::setStreamTags(const QString &url, const QVariantMap &tags)
+{
+    _streamTags[url] = tags;
+}
+
+QVariantMap NTrackInfoReader::streamTags(const QString &url)
+{
+    return _streamTags.value(url);
+}
+
 void NTrackInfoReader::setSource(const QString &file)
 {
+    m_stream = NCore::isStream(file);
+    if (m_stream) { // no file, no tags to read: the station's own tags are used
+        m_streamUrl = file;
+        m_fileInfo = QFileInfo();
+        m_durationSec = -1;
+        m_positionSec = -1;
+        return;
+    }
+    m_streamUrl.clear();
     m_fileInfo = QFileInfo(file);
     m_reader->setSource(file);
     m_reader->setEncoding(NSettings::instance()->value("EncodingTrackInfo").toString());
@@ -73,8 +99,55 @@ QString NTrackInfoReader::toString(const QString &format) const
     return parseFormat(format, cur, false, ok);
 }
 
+// %t and %a for a stream: most stations send "Artist - Title" as one title
+QString NTrackInfoReader::getStreamInfo(QChar ch) const
+{
+    QVariantMap tags = _streamTags.value(m_streamUrl);
+    QString title = tags.value("title").toString();
+    QString artist = tags.value("artist").toString();
+    QString station = tags.value("station").toString();
+    if (artist.isEmpty() && title.contains(" - ")) {
+        int dash = title.indexOf(" - ");
+        artist = title.left(dash).trimmed();
+        title = title.mid(dash + 3).trimmed();
+    }
+    switch (ch.unicode()) {
+        case 'a':
+            return artist;
+        case 't':
+            return title;
+        case 'A': // the station, where a track's album would be
+            return station;
+        case 'g':
+            return tags.value("genre").toString();
+        case 'B': {
+            int bitrate = tags.value("bitrate").toInt();
+            return bitrate > 0 ? QString::number(bitrate) : QString();
+        }
+        case 'f':
+        case 'F': // the station's name, or its address
+            return station.isEmpty() ? NCore::streamPlaceholder(m_streamUrl) : station;
+        case 'p':
+            return m_streamUrl;
+        case 'P':
+        case 'N':
+            return QUrl(m_streamUrl).host();
+        case 'T':
+            return m_positionSec < 0 ? QString() : formatTime(m_positionSec);
+        case 'L':
+            return m_playlistDurationSec <= 0 ? QString() : formatTime(m_playlistDurationSec);
+        case 'v':
+            return QCoreApplication::applicationVersion();
+        default: // no length, file details, BPM, key or analysis for a live stream
+            return QString();
+    }
+}
+
 QString NTrackInfoReader::getInfo(QChar ch) const
 {
+    if (m_stream) {
+        return getStreamInfo(ch);
+    }
     switch (ch.unicode()) {
         case 'f': // file name without extension
             return m_fileInfo.baseName();

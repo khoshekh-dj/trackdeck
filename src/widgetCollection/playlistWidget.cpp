@@ -37,6 +37,7 @@
 #endif
 
 #include "action.h"
+#include "common.h"
 #include "playbackEngineInterface.h"
 #include "playlistDataItem.h"
 #include "playlistStorage.h"
@@ -603,6 +604,11 @@ bool NPlaylistWidget::refreshItemData(NPlaylistWidgetItem *item, QString titleFo
     }
 
     QString file = item->data(N::PathRole).toString();
+    if (NCore::isStream(file)) {
+        setStreamItemData(item);
+        item->setData(N::TitleFormatRole, titleFormat);
+        return true;
+    }
     if (needsFetch(file)) {
         // show the file name until the file is available; the row is
         // refreshed when the background fetch finishes
@@ -639,6 +645,29 @@ bool NPlaylistWidget::refreshItemData(NPlaylistWidgetItem *item, QString titleFo
     item->setText(title);
     item->setData(N::TitleFormatRole, titleFormat);
     return true;
+}
+
+// A station's row: the name it was given (in its station file or by the station itself
+// the first time it played), or its address. No length.
+void NPlaylistWidget::setStreamItemData(NPlaylistWidgetItem *item)
+{
+    QString url = item->data(N::PathRole).toString();
+    QString placeholder = NCore::streamPlaceholder(url);
+    QString name = item->text();
+    if (name.isEmpty() || name == url || name == placeholder) {
+        QString station = NTrackInfoReader::streamTags(url).value("station").toString();
+        name = station.isEmpty() ? placeholder : station;
+    }
+    item->setText(name);
+    item->setData(N::DurationRole, 0);
+    if (m_columnsMode) {
+        QString genre = NTrackInfoReader::streamTags(url).value("genre").toString();
+        QStringList columns;
+        for (const QString &format : m_columnFormats) {
+            columns << (format.contains("%t") ? name : format.contains("%g") ? genre : QString());
+        }
+        item->setData(N::ColumnsRole, columns);
+    }
 }
 
 void NPlaylistWidget::setPlayingItem(NPlaylistWidgetItem *item)
@@ -773,11 +802,22 @@ void NPlaylistWidget::addItem(NPlaylistWidgetItem *item)
     m_itemMap[item->data(N::IdRole).toInt()] = item;
 }
 
+NPlaylistWidgetItem *NPlaylistWidget::newItem(const QString &path)
+{
+    if (NCore::isStream(path)) { // an address: QFileInfo would mangle it
+        NPlaylistDataItem dataItem(path);
+        dataItem.duration = 0;
+        dataItem.title = NCore::streamPlaceholder(path);
+        return new NPlaylistWidgetItem(dataItem);
+    }
+    return new NPlaylistWidgetItem(QFileInfo(path));
+}
+
 void NPlaylistWidget::addFiles(const QStringList &files)
 {
     clearSortState();
     foreach (QString path, files)
-        addItem(new NPlaylistWidgetItem(QFileInfo(path)));
+        addItem(newItem(path));
 
     processVisibleItems();
     calculateDuration();
@@ -811,7 +851,7 @@ void NPlaylistWidget::setFiles(const QStringList &files)
     clearSortState();
     clearItems();
     foreach (QString path, files)
-        addItem(new NPlaylistWidgetItem(QFileInfo(path)));
+        addItem(newItem(path));
 
     processVisibleItems();
     calculateDuration();
@@ -1023,7 +1063,9 @@ bool NPlaylistWidget::dropMimeData(int index, const QMimeData *data, Qt::DropAct
 
     QString titleFormat = NSettings::instance()->value("PlaylistTrackInfo").toString();
     foreach (QUrl url, data->urls()) {
-        foreach (NPlaylistDataItem dataItem, NUtils::dirListRecursive(url.toLocalFile())) {
+        // a station's address dragged from a web browser, or files and folders
+        QString path = NCore::isStream(url.toString()) ? url.toString() : url.toLocalFile();
+        foreach (NPlaylistDataItem dataItem, NUtils::dirListRecursive(path)) {
             NPlaylistWidgetItem *item = new NPlaylistWidgetItem(dataItem);
             QListWidget::insertItem(index, item);
             m_itemMap[item->data(N::IdRole).toInt()] = item;
@@ -1103,7 +1145,9 @@ void NPlaylistWidget::mouseMoveEvent(QMouseEvent *event)
     QList<QUrl> urls;
     foreach (QListWidgetItem *item, selectedItems()) {
         QString path = item->data(N::PathRole).toString();
-        if (QFileInfo::exists(path)) {
+        if (NCore::isStream(path)) {
+            urls << QUrl(path);
+        } else if (QFileInfo::exists(path)) {
             urls << QUrl::fromLocalFile(path);
         }
     }
