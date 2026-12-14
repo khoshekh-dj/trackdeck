@@ -240,6 +240,29 @@ static int runSkinChild(const QString &skin, const QString &screenshot)
         player->openUrl(station);
         QTest::qWait(12000);
     }
+    // for looking at a skin with music in it: TRACKDECK_SKIN_DEMO_DIR=<folder of tracks>
+    // loads them and plays one (silently: the tests play into a fakesink);
+    // TRACKDECK_SKIN_DEMO_ROW=<row> and TRACKDECK_SKIN_DEMO_POS=<0..1> pick the track and
+    // the place in it, TRACKDECK_SKIN_DEMO_SIZE=<width>x<height> the window's size
+    QString demo = qEnvironmentVariable("TRACKDECK_SKIN_DEMO_DIR");
+    if (!demo.isEmpty()) {
+        QStringList size = qEnvironmentVariable("TRACKDECK_SKIN_DEMO_SIZE").split('x');
+        if (size.size() == 2) {
+            window->resize(size.at(0).toInt(), size.at(1).toInt());
+        }
+        QStringList files;
+        for (const QString &name : QDir(demo).entryList(QDir::Files, QDir::Name)) {
+            files << QDir(demo).filePath(name);
+        }
+        player->playlistWidget()->setFiles(files);
+        player->playlistWidget()->playRow(qEnvironmentVariableIntValue("TRACKDECK_SKIN_DEMO_ROW"));
+        QTest::qWait(2500); // the waveform builds and the visualiser moves
+        QString pos = qEnvironmentVariable("TRACKDECK_SKIN_DEMO_POS");
+        if (!pos.isEmpty()) {
+            player->playbackEngine()->setPosition(pos.toDouble());
+            QTest::qWait(1500);
+        }
+    }
     if (!screenshot.isEmpty()) {
         window->grab().save(screenshot);
     }

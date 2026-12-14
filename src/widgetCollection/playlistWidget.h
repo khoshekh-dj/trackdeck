@@ -43,6 +43,9 @@ class NPlaylistWidget : public QListWidget
     Q_PROPERTY(QColor file_drop_border_color READ fileDropBorderColor WRITE setFileDropBorderColor)
     Q_PROPERTY(QBrush file_drop_background READ fileDropBackground WRITE setFileDropBackground)
     Q_PROPERTY(int file_drop_radius READ fileDropRadius WRITE setFileDropRadius)
+    // true: the skin's stylesheet styles the column header (QHeaderView::section); otherwise
+    // the header follows the playlist's text colour
+    Q_PROPERTY(bool skin_header READ skinHeader WRITE setSkinHeader)
 
 private:
     NPlaylistWidgetItem *m_playingItem;
@@ -240,6 +243,7 @@ private:
     QColor m_fileDropBorderColor;
     QBrush m_fileDropBackground;
     int m_fileDropRadius;
+    bool m_skinHeader = false;
 
 public:
     QColor failedTextColor() const;
@@ -256,6 +260,9 @@ public:
 
     int fileDropRadius() const;
     void setFileDropRadius(int radius);
+
+    bool skinHeader() const { return m_skinHeader; }
+    void setSkinHeader(bool skinHeader);
     // << STYLESHEET PROPERTIES
 };
 

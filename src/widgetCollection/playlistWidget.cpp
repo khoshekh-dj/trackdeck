@@ -295,6 +295,10 @@ void NPlaylistWidget::updateHeaderGeometry()
 
 void NPlaylistWidget::updateHeaderStyle()
 {
+    if (m_skinHeader) { // the skin's stylesheet styles it
+        m_header->setStyleSheet(QString());
+        return;
+    }
     // follow the skin: use the playlist's own text colour, no native chrome
     QColor text = palette().color(QPalette::Text);
     QColor line = text;
@@ -1273,6 +1277,12 @@ int NPlaylistWidget::fileDropRadius() const
 void NPlaylistWidget::setFileDropRadius(int radius)
 {
     m_fileDropRadius = radius;
+}
+
+void NPlaylistWidget::setSkinHeader(bool skinHeader)
+{
+    m_skinHeader = skinHeader;
+    updateHeaderStyle();
 }
 // << STYLESHEET PROPERTIES
 
