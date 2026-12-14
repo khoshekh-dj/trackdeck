@@ -57,7 +57,7 @@
 <context>
     <name>NActionManager</name>
     <message>
-        <location filename="../actionManager.cpp" line="+66"/>
+        <location filename="../actionManager.cpp" line="+67"/>
         <location line="+8"/>
         <source>Window</source>
         <translation type="unfinished">Ventana</translation>
@@ -169,7 +169,23 @@
         <translation type="unfinished">Escuchar una radio en línea desde su dirección web</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+19"/>
+        <location line="+12"/>
+        <source>No stations yet</source>
+        <translation type="unfinished">Aún no hay emisoras</translation>
+    </message>
+    <message>
+        <location line="-8"/>
+        <source>Edit Stations...</source>
+        <translation type="unfinished">Editar emisoras...</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Radio Stations</source>
+        <translation type="unfinished">Emisoras de radio</translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>Open Playlist...</source>
         <translation type="unfinished">Abrir lista...</translation>
     </message>
@@ -476,13 +492,13 @@
 <context>
     <name>NPlaybackEngineGStreamer</name>
     <message>
-        <location filename="../plugins/pluginGstreamer/playbackEngineGstreamer.cpp" line="+156"/>
+        <location filename="../plugins/pluginGstreamer/playbackEngineGstreamer.cpp" line="+164"/>
         <source>Playback error</source>
         <translation type="unfinished">Error de reproducción</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+433"/>
+        <location line="+435"/>
         <source>Unknown error</source>
         <translation type="unfinished">Error desconocido</translation>
     </message>
@@ -510,7 +526,7 @@
 <context>
     <name>NPlayer</name>
     <message>
-        <location filename="../player.cpp" line="+443"/>
+        <location filename="../player.cpp" line="+451"/>
         <source>Copied: %1</source>
         <translation type="unfinished">Copiado: %1</translation>
     </message>
@@ -528,7 +544,7 @@
         <translation type="unfinished">No se pudo abrir el navegador web</translation>
     </message>
     <message>
-        <location line="+585"/>
+        <location line="+733"/>
         <source>Add Files</source>
         <translation>Añadir Archivos</translation>
     </message>
@@ -539,24 +555,64 @@
     </message>
     <message>
         <location line="+30"/>
-        <location line="+11"/>
-        <location line="+53"/>
+        <location line="+30"/>
+        <location line="+100"/>
         <location line="+8"/>
         <source>Open URL</source>
         <translation type="unfinished">Abrir URL</translation>
     </message>
     <message>
-        <location line="-71"/>
+        <location line="-135"/>
         <source>Web address of an online radio station, or of its .pls or .m3u file:</source>
         <translation type="unfinished">Dirección web de una radio en línea, o de su archivo .pls o .m3u:</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+6"/>
+        <source>Address:</source>
+        <translation type="unfinished">Dirección:</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Optional: the station&apos;s own name is used</source>
+        <translation type="unfinished">Opcional: si no, se usa el nombre de la emisora</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Name:</source>
+        <translation type="unfinished">Nombre:</translation>
+    </message>
+    <message>
+        <location line="+18"/>
         <source>&quot;%1&quot; isn&apos;t a web address (http:// or https://).</source>
         <translation type="unfinished">«%1» no es una dirección web (http:// o https://).</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+55"/>
+        <source>Radio Stations</source>
+        <translation type="unfinished">Emisoras de radio</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Double-click a name to change it.</source>
+        <translation type="unfinished">Haga doble clic en un nombre para cambiarlo.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Name</source>
+        <translation type="unfinished">Nombre</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Address</source>
+        <translation type="unfinished">Dirección</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Remove</source>
+        <translation type="unfinished">Quitar</translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Couldn&apos;t download the station file %1:
 %2</source>
         <translation type="unfinished">No se pudo descargar el archivo de la emisora %1:
@@ -568,7 +624,7 @@
         <translation type="unfinished">No hay ninguna emisora en %1.</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+42"/>
         <source>Buffering...</source>
         <translation type="unfinished">Almacenando en búfer...</translation>
     </message>
@@ -713,7 +769,7 @@
         <translation>Lista de reproducción</translation>
     </message>
     <message>
-        <location line="-257"/>
+        <location line="-325"/>
         <source>All supported</source>
         <translation>Extensiones Soportadas</translation>
     </message>

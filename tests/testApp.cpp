@@ -29,9 +29,12 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QBuffer>
+#include <functional>
+#include <QTreeWidget>
 #include <QProcess>
 
 #include "playlistStorage.h"
+#include "radioStations.h"
 #include "testRadioServer.h"
 #include <QTimer>
 #include <QSettings>
@@ -1103,6 +1106,117 @@ private slots:
         playlist()->playRow(0);
         QTRY_VERIFY_WITH_TIMEOUT(m_player->currentCover().isNull(), 5000);
         stopPlaying();
+    }
+
+    // runs `act` on the next modal dialog, once it's open (exec() blocks the test meanwhile)
+    void whenModal(std::function<void(QWidget *)> act)
+    {
+        QTimer *timer = new QTimer(this);
+        connect(timer, &QTimer::timeout, this, [timer, act]() {
+            if (QWidget *modal = QApplication::activeModalWidget()) {
+                timer->stop();
+                timer->deleteLater();
+                act(modal);
+            }
+        });
+        timer->start(20);
+    }
+
+    QMenu *stationsMenu()
+    {
+        for (QMenu *menu : m_player->mainWindow()->findChildren<QMenu *>("RadioStationsMenu")) {
+            return menu;
+        }
+        return nullptr;
+    }
+
+    QStringList stationsMenuTexts()
+    {
+        QStringList texts;
+        QMenu *menu = stationsMenu();
+        emit menu->aboutToShow(); // filled when it opens
+        for (QAction *action : menu->actions()) {
+            texts << action->text();
+        }
+        return texts;
+    }
+
+    // the stations listened to are kept, with a name, for the Radio Stations menu
+    void stationsAreKeptForTheRadioStationsMenu()
+    {
+        stopPlaying();
+        NSettings::instance()->setValue("RadioStations", QStringList());
+        QVERIFY(stationsMenu());
+        QCOMPARE(stationsMenuTexts().first(), QString("No stations yet"));
+
+        // named in the Open URL dialog: the station's own name doesn't replace it
+        TestRadioServer named;
+        whenModal([&named](QWidget *dialog) {
+            dialog->findChild<QLineEdit *>("urlLineEdit")->setText(named.url("/a"));
+            dialog->findChild<QLineEdit *>("stationNameLineEdit")->setText("My Station");
+            qobject_cast<QDialog *>(dialog)->accept();
+        });
+        m_player->showOpenUrlDialog();
+        QCOMPARE(NRadioStations::list().size(), 1);
+        QCOMPARE(NRadioStations::list().first().name, QString("My Station"));
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->trackInfo("%A"), QString("Test Radio"), 15000);
+        QCOMPARE(NRadioStations::find(named.url("/a")).name, QString("My Station"));
+        QCOMPARE(playlist()->itemAtRow(0)->text(), QString("My Station"));
+        stopPlaying();
+
+        // not named: it takes the station's own name once the station says it
+        TestRadioServer other;
+        other.stationName = "Other Radio";
+        m_player->openUrl(other.url("/b"));
+        QTRY_COMPARE_WITH_TIMEOUT(NRadioStations::list().first().name, QString("Other Radio"), 15000);
+        QCOMPARE(NRadioStations::list().size(), 2);
+        stopPlaying();
+
+        // the menu: most recent first, then Open URL and Edit Stations
+        QStringList texts = stationsMenuTexts();
+        QCOMPARE(texts.mid(0, 2), QStringList() << "Other Radio" << "My Station");
+        QVERIFY(texts.contains("Edit Stations..."));
+        // a click plays it again, with its name
+        for (QAction *action : stationsMenu()->actions()) {
+            if (action->text() == "My Station") {
+                action->trigger();
+            }
+        }
+        QTRY_COMPARE(playingRow(), 0);
+        QCOMPARE(playlist()->itemAtRow(0)->data(N::PathRole).toString(), named.url("/a"));
+        QCOMPARE(playlist()->itemAtRow(0)->text(), QString("My Station"));
+        QCOMPARE(NRadioStations::list().first().url, named.url("/a")); // back on top
+        stopPlaying();
+
+        // Edit Stations: rename one, remove the other
+        whenModal([&named, &other](QWidget *dialog) {
+            QTreeWidget *tree = dialog->findChild<QTreeWidget *>("stationsTree");
+            QCOMPARE(tree->topLevelItemCount(), 2);
+            for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+                QTreeWidgetItem *item = tree->topLevelItem(i);
+                if (item->text(1) == other.url("/b")) {
+                    item->setText(0, "Renamed Radio");
+                } else {
+                    tree->setCurrentItem(item);
+                    item->setSelected(true);
+                }
+            }
+            dialog->findChild<QPushButton *>("removeStationButton")->click();
+            qobject_cast<QDialog *>(dialog)->reject();
+        });
+        m_player->showEditStationsDialog();
+        QCOMPARE(NRadioStations::list().size(), 1);
+        QCOMPARE(NRadioStations::list().first().name, QString("Renamed Radio"));
+        QVERIFY(NRadioStations::list().first().named);
+        QVERIFY(NRadioStations::find(named.url("/a")).url.isEmpty());
+
+        // at most 30 kept
+        for (int i = 0; i < 35; ++i) {
+            NRadioStations::remember(QString("http://radio%1.example/live").arg(i), QString(), false);
+        }
+        QCOMPARE(NRadioStations::list().size(), NRadioStations::Max);
+        QCOMPARE(NRadioStations::list().first().url, QString("http://radio34.example/live"));
+        NSettings::instance()->setValue("RadioStations", QStringList());
     }
 
     void aStationFileOpensItsStation()

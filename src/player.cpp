@@ -41,6 +41,7 @@
 #include "playlistStorage.h"
 #include "playlistWidget.h"
 #include "playlistWidgetItem.h"
+#include "radioStations.h"
 #include "pluginLoader.h"
 #include "preferencesDialog.h"
 #include "scriptEngine.h"
@@ -74,7 +75,12 @@
 #include "macMediaKeys.h"
 #endif
 
+#include <QDialogButtonBox>
 #include <QFileDialog>
+#include <QFormLayout>
+#include <QLineEdit>
+#include <QTreeWidget>
+#include <QVBoxLayout>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -817,6 +823,11 @@ void NPlayer::on_playbackEngine_mediaChanged(const QString &file, int)
     m_trackInfoWidget->updateFileLabels(file);
     loadCoverArt(file);
 
+    if (NCore::isStream(file)) { // kept for the Radio Stations menu, with the row's name
+        NPlaylistWidgetItem *item = m_playlistWidget->playingItem();
+        NRadioStations::remember(file, item ? item->text() : QString(), false);
+    }
+
 #ifdef Q_OS_MAC
     if (file.isEmpty()) {
         NMacMediaKeys::instance()->setNowPlaying(QString(), QString(), 0);
@@ -1240,13 +1251,32 @@ void NPlayer::showOpenUrlDialog()
     if (!NCore::isStream(suggestion) || suggestion.contains('\n')) {
         suggestion.clear();
     }
-    bool ok = false;
-    QString url = QInputDialog::getText(
-                      m_mainWindow, tr("Open URL"),
-                      tr("Web address of an online radio station, or of its .pls or .m3u file:"),
-                      QLineEdit::Normal, suggestion, &ok)
-                      .trimmed();
-    if (!ok || url.isEmpty()) {
+
+    QDialog dialog(m_mainWindow);
+    dialog.setWindowTitle(tr("Open URL"));
+    QFormLayout *form = new QFormLayout(&dialog);
+    QLabel *intro =
+        new QLabel(tr("Web address of an online radio station, or of its .pls or .m3u file:"));
+    intro->setWordWrap(true);
+    form->addRow(intro);
+    QLineEdit *address = new QLineEdit(suggestion);
+    address->setObjectName("urlLineEdit");
+    address->setMinimumWidth(380);
+    form->addRow(tr("Address:"), address);
+    QLineEdit *name = new QLineEdit;
+    name->setObjectName("stationNameLineEdit");
+    name->setPlaceholderText(tr("Optional: the station's own name is used"));
+    form->addRow(tr("Name:"), name);
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    form->addRow(buttons);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    QString url = address->text().trimmed();
+    if (url.isEmpty()) {
         return;
     }
     if (!url.contains("://")) {
@@ -1257,33 +1287,47 @@ void NPlayer::showOpenUrlDialog()
                              tr("\"%1\" isn't a web address (http:// or https://).").arg(url));
         return;
     }
-    openUrl(url);
+    openUrl(url, name->text().trimmed());
 }
 
-void NPlayer::openUrl(const QString &url)
+void NPlayer::openUrl(const QString &url, const QString &name)
 {
     // a station file (not .m3u8, which is a stream itself: HLS)
     QString path = QUrl(url).path().toLower();
     if (path.endsWith(".pls") || path.endsWith(".m3u")) {
-        fetchStationList(url);
+        fetchStationList(url, name);
         return;
     }
     NPlaylistDataItem station(url);
     station.duration = 0;
     station.title = NCore::streamPlaceholder(url);
-    addStations(QList<NPlaylistDataItem>() << station);
+    addStations(QList<NPlaylistDataItem>() << station, name);
 }
 
-// adds the stations (the ones not in the playlist yet) and plays the first
-void NPlayer::addStations(const QList<NPlaylistDataItem> &stations)
+// adds the stations (the ones not in the playlist yet) and plays the first; a name given
+// for it is kept with the saved stations
+void NPlayer::addStations(QList<NPlaylistDataItem> stations, const QString &name)
 {
     if (stations.isEmpty()) {
         return;
     }
     QString first = stations.first().path;
+    if (!name.isEmpty()) {
+        NRadioStations::remember(first, name, true);
+    }
+    // the name it's saved with, given now or before
+    NRadioStations::Station saved = NRadioStations::find(first);
+    if (saved.named) {
+        stations.first().title = saved.name;
+    }
     for (int row = 0; row < m_playlistWidget->count(); ++row) {
-        if (m_playlistWidget->itemAtRow(row)->data(N::PathRole).toString() == first) {
-            m_playlistWidget->playRow(row); // already there
+        NPlaylistWidgetItem *item = m_playlistWidget->itemAtRow(row);
+        if (item->data(N::PathRole).toString() == first) { // already there
+            if (saved.named && item->text() != saved.name) {
+                item->setText(saved.name);
+                emit m_playlistWidget->itemsChanged();
+            }
+            m_playlistWidget->playRow(row);
             return;
         }
     }
@@ -1292,10 +1336,51 @@ void NPlayer::addStations(const QList<NPlaylistDataItem> &stations)
     m_playlistWidget->playRow(row);
 }
 
-void NPlayer::fetchStationList(const QString &url)
+void NPlayer::showEditStationsDialog()
+{
+    QDialog dialog(m_mainWindow);
+    dialog.setWindowTitle(tr("Radio Stations"));
+    QVBoxLayout *layout = new QVBoxLayout(&dialog);
+    QLabel *intro = new QLabel(tr("Double-click a name to change it."));
+    layout->addWidget(intro);
+    QTreeWidget *tree = new QTreeWidget;
+    tree->setObjectName("stationsTree");
+    tree->setRootIsDecorated(false);
+    tree->setHeaderLabels(QStringList() << tr("Name") << tr("Address"));
+    tree->setMinimumWidth(560);
+    for (const NRadioStations::Station &s : NRadioStations::list()) {
+        QTreeWidgetItem *item = new QTreeWidgetItem(tree, QStringList() << s.name << s.url);
+        item->setFlags(item->flags() | Qt::ItemIsEditable);
+    }
+    tree->resizeColumnToContents(0);
+    layout->addWidget(tree);
+    connect(tree, &QTreeWidget::itemChanged, [](QTreeWidgetItem *item, int column) {
+        if (column == 0) {
+            NRadioStations::rename(item->text(1), item->text(0));
+        }
+    });
+    connect(tree, &QTreeWidget::itemDoubleClicked, [tree](QTreeWidgetItem *item, int) {
+        tree->editItem(item, 0); // the name, whichever column was clicked
+    });
+
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
+    QPushButton *remove = buttons->addButton(tr("Remove"), QDialogButtonBox::ActionRole);
+    remove->setObjectName("removeStationButton");
+    connect(remove, &QPushButton::clicked, [tree]() {
+        for (QTreeWidgetItem *item : tree->selectedItems()) {
+            NRadioStations::remove(item->text(1));
+            delete item;
+        }
+    });
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog.exec();
+}
+
+void NPlayer::fetchStationList(const QString &url, const QString &name)
 {
     QNetworkReply *reply = network()->get(_request(url));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, url]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, url, name]() {
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError) {
             QMessageBox::warning(m_mainWindow, tr("Open URL"),
@@ -1310,7 +1395,7 @@ void NPlayer::fetchStationList(const QString &url)
                                  tr("There's no station in %1.").arg(url));
             return;
         }
-        addStations(stations);
+        addStations(stations, name);
     });
 }
 
@@ -1320,6 +1405,7 @@ void NPlayer::on_playbackEngine_streamTagsChanged(const QString &url, const QVar
     if (url != m_playbackEngine->currentMedia()) {
         return;
     }
+    NRadioStations::stationNamed(url, tags.value("station").toString());
     updateStreamArtwork(url, tags);
     // the station's own name for its row, the first time it says it
     m_playlistWidget->refreshItemsForFiles(QStringList() << url);

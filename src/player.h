@@ -163,8 +163,11 @@ public slots:
     void showOpenDirDialog();
     // online radio: asks for a station's web address (or its .pls/.m3u station file's)
     void showOpenUrlDialog();
-    // adds the station (or the stations in a station file at that address) and plays it
-    void openUrl(const QString &url);
+    // adds the station (or the stations in a station file at that address) and plays it;
+    // a name given is the one it's kept with in the Radio Stations menu
+    void openUrl(const QString &url, const QString &name = QString());
+    // rename or remove the stations kept for the Radio Stations menu
+    void showEditStationsDialog();
     void showSavePlaylistDialog(); // "Save Playlist As..."
 
     // playlists kept as .m3u8 files in a playlists folder >>
@@ -219,8 +222,8 @@ private:
                              int attempt);
     void fetchArtwork(const QString &url, const QString &key);
     void showCover(const QImage &image);
-    void fetchStationList(const QString &url);
-    void addStations(const QList<NPlaylistDataItem> &stations);
+    void fetchStationList(const QString &url, const QString &name);
+    void addStations(QList<NPlaylistDataItem> stations, const QString &name = QString());
     // <<
 };
 

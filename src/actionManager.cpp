@@ -16,6 +16,7 @@
 #include "actionManager.h"
 
 #include "common.h"
+#include "radioStations.h"
 
 #include <QFileInfo>
 
@@ -211,6 +212,35 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
         connect(openUrlAction, &NAction::triggered, player, &NPlayer::showOpenUrlDialog);
         m_contextMenu->addAction(openUrlAction);
         fileMenu->addAction(openUrlAction);
+
+        // the stations listened to before, most recent first: one click plays one again
+        auto fillStations = [player, openUrlAction](QMenu *menu) {
+            menu->clear();
+            QList<NRadioStations::Station> stations = NRadioStations::list();
+            for (const NRadioStations::Station &station : stations) {
+                QAction *action = menu->addAction(station.name);
+                action->setToolTip(station.url);
+                action->setStatusTip(station.url);
+                QString url = station.url;
+                QObject::connect(action, &QAction::triggered, [player, url]() { player->openUrl(url); });
+            }
+            if (stations.isEmpty()) {
+                menu->addAction(tr("No stations yet"))->setEnabled(false);
+            }
+            menu->addSeparator();
+            menu->addAction(openUrlAction);
+            QAction *edit = menu->addAction(tr("Edit Stations..."));
+            edit->setEnabled(!stations.isEmpty());
+            QObject::connect(edit, &QAction::triggered, player, &NPlayer::showEditStationsDialog);
+        };
+        for (QMenu *parent : {fileMenu, m_contextMenu}) {
+            QMenu *stationsMenu = parent->addMenu(tr("Radio Stations"));
+            stationsMenu->setObjectName("RadioStationsMenu");
+            stationsMenu->setToolTipsVisible(true);
+            stationsMenu->addAction(tr("No stations yet"))->setEnabled(false); // placeholder
+            connect(stationsMenu, &QMenu::aboutToShow,
+                    [stationsMenu, fillStations]() { fillStations(stationsMenu); });
+        }
     }
 
     {
