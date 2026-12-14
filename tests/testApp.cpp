@@ -54,6 +54,9 @@
 #include "preferencesDialog.h"
 #include "tagEditorDialog.h"
 #include "tagReaderInterface.h"
+#ifndef _N_NO_UPDATE_CHECK_
+#include "updateChecker.h"
+#endif
 #include "settings.h"
 #include "skinFileSystem.h"
 #include "skinLoader.h"
@@ -1116,6 +1119,63 @@ private slots:
         stopPlaying();
         qunsetenv("TRACKDECK_RADIOCO_TEST_HOST");
     }
+
+#ifndef _N_NO_UPDATE_CHECK_
+    // The automatic update check sends this copy's version and system, and
+    // nothing else, at most once a day; a check by hand sends neither; GitHub
+    // answers when TrackDeck's server doesn't. Both are a local server here.
+    void theUpdateCheckSendsOnlyVersionAndSystemOnceADay()
+    {
+        TestRadioServer server;
+        const QString appVersion = QCoreApplication::applicationVersion(); // main() sets it, not the tests
+        QCoreApplication::setApplicationVersion("1.3.7");
+        const QString current = "1.3.7";
+        const auto versionFile = qMakePair(QByteArray("text/plain"), (current + "\n").toUtf8());
+        server.files["/v1/latest"] = versionFile;
+        server.files["/VERSION"] = versionFile;
+        server.files["/down"] = qMakePair(QByteArray("text/html"), QByteArray("<html>Error 1101</html>"));
+        qputenv("TRACKDECK_UPDATE_URL", server.url("/v1/latest").toUtf8());
+        qputenv("TRACKDECK_UPDATE_FALLBACK_URL", server.url("/VERSION").toUtf8());
+        NSettings::instance()->setValue("UpdateCheckDay", "");
+        NSettings::instance()->setValue("UpdateLatest", "");
+        NUpdateChecker &checker = NUpdateChecker::instance();
+
+        checker.checkOnline(true);
+        QTRY_COMPARE_WITH_TIMEOUT(checker.version(), current, 10000);
+        QCOMPARE(server.paths.size(), 1);
+        QUrl sent("http://localhost" + server.paths.at(0));
+        QCOMPARE(sent.path(), QString("/v1/latest"));
+        QUrlQuery query(sent);
+        QCOMPARE(query.queryItems().size(), 2);
+        QCOMPARE(query.queryItemValue("v"), current);
+        QVERIFY(QStringList({"mac", "windows", "linux"}).contains(query.queryItemValue("os")));
+
+        // again the same day: nothing is sent, and what was found still shows
+        checker.checkOnline(true);
+        QTest::qWait(500);
+        QCOMPARE(server.paths.size(), 1);
+        QCOMPARE(checker.version(), current);
+
+        // by hand: no version or system
+        checker.checkOnline();
+        QTRY_COMPARE_WITH_TIMEOUT(server.paths.size(), 2, 10000);
+        QCOMPARE(server.paths.at(1), QString("/v1/latest"));
+        QTRY_COMPARE_WITH_TIMEOUT(checker.version(), current, 10000);
+
+        // TrackDeck's server answers with an error page: GitHub is asked
+        qputenv("TRACKDECK_UPDATE_URL", server.url("/down").toUtf8());
+        checker.checkOnline();
+        QTRY_COMPARE_WITH_TIMEOUT(server.paths.size(), 4, 10000);
+        QCOMPARE(server.paths.at(2), QString("/down"));
+        QCOMPARE(server.paths.at(3), QString("/VERSION"));
+        QTRY_COMPARE_WITH_TIMEOUT(checker.version(), current, 10000);
+
+        qunsetenv("TRACKDECK_UPDATE_URL");
+        qunsetenv("TRACKDECK_UPDATE_FALLBACK_URL");
+        NSettings::instance()->setValue("UpdateCheckDay", "");
+        QCoreApplication::setApplicationVersion(appVersion);
+    }
+#endif
 
     // a station that sends its artwork's address with the title (ICY StreamUrl)
     void aStationsOwnArtworkIsShown()

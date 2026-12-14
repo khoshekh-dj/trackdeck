@@ -21,6 +21,7 @@
 #include <QMap>
 #include <QPair>
 #include <QPointer>
+#include <QStringList>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTimer>
@@ -40,6 +41,7 @@ public:
     // other things this server answers, by path: content type and body
     QMap<QString, QPair<QByteArray, QByteArray>> files;
     int requests = 0;
+    QStringList paths; // every request's path, with its query, in order
 
     explicit TestRadioServer(QObject *parent = nullptr) : QObject(parent)
     {
@@ -134,6 +136,8 @@ private:
 
         // the station file, as a station's web site offers it, and other files
         QString path = QString::fromUtf8(c->request.split(' ').value(1));
+        paths << path;
+        path = path.section('?', 0, 0);
         QPair<QByteArray, QByteArray> file;
         if (path == "/listen.pls") {
             file = qMakePair(QByteArray("audio/x-scpls"), pls());

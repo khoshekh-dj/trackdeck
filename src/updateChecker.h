@@ -14,6 +14,7 @@
 *********************************************************************/
 
 #include <QObject>
+#include <QUrl>
 
 class QNetworkAccessManager;
 class QNetworkReply;
@@ -29,7 +30,8 @@ public:
     void setCenterInWindow(QObject *centerInWindow);
 
 public slots:
-    void checkOnline();
+    // automatic: the check made on start, at most once a day, which is counted
+    void checkOnline(bool automatic = false);
 
 private slots:
     void on_finished(QNetworkReply *reply);
@@ -40,6 +42,7 @@ signals:
 private:
     QString m_version;
     NUpdateChecker();
+    void get(const QUrl &url, bool fallback);
     QNetworkAccessManager *m_networkManager;
     QObject *m_centerInWindow;
 };

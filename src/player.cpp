@@ -652,7 +652,7 @@ void NPlayer::loadSettings()
 
 #ifndef _N_NO_UPDATE_CHECK_
     if (m_settings->value("AutoCheckUpdates").toBool()) {
-        NUpdateChecker::instance().checkOnline();
+        NUpdateChecker::instance().checkOnline(true);
     }
 #endif
 

@@ -860,7 +860,7 @@
 <context>
     <name>NPlaylistWidget</name>
     <message>
-        <location line="+870"/>
+        <location line="+874"/>
         <source>Drop media here</source>
         <translation>Medien hierher ziehen</translation>
     </message>
@@ -1615,7 +1615,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
 <context>
     <name>NUpdateChecker</name>
     <message>
-        <location filename="../updateChecker.cpp" line="+71"/>
+        <location filename="../updateChecker.cpp" line="+140"/>
         <source>Update</source>
         <translation type="unfinished">Update</translation>
     </message>
@@ -1815,7 +1815,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
         <translation>Automatisch auf Updates prüfen</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+16"/>
         <source>Check now</source>
         <translation>Jetzt prüfen</translation>
     </message>
@@ -1979,7 +1979,12 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
         <translation>Sprung (in Sekunden):</translation>
     </message>
     <message>
-        <location line="-467"/>
+        <location line="-881"/>
+        <source>Once a day, ask whether there&apos;s a new version. Only TrackDeck&apos;s version and system (Mac, Windows or Linux) are sent, for a public count of copies in use.</source>
+        <translation type="unfinished">Einmal am Tag nachsehen, ob es eine neue Version gibt. Gesendet werden nur die Version von TrackDeck und das System (Mac, Windows oder Linux), für eine öffentliche Zählung der genutzten Kopien.</translation>
+    </message>
+    <message>
+        <location line="+414"/>
         <source>The ID3 tag version the Tag Editor writes to MP3, WAV and AIFF files</source>
         <translation type="unfinished">Die ID3-Tag-Version, die der Tag-Editor in MP3-, WAV- und AIFF-Dateien schreibt</translation>
     </message>
@@ -2384,6 +2389,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     <name>mainWindow</name>
     <message>
         <location filename="../skins/booth/form.ui" line="+424"/>
+        <location filename="../skins/graphite/form.ui" line="+446"/>
         <location filename="../skins/khoshekh/form.ui" line="+420"/>
         <location filename="../skins/metro/form.ui" line="+493"/>
         <location filename="../skins/mixer/form.ui" line="+455"/>
@@ -2397,6 +2403,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="-19"/>
+        <location filename="../skins/graphite/form.ui" line="-19"/>
         <location filename="../skins/khoshekh/form.ui" line="-19"/>
         <location filename="../skins/metro/form.ui" line="+22"/>
         <location filename="../skins/mixer/form.ui" line="-19"/>
@@ -2410,6 +2417,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="+80"/>
+        <location filename="../skins/graphite/form.ui" line="+80"/>
         <location filename="../skins/khoshekh/form.ui" line="+80"/>
         <location filename="../skins/mixer/form.ui" line="+80"/>
         <location filename="../skins/modern/form.ui" line="+80"/>
@@ -2421,6 +2429,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="+86"/>
+        <location filename="../skins/graphite/form.ui" line="+86"/>
         <location filename="../skins/khoshekh/form.ui" line="+73"/>
         <location filename="../skins/mixer/form.ui" line="+182"/>
         <location filename="../skins/modern/form.ui" line="+73"/>
@@ -2431,6 +2440,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="+13"/>
+        <location filename="../skins/graphite/form.ui" line="+13"/>
         <location filename="../skins/khoshekh/form.ui" line="+13"/>
         <location filename="../skins/mixer/form.ui" line="+13"/>
         <location filename="../skins/modern/form.ui" line="+13"/>
@@ -2441,6 +2451,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="+33"/>
+        <location filename="../skins/graphite/form.ui" line="+33"/>
         <location filename="../skins/mixer/form.ui" line="+33"/>
         <location filename="../skins/turntable/form.ui" line="+17"/>
         <source>BPM</source>
@@ -2448,12 +2459,14 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../skins/graphite/form.ui" line="+7"/>
         <location filename="../skins/mixer/form.ui" line="+7"/>
         <source>---.-</source>
         <translation type="unfinished">---.-</translation>
     </message>
     <message>
         <location line="+28"/>
+        <location filename="../skins/graphite/form.ui" line="+28"/>
         <location filename="../skins/mixer/form.ui" line="+28"/>
         <location filename="../skins/turntable/form.ui" line="+17"/>
         <source>KEY</source>
@@ -2461,12 +2474,14 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../skins/graphite/form.ui" line="+7"/>
         <location filename="../skins/mixer/form.ui" line="+7"/>
         <source>--</source>
         <translation type="unfinished">--</translation>
     </message>
     <message>
         <location line="+28"/>
+        <location filename="../skins/graphite/form.ui" line="+28"/>
         <location filename="../skins/mixer/form.ui" line="+28"/>
         <location filename="../skins/turntable/form.ui" line="+17"/>
         <source>REMAIN</source>
@@ -2474,12 +2489,14 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../skins/graphite/form.ui" line="+7"/>
         <location filename="../skins/mixer/form.ui" line="+7"/>
         <source>-0:00</source>
         <translation type="unfinished">-0:00</translation>
     </message>
     <message>
         <location line="+221"/>
+        <location filename="../skins/graphite/form.ui" line="+221"/>
         <location filename="../skins/khoshekh/form.ui" line="+202"/>
         <location filename="../skins/metro/form.ui" line="+120"/>
         <location filename="../skins/mixer/form.ui" line="+221"/>
@@ -2494,6 +2511,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="+28"/>
+        <location filename="../skins/graphite/form.ui" line="+28"/>
         <location filename="../skins/khoshekh/form.ui" line="+28"/>
         <location filename="../skins/metro/form.ui" line="+52"/>
         <location filename="../skins/mixer/form.ui" line="+28"/>
@@ -2508,6 +2526,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="-104"/>
+        <location filename="../skins/graphite/form.ui" line="-104"/>
         <location filename="../skins/khoshekh/form.ui" line="-104"/>
         <location filename="../skins/metro/form.ui" line="+52"/>
         <location filename="../skins/mixer/form.ui" line="-104"/>
@@ -2521,6 +2540,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="+126"/>
+        <location filename="../skins/graphite/form.ui" line="+126"/>
         <location filename="../skins/khoshekh/form.ui" line="+126"/>
         <location filename="../skins/metro/form.ui" line="+46"/>
         <location filename="../skins/mixer/form.ui" line="+126"/>
@@ -2535,6 +2555,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="+22"/>
+        <location filename="../skins/graphite/form.ui" line="+22"/>
         <location filename="../skins/khoshekh/form.ui" line="+22"/>
         <location filename="../skins/metro/form.ui" line="+51"/>
         <location filename="../skins/mixer/form.ui" line="+22"/>
@@ -2548,6 +2569,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location line="-97"/>
+        <location filename="../skins/graphite/form.ui" line="-97"/>
         <location filename="../skins/khoshekh/form.ui" line="-97"/>
         <location filename="../skins/metro/form.ui" line="+28"/>
         <location filename="../skins/mixer/form.ui" line="-97"/>
@@ -2566,6 +2588,7 @@ gespeichert, die unter Einstellungen → Titelinformationen → MP3-Tags gewähl
     </message>
     <message>
         <location filename="../skins/booth/form.ui" line="+203"/>
+        <location filename="../skins/graphite/form.ui" line="+203"/>
         <location filename="../skins/khoshekh/form.ui" line="+203"/>
         <location filename="../skins/metro/form.ui" line="+44"/>
         <location filename="../skins/mixer/form.ui" line="-412"/>
