@@ -57,7 +57,7 @@
 <context>
     <name>NActionManager</name>
     <message>
-        <location filename="../actionManager.cpp" line="+51"/>
+        <location filename="../actionManager.cpp" line="+66"/>
         <location line="+8"/>
         <source>Window</source>
         <translation type="unfinished">Ventana</translation>
@@ -159,7 +159,17 @@
         <translation type="unfinished">Añadir carpeta...</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+9"/>
+        <source>Open URL...</source>
+        <translation type="unfinished">Abrir URL...</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Play an online radio station from its web address</source>
+        <translation type="unfinished">Escuchar una radio en línea desde su dirección web</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Open Playlist...</source>
         <translation type="unfinished">Abrir lista...</translation>
     </message>
@@ -398,7 +408,7 @@
         <translation type="unfinished">No analizar las pistas que aún esperan</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+26"/>
         <source>Jump Forward #%1</source>
         <translation type="unfinished">Salto Adelante #%1</translation>
     </message>
@@ -466,18 +476,18 @@
 <context>
     <name>NPlaybackEngineGStreamer</name>
     <message>
-        <location filename="../plugins/pluginGstreamer/playbackEngineGstreamer.cpp" line="+84"/>
+        <location filename="../plugins/pluginGstreamer/playbackEngineGstreamer.cpp" line="+156"/>
         <source>Playback error</source>
         <translation type="unfinished">Error de reproducción</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+409"/>
+        <location line="+433"/>
         <source>Unknown error</source>
         <translation type="unfinished">Error desconocido</translation>
     </message>
     <message>
-        <location line="-214"/>
+        <location line="-220"/>
         <source>No such file or directory</source>
         <translation type="unfinished">No existe el archivo o la carpeta</translation>
     </message>
@@ -487,7 +497,7 @@
         <translation type="unfinished">Ruta no válida</translation>
     </message>
     <message>
-        <location line="+212"/>
+        <location line="+218"/>
         <source>Missing GStreamer plugin:&lt;br/&gt;</source>
         <translation type="unfinished">Falta un plugin de GStreamer:&lt;br/&gt;</translation>
     </message>
@@ -500,7 +510,7 @@
 <context>
     <name>NPlayer</name>
     <message>
-        <location filename="../player.cpp" line="+436"/>
+        <location filename="../player.cpp" line="+443"/>
         <source>Copied: %1</source>
         <translation type="unfinished">Copiado: %1</translation>
     </message>
@@ -518,7 +528,7 @@
         <translation type="unfinished">No se pudo abrir el navegador web</translation>
     </message>
     <message>
-        <location line="+537"/>
+        <location line="+585"/>
         <source>Add Files</source>
         <translation>Añadir Archivos</translation>
     </message>
@@ -528,7 +538,42 @@
         <translation>Añadir Directorio</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+30"/>
+        <location line="+11"/>
+        <location line="+53"/>
+        <location line="+8"/>
+        <source>Open URL</source>
+        <translation type="unfinished">Abrir URL</translation>
+    </message>
+    <message>
+        <location line="-71"/>
+        <source>Web address of an online radio station, or of its .pls or .m3u file:</source>
+        <translation type="unfinished">Dirección web de una radio en línea, o de su archivo .pls o .m3u:</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>&quot;%1&quot; isn&apos;t a web address (http:// or https://).</source>
+        <translation type="unfinished">«%1» no es una dirección web (http:// o https://).</translation>
+    </message>
+    <message>
+        <location line="+53"/>
+        <source>Couldn&apos;t download the station file %1:
+%2</source>
+        <translation type="unfinished">No se pudo descargar el archivo de la emisora %1:
+%2</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>There&apos;s no station in %1.</source>
+        <translation type="unfinished">No hay ninguna emisora en %1.</translation>
+    </message>
+    <message>
+        <location line="+40"/>
+        <source>Buffering...</source>
+        <translation type="unfinished">Almacenando en búfer...</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Untitled</source>
         <translation type="unfinished">Sin título</translation>
     </message>
@@ -668,7 +713,7 @@
         <translation>Lista de reproducción</translation>
     </message>
     <message>
-        <location line="-125"/>
+        <location line="-257"/>
         <source>All supported</source>
         <translation>Extensiones Soportadas</translation>
     </message>
@@ -681,7 +726,7 @@
 <context>
     <name>NPlaylistColumns</name>
     <message>
-        <location filename="../widgetCollection/playlistWidget.cpp" line="+146"/>
+        <location filename="../widgetCollection/playlistWidget.cpp" line="+147"/>
         <source>Artist</source>
         <translation type="unfinished">Artista</translation>
     </message>
@@ -759,7 +804,7 @@
 <context>
     <name>NPlaylistWidget</name>
     <message>
-        <location line="+831"/>
+        <location line="+870"/>
         <source>Drop media here</source>
         <translation>Quitar medio aqui</translation>
     </message>
@@ -787,7 +832,7 @@
         <translation> Preferencias</translation>
     </message>
     <message>
-        <location line="+124"/>
+        <location line="+136"/>
         <location line="+41"/>
         <location line="+42"/>
         <source>Supported parameters:</source>
@@ -881,7 +926,7 @@
         <translation>Nombre del Archivo</translation>
     </message>
     <message>
-        <location line="-427"/>
+        <location line="-439"/>
         <source>Electric blue</source>
         <translation type="unfinished">Azul eléctrico</translation>
     </message>
@@ -1106,7 +1151,7 @@
         <translation type="unfinished">Carpeta de listas</translation>
     </message>
     <message>
-        <location line="+148"/>
+        <location line="+160"/>
         <source>Latest: </source>
         <translation type="unfinished">Ultima Version: </translation>
     </message>
@@ -1527,7 +1572,7 @@ elegida en Preferencias → Visualización → Etiquetas MP3.</translation>
 <context>
     <name>NUtils</name>
     <message>
-        <location filename="../utils.cpp" line="+64"/>
+        <location filename="../utils.cpp" line="+75"/>
         <source>Automatic (Unicode)</source>
         <translation type="unfinished">Automático (Unicode)</translation>
     </message>

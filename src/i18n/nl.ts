@@ -57,7 +57,7 @@
 <context>
     <name>NActionManager</name>
     <message>
-        <location filename="../actionManager.cpp" line="+51"/>
+        <location filename="../actionManager.cpp" line="+66"/>
         <location line="+8"/>
         <source>Window</source>
         <translation type="unfinished">Venster</translation>
@@ -159,7 +159,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+9"/>
+        <source>Open URL...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Play an online radio station from its web address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Open Playlist...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -398,7 +408,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+26"/>
         <source>Jump Forward #%1</source>
         <translation type="unfinished">#%1 vooruitspoelen</translation>
     </message>
@@ -466,18 +476,18 @@
 <context>
     <name>NPlaybackEngineGStreamer</name>
     <message>
-        <location filename="../plugins/pluginGstreamer/playbackEngineGstreamer.cpp" line="+84"/>
+        <location filename="../plugins/pluginGstreamer/playbackEngineGstreamer.cpp" line="+156"/>
         <source>Playback error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+409"/>
+        <location line="+433"/>
         <source>Unknown error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-214"/>
+        <location line="-220"/>
         <source>No such file or directory</source>
         <translation type="unfinished"></translation>
     </message>
@@ -487,7 +497,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+212"/>
+        <location line="+218"/>
         <source>Missing GStreamer plugin:&lt;br/&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -500,7 +510,7 @@
 <context>
     <name>NPlayer</name>
     <message>
-        <location filename="../player.cpp" line="+436"/>
+        <location filename="../player.cpp" line="+443"/>
         <source>Copied: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -518,7 +528,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+537"/>
+        <location line="+585"/>
         <source>Add Files</source>
         <translation>Bestanden toevoegen</translation>
     </message>
@@ -528,7 +538,41 @@
         <translation>Map toevoegen</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+30"/>
+        <location line="+11"/>
+        <location line="+53"/>
+        <location line="+8"/>
+        <source>Open URL</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-71"/>
+        <source>Web address of an online radio station, or of its .pls or .m3u file:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>&quot;%1&quot; isn&apos;t a web address (http:// or https://).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+53"/>
+        <source>Couldn&apos;t download the station file %1:
+%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>There&apos;s no station in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+40"/>
+        <source>Buffering...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Untitled</source>
         <translation type="unfinished"></translation>
     </message>
@@ -668,7 +712,7 @@
         <translation>Afspeellijst</translation>
     </message>
     <message>
-        <location line="-125"/>
+        <location line="-257"/>
         <source>All supported</source>
         <translation>Alle ondersteunde</translation>
     </message>
@@ -681,7 +725,7 @@
 <context>
     <name>NPlaylistColumns</name>
     <message>
-        <location filename="../widgetCollection/playlistWidget.cpp" line="+146"/>
+        <location filename="../widgetCollection/playlistWidget.cpp" line="+147"/>
         <source>Artist</source>
         <translation type="unfinished">Artiest</translation>
     </message>
@@ -759,7 +803,7 @@
 <context>
     <name>NPlaylistWidget</name>
     <message>
-        <location line="+831"/>
+        <location line="+870"/>
         <source>Drop media here</source>
         <translation type="unfinished"></translation>
     </message>
@@ -787,7 +831,7 @@
         <translation>-instellingen</translation>
     </message>
     <message>
-        <location line="+124"/>
+        <location line="+136"/>
         <location line="+41"/>
         <location line="+42"/>
         <source>Supported parameters:</source>
@@ -924,7 +968,7 @@
         <translation>Toon het genre. Als dat niet beschikbaar is, dan wordt er niets getoond.</translation>
     </message>
     <message>
-        <location line="-441"/>
+        <location line="-453"/>
         <source>Electric blue</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1149,7 +1193,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+148"/>
+        <location line="+160"/>
         <source>Latest: </source>
         <translation type="unfinished">Recentst: </translation>
     </message>
@@ -1524,7 +1568,7 @@ version chosen in Preferences → Track Information → MP3 tags.</source>
 <context>
     <name>NUtils</name>
     <message>
-        <location filename="../utils.cpp" line="+64"/>
+        <location filename="../utils.cpp" line="+75"/>
         <source>Automatic (Unicode)</source>
         <translation type="unfinished"></translation>
     </message>
