@@ -55,10 +55,11 @@ for soname in libsoup-3.0.so.0 libsoup-2.4.so.1; do
         extra_libs+=("$LIBDIR_SYS/$soname")
     fi
 done
+# (passed from where the system has it, so linuxdeploy finds its copyright file too)
 GIOTLS="$LIBDIR_SYS/gio/modules/libgiognutls.so"
 if [ -f "$GIOTLS" ]; then
     mkdir -p "$APPDIR/usr/bin/gio"
-    cp "$GIOTLS" "$APPDIR/usr/bin/gio/"
+    extra_libs+=("$GIOTLS")
 else
     echo "note: glib-networking not installed: no online radio over HTTPS"
 fi
@@ -73,8 +74,7 @@ args=(--appdir "$APPDIR" --executable "$APPDIR/usr/bin/trackdeck"
       --executable "$GSTSCANNER"
       --desktop-file "$PROJECT/trackdeck.desktop" --icon-file "$OUT/trackdeck.svg"
       --plugin qt)
-for f in "$APPDIR"/usr/bin/plugins/*.so "${gst_files[@]}" "${extra_libs[@]}" \
-         "$APPDIR"/usr/bin/gio/*.so; do
+for f in "$APPDIR"/usr/bin/plugins/*.so "${gst_files[@]}" "${extra_libs[@]}"; do
     if [ -f "$f" ]; then # (an unmatched pattern stays as it is)
         args+=(--library "$f")
     fi
@@ -97,8 +97,8 @@ move_back() { # <dest dir> <files...>
 }
 move_back "$APPDIR/usr/bin/plugins" "$APPDIR"/usr/bin/plugins/*.so
 move_back "$APPDIR/usr/bin/gstreamer" "${gst_files[@]}"
-if [ -f "$APPDIR/usr/bin/gio/libgiognutls.so" ]; then
-    move_back "$APPDIR/usr/bin/gio" "$APPDIR/usr/bin/gio/libgiognutls.so"
+if [ -f "$GIOTLS" ]; then
+    move_back "$APPDIR/usr/bin/gio" "$GIOTLS"
 fi
 # deployed copies of the plugins linuxdeploy made in usr/lib are now moved; drop strays
 rm -f "$APPDIR"/usr/lib/libplugin_*.so
