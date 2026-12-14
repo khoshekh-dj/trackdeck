@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrackDeck: a free player for previewing your tracks</title>
-<meta name="description" content="TrackDeck is a free, open-source player for previewing and sorting your tracks on macOS and Windows, with an RGB waveform, a live spectrum visualiser, BPM detection and playlists you can sort by key.">
+<meta name="description" content="TrackDeck is a free, open-source player for previewing and sorting your tracks on macOS, Windows and Linux, with an RGB waveform, a live spectrum visualiser, BPM detection and playlists you can sort by key.">
 <meta property="og:title" content="TrackDeck: a free player for previewing your tracks">
-<meta property="og:description" content="RGB waveform, live visualiser, BPM detection and Camelot-sorted playlists, for macOS and Windows.">
+<meta property="og:description" content="RGB waveform, live visualiser, BPM detection and Camelot-sorted playlists, for macOS, Windows and Linux.">
 <meta property="og:image" content="https://khoshekh-dj.github.io/trackdeck/assets/hero.jpg">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -162,9 +162,10 @@
       <div class="buttons">
         <a class="btn" id="btn-mac" href="https://github.com/khoshekh-dj/trackdeck/releases/latest"><span>Download for macOS (Apple Silicon M1+)</span><span>.dmg &darr;</span></a>
         <a class="btn" id="btn-win" href="https://github.com/khoshekh-dj/trackdeck/releases/latest"><span>Download for Windows</span><span id="btn-win-kind">installer &darr;</span></a>
+        <a class="btn" id="btn-linux" href="https://github.com/khoshekh-dj/trackdeck/releases/latest"><span>Download for Linux (x86-64)</span><span>AppImage &darr;</span></a>
         <a class="btn ghost" href="https://github.com/khoshekh-dj/trackdeck"><span>Source code on GitHub</span><span>&rarr;</span></a>
       </div>
-      <div class="facts mono soft"><a href="#download">Intel Mac?</a><a href="#download" id="linux-link" style="display: none">Linux?</a><span id="version">Latest release</span><span>Free</span><span>Open source</span><span>No account</span></div>
+      <div class="facts mono soft"><a href="#download">Intel Mac?</a><span id="version">Latest release</span><span>Free</span><span>Open source</span><span>No account</span></div>
     </div>
   </section>
 
@@ -370,12 +371,14 @@ scoop install trackdeck/trackdeck</code></pre></li>
       demo.removeAttribute("autoplay");
       demo.pause();
     }
-    var mine = /Windows/i.test(ua) ? "win" : (/Mac/i.test(ua) ? "mac" : null);
+    // (Android's user agent also says Linux: it gets no desktop download marked)
+    var mine = /Windows/i.test(ua) ? "win" : (/Mac/i.test(ua) ? "mac" :
+               (/Linux/i.test(ua) && !/Android/i.test(ua) ? "linux" : null));
     if (mine) {
       document.getElementById("btn-" + mine).classList.add("mine");
-      if (mine === "win") { // the visitor's platform first
+      if (mine !== "mac") { // the visitor's platform first
         var mac = document.getElementById("btn-mac");
-        mac.parentNode.insertBefore(document.getElementById("btn-win"), mac);
+        mac.parentNode.insertBefore(document.getElementById("btn-" + mine), mac);
       }
     }
     fetch("https://api.github.com/repos/khoshekh-dj/trackdeck/releases/latest")
@@ -402,9 +405,9 @@ scoop install trackdeck/trackdeck</code></pre></li>
           if (/macOS-Intel\.dmg$/i.test(a.name)) intel15 = url;
           // Linux AppImage: the row and the hero link appear only when the release has one
           if (/Linux-x86_64\.AppImage$/i.test(a.name)) {
+            document.getElementById("btn-linux").href = url;
             document.getElementById("dl-linux").href = url;
             document.getElementById("linux-row").style.display = "";
-            document.getElementById("linux-link").style.display = "";
           }
           if (/Windows.*\.zip$/i.test(a.name)) {
             winZip = url;
