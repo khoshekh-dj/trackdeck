@@ -1,3 +1,27 @@
+* 1.3.7, Mon Dec 14 2026
+- New: online radio. Menu > Open URL... (Ctrl+U, Cmd+U on a Mac) plays a station from its web address, or from its .pls/.m3u station file; .pls files open like tracks, and station links can be dragged in from a web browser. The station's name, the artist and title it's playing, its genre and bitrate are shown, with "Buffering..." while it fills its buffer. HTTP, HTTPS and HLS streams play
+- New: the artwork of the song a station is playing, shown as the cover: the picture the station sends with each title, or, for Radio.co stations, the one on the station's status page
+- New: menu > Radio Stations lists the stations you've listened to, most recent first (up to 30): one click plays one again. Open URL takes an optional name for the station, otherwise the station's own name is used; Edit Stations... renames and removes them
+- New: stations can be kept in saved playlists. Reveal, Move To Trash, Tag Editor and Analyse Tracks are off for stations; Copy Artist - Title and Search Online use the song the station is playing
+- New: Graphite skin: brushed graphite hardware with an amber display, a TRACKDECK nameplate, segment readouts, keys that light up along the bottom when on, and a ridged volume knob; it follows your accent colour. Its look is inspired by the MacAmp Graphite skin by AlexReL
+- Change: TrackDeck starts in English unless you pick a language in Preferences > Language. The translations come from Nulloy and cover only part of TrackDeck, so following the system language gave a half-translated app; languages are listed by their own name and partial ones are marked. A language that an earlier version picked from the system is reset to English; pick it again to keep it
+- Change: translations that went missing when the menus were reorganised are back (most menu items in German, French, ...)
+- New: German, French and Spanish translations of everything, including the playlist column names and accent colours. They are machine translations that a native speaker hasn't checked yet, so they are only used when chosen in Preferences > Language
+- Fix: French: some texts still named Nulloy; Spanish: two typos
+- Fix: Preferences > General: with a large system font or a taller script (Chinese on Windows), the Check now button and its row were cut off
+- Fix: Preferences > General: the Playlists folder and When opening a playlist rows were squeezed into one row and overlapped
+- Fix: macOS: after the Mac switched from dark to light appearance (for example automatically in the morning), the text in drop-down boxes stayed white and couldn't be read on the light buttons
+- Fix: playlist titles with a comma in them were replaced by the file name when a playlist was opened
+- Fix: a missing file was reported under the track played before it, so that track was marked as failed in the playlist instead of the missing one
+- Fix: seeking or jumping near the end of the last track of a playlist could stop playback, or jump back to an earlier track
+- Fix: a track shorter than a second stopped the playlist instead of moving on, and with Repeat on it played the next track instead of repeating
+- Build: new tests for the playback engine (play, pause, seek, the hand-over to the next track, broken files, the visualiser and meters), the tag editor window, playing through a playlist, and every translation (it loads, and no text in Preferences is cut off)
+- Build: TRACKDECK_AUDIO_SINK=<GStreamer element> plays into another output, e.g. fakesink on machines without a sound card
+- Build: building after changing several translation files with parallel make (make -j) could fail
+- Website: a Feedback link at the top of every page; "Support" (the Ko-fi tip jar) is now called Tip jar, so it isn't taken for technical support; Linux in the specs; the Graphite skin on the skins page
+- Build: online radio tests play from a small test station on the test machine, so no real station is contacted; TRACKDECK_TEST_STATION=<address> tries a real one
+- Build: the packages include GStreamer's HTTP (soup) and HLS plugins, libsoup and GLib's TLS support (glib-networking) for HTTPS
+
 * 1.3.6, Sun Dec 13 2026
 - New: Linux download: an AppImage for x86-64 (Ubuntu 22.04, Debian 12, Fedora 36 or newer); make it executable and run it, nothing to install. Settings are kept in ~/.trackdeck
 - New: menu > Send Feedback... opens a form on the website for bug reports and ideas, no GitHub account needed; your TrackDeck version, system and skin are filled in

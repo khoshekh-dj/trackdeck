@@ -41,6 +41,7 @@
 #include "playlistStorage.h"
 #include "playlistWidget.h"
 #include "playlistWidgetItem.h"
+#include "radioStations.h"
 #include "pluginLoader.h"
 #include "preferencesDialog.h"
 #include "scriptEngine.h"
@@ -74,7 +75,17 @@
 #include "macMediaKeys.h"
 #endif
 
+#include <QDialogButtonBox>
 #include <QFileDialog>
+#include <QFormLayout>
+#include <QLineEdit>
+#include <QTreeWidget>
+#include <QVBoxLayout>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFileInfo>
 #include <QMenu>
 #include <QCheckBox>
@@ -94,16 +105,7 @@ NPlayer::NPlayer()
         QApplication::setStyle(styleName);
     }
 
-    // In macOS dark mode the system palette keeps ButtonText black, and Fusion draws the text of
-    // drop-down boxes with it: dark text on a dark button. Use the normal text colour instead.
-    QPalette palette = QApplication::palette();
-    if (palette.color(QPalette::Button).lightness() < 128 &&
-        palette.color(QPalette::ButtonText).lightness() < 128) {
-        palette.setColor(QPalette::ButtonText, palette.color(QPalette::WindowText));
-        palette.setColor(QPalette::Disabled, QPalette::ButtonText,
-                         palette.color(QPalette::Disabled, QPalette::WindowText));
-        QApplication::setPalette(palette);
-    }
+    refreshPalette();
 
     NI18NLoader::init();
     NPluginLoader::init();
@@ -297,6 +299,14 @@ void NPlayer::connectSignals()
     }
     connect(m_playbackEngine, SIGNAL(tick(qint64)), m_trackInfoWidget,
             SLOT(updatePlaybackLabels(qint64)));
+    // online radio (an engine that plays streams says what the station plays)
+    if (m_playbackEngine->metaObject()->indexOfSignal(
+            "streamTagsChanged(QString,QVariantMap)") >= 0) {
+        connect(m_playbackEngine, SIGNAL(streamTagsChanged(const QString &, const QVariantMap &)),
+                this, SLOT(on_playbackEngine_streamTagsChanged(const QString &, const QVariantMap &)));
+        connect(m_playbackEngine, SIGNAL(bufferingChanged(int)), this,
+                SLOT(on_playbackEngine_bufferingChanged(int)));
+    }
     connect(m_playbackEngine, SIGNAL(message(N::MessageIcon, const QString &, const QString &)),
             m_logDialog, SLOT(showMessage(N::MessageIcon, const QString &, const QString &)));
 
@@ -413,6 +423,11 @@ NTagReaderInterface *NPlayer::tagReader()
 
 QString NPlayer::trackName(const QString &file)
 {
+    if (NCore::isStream(file)) { // what the station plays now, else the station
+        NTrackInfoReader reader(tagReader());
+        reader.setSource(file);
+        return reader.toString("{%a - %t|%t|%F}");
+    }
     NTagReaderInterface *reader = tagReader();
     reader->setSource(file);
     QString artist = reader->getTag('a').trimmed();
@@ -461,8 +476,44 @@ NSettings *NPlayer::settings()
     return m_settings;
 }
 
+// In macOS dark mode the system palette keeps ButtonText black, and Fusion draws the text of
+// drop-down boxes with it: dark text on a dark button. Use the normal text colour instead.
+// Done again when the system switches between light and dark: first back to the system's
+// colours, or the white text set for dark mode stays on the light buttons.
+void NPlayer::refreshPalette()
+{
+    static bool busy = false;
+    if (busy) {
+        return;
+    }
+    busy = true;
+    QApplication::setPalette(QPalette()); // nothing set: the system's palette
+    QPalette palette = QApplication::palette();
+    if (palette.color(QPalette::Button).lightness() < 128 &&
+        palette.color(QPalette::ButtonText).lightness() < 128) {
+        palette.setColor(QPalette::ButtonText, palette.color(QPalette::WindowText));
+        palette.setColor(QPalette::Disabled, QPalette::ButtonText,
+                         palette.color(QPalette::Disabled, QPalette::WindowText));
+        QApplication::setPalette(palette);
+    }
+    busy = false;
+}
+
 bool NPlayer::eventFilter(QObject *obj, QEvent *event)
 {
+    if ((event->type() == QEvent::ThemeChange && obj == m_mainWindow) ||
+        (event->type() == QEvent::ApplicationPaletteChange && obj == qApp)) {
+        // light/dark switched: once the system's new palette is in, and only if the
+        // drop-down text has become hard to read (so this doesn't set itself off again)
+        QTimer::singleShot(0, this, [this]() {
+            QPalette palette = QApplication::palette();
+            if (qAbs(palette.color(QPalette::Button).lightness() -
+                     palette.color(QPalette::ButtonText).lightness()) < 100) {
+                refreshPalette();
+            }
+        });
+    }
+
     if (event->type() == QEvent::FileOpen) {
         QFileOpenEvent *fileEvent = static_cast<QFileOpenEvent *>(event);
 
@@ -488,10 +539,14 @@ void NPlayer::readMessage(const QString &str)
     QStringList argList = str.split(MSG_SPLITTER);
     QStringList files;
     QStringList options;
+    QList<NPlaylistDataItem> stations;
     foreach (QString arg, argList) {
         if (arg.startsWith("--")) {
             options << arg;
-        } else if (QFile(arg).exists()) {
+        } else if (QFileInfo(arg).suffix().compare("pls", Qt::CaseInsensitive) == 0 &&
+                   QFile(arg).exists()) {
+            stations << NPlaylistStorage::readPls(arg); // a station file
+        } else if (QFile(arg).exists() || NCore::isStream(arg)) { // or a station's address
             files << arg;
         }
     }
@@ -524,6 +579,14 @@ void NPlayer::readMessage(const QString &str)
         } else {
             m_playlistWidget->setFiles(files);
             m_playlistWidget->playRow(0);
+        }
+    }
+
+    if (!stations.isEmpty()) {
+        if (files.isEmpty()) {
+            addStations(stations);
+        } else {
+            m_playlistWidget->addItems(stations);
         }
     }
 }
@@ -760,6 +823,11 @@ void NPlayer::on_playbackEngine_mediaChanged(const QString &file, int)
     m_trackInfoWidget->updateFileLabels(file);
     loadCoverArt(file);
 
+    if (NCore::isStream(file)) { // kept for the Radio Stations menu, with the row's name
+        NPlaylistWidgetItem *item = m_playlistWidget->playingItem();
+        NRadioStations::remember(file, item ? item->text() : QString(), false);
+    }
+
 #ifdef Q_OS_MAC
     if (file.isEmpty()) {
         NMacMediaKeys::instance()->setNowPlaying(QString(), QString(), 0);
@@ -779,6 +847,12 @@ void NPlayer::loadCoverArt(const QString &file)
         updateAmbientImage();
         return;
     }
+    if (NCore::isStream(file)) { // a station: its artwork comes from the internet
+        updateStreamArtwork(file, NTrackInfoReader::streamTags(file));
+        return;
+    }
+    m_artworkFor.clear();
+
     QImage image;
     if (m_coverReader) {
         m_coverReader->setSource(file);
@@ -820,6 +894,11 @@ void NPlayer::loadCoverArt(const QString &file)
         }
     }
 
+    showCover(image);
+}
+
+void NPlayer::showCover(const QImage &image)
+{
     if (image.isNull()) {
         m_coverWidget->hide();
     } else {
@@ -832,6 +911,138 @@ void NPlayer::loadCoverArt(const QString &file)
     m_currentCover = image;
     updateAmbientImage();
 }
+
+// STATION ARTWORK >>
+
+// A Radio.co station's status page, which has the artwork of the song playing:
+// https://streaming.radio.co/<station>/listen -> https://public.radio.co/stations/<station>/status
+// (TRACKDECK_RADIOCO_TEST_HOST=<host:port> makes a test server count as Radio.co.)
+static QString _radioCoStatusUrl(const QString &streamUrl)
+{
+    QUrl url(streamUrl);
+    QString hostPort = url.host() + (url.port() > 0 ? ":" + QString::number(url.port()) : "");
+    QString test = qEnvironmentVariable("TRACKDECK_RADIOCO_TEST_HOST");
+    bool isTest = !test.isEmpty() && hostPort == test;
+    if (!isTest && !url.host().endsWith(".radio.co", Qt::CaseInsensitive)) {
+        return QString();
+    }
+    QString station = url.path().section('/', 1, 1);
+    if (!QRegExp("s[0-9a-z]+", Qt::CaseInsensitive).exactMatch(station)) {
+        return QString();
+    }
+    return isTest ? QString("http://%1/stations/%2/status").arg(test, station)
+                  : QString("https://public.radio.co/stations/%1/status").arg(station);
+}
+
+QNetworkAccessManager *NPlayer::network()
+{
+    if (!m_network) {
+        m_network = new QNetworkAccessManager(this);
+    }
+    return m_network;
+}
+
+static QNetworkRequest _request(const QString &url)
+{
+    QNetworkRequest request{QUrl(url)};
+    request.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
+    request.setRawHeader("User-Agent",
+                         QString("TrackDeck/%1").arg(QCoreApplication::applicationVersion()).toUtf8());
+    request.setTransferTimeout(15000);
+    return request;
+}
+
+// The artwork of the song a station plays: the picture the stream points at, or the one on
+// a Radio.co station's status page. Looked up again when the song changes.
+void NPlayer::updateStreamArtwork(const QString &url, const QVariantMap &tags)
+{
+    if (!m_settings->value("ShowCoverArt").toBool()) {
+        return;
+    }
+    QString title = tags.value("title").toString();
+    QString key = url + "\n" + title + "\n" + tags.value("artwork").toString();
+    if (key == m_artworkFor) {
+        return; // the same song (other tags changed)
+    }
+    if (m_artworkFor.section('\n', 0, 0) != url) {
+        showCover(QImage()); // a different station (or a track before): not its cover
+    }
+    m_artworkFor = key;
+
+    QString artwork = tags.value("artwork").toString();
+    QString status = _radioCoStatusUrl(url);
+    if (!artwork.isEmpty()) {
+        fetchArtwork(artwork, key);
+    } else if (!status.isEmpty()) {
+        fetchRadioCoArtwork(status, title, key, 0);
+    } else {
+        showCover(QImage());
+    }
+}
+
+void NPlayer::fetchRadioCoArtwork(const QString &status, const QString &title, const QString &key,
+                                  int attempt)
+{
+    QNetworkReply *reply = network()->get(_request(status));
+    connect(reply, &QNetworkReply::finished, this, [=]() {
+        reply->deleteLater();
+        if (key != m_artworkFor) {
+            return; // the song changed meanwhile
+        }
+        QJsonObject track = QJsonDocument::fromJson(reply->read(256 * 1024))
+                                .object()
+                                .value("current_track")
+                                .toObject();
+        QString current = track.value("title").toString().trimmed();
+        // the page can be a few seconds behind the stream: ask again for the new song
+        if (!title.isEmpty() && current.compare(title.trimmed(), Qt::CaseInsensitive) != 0 &&
+            attempt < 3) {
+            QTimer::singleShot(5000, this, [=]() {
+                if (key == m_artworkFor) {
+                    fetchRadioCoArtwork(status, title, key, attempt + 1);
+                }
+            });
+            return;
+        }
+        QString artwork = track.value("artwork_url_large").toString();
+        if (artwork.isEmpty()) {
+            artwork = track.value("artwork_url").toString();
+        }
+        if (NCore::isStream(artwork)) {
+            fetchArtwork(artwork, key);
+        } else {
+            showCover(QImage());
+        }
+    });
+}
+
+void NPlayer::fetchArtwork(const QString &url, const QString &key)
+{
+    if (m_artworkCache.contains(url)) {
+        showCover(m_artworkCache.value(url));
+        return;
+    }
+    QNetworkReply *reply = network()->get(_request(url));
+    connect(reply, &QNetworkReply::finished, this, [=]() {
+        reply->deleteLater();
+        if (key != m_artworkFor) {
+            return;
+        }
+        QImage image;
+        if (reply->error() == QNetworkReply::NoError) {
+            image.loadFromData(reply->read(10 * 1024 * 1024));
+        }
+        if (!image.isNull()) {
+            if (m_artworkCache.size() >= 30) {
+                m_artworkCache.clear();
+            }
+            m_artworkCache.insert(url, image);
+        }
+        showCover(image);
+    });
+}
+
+// <<
 
 void NPlayer::updateAmbientImage()
 {
@@ -1030,6 +1241,206 @@ void NPlayer::showOpenDirDialog()
         m_playlistWidget->playRow(0);
     }
 }
+
+// ONLINE RADIO >>
+
+void NPlayer::showOpenUrlDialog()
+{
+    // an address just copied from a station's web site is the likely one
+    QString suggestion = QGuiApplication::clipboard()->text().trimmed();
+    if (!NCore::isStream(suggestion) || suggestion.contains('\n')) {
+        suggestion.clear();
+    }
+
+    QDialog dialog(m_mainWindow);
+    dialog.setWindowTitle(tr("Open URL"));
+    QFormLayout *form = new QFormLayout(&dialog);
+    QLabel *intro =
+        new QLabel(tr("Web address of an online radio station, or of its .pls or .m3u file:"));
+    intro->setWordWrap(true);
+    form->addRow(intro);
+    QLineEdit *address = new QLineEdit(suggestion);
+    address->setObjectName("urlLineEdit");
+    address->setMinimumWidth(380);
+    form->addRow(tr("Address:"), address);
+    QLineEdit *name = new QLineEdit;
+    name->setObjectName("stationNameLineEdit");
+    name->setPlaceholderText(tr("Optional: the station's own name is used"));
+    form->addRow(tr("Name:"), name);
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    form->addRow(buttons);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    QString url = address->text().trimmed();
+    if (url.isEmpty()) {
+        return;
+    }
+    if (!url.contains("://")) {
+        url.prepend("http://");
+    }
+    if (!NCore::isStream(url) || !QUrl(url, QUrl::StrictMode).isValid() || QUrl(url).host().isEmpty()) {
+        QMessageBox::warning(m_mainWindow, tr("Open URL"),
+                             tr("\"%1\" isn't a web address (http:// or https://).").arg(url));
+        return;
+    }
+    openUrl(url, name->text().trimmed());
+}
+
+void NPlayer::openUrl(const QString &url, const QString &name)
+{
+    // a station file (not .m3u8, which is a stream itself: HLS)
+    QString path = QUrl(url).path().toLower();
+    if (path.endsWith(".pls") || path.endsWith(".m3u")) {
+        fetchStationList(url, name);
+        return;
+    }
+    NPlaylistDataItem station(url);
+    station.duration = 0;
+    station.title = NCore::streamPlaceholder(url);
+    addStations(QList<NPlaylistDataItem>() << station, name);
+}
+
+// adds the stations (the ones not in the playlist yet) and plays the first; a name given
+// for it is kept with the saved stations
+void NPlayer::addStations(QList<NPlaylistDataItem> stations, const QString &name)
+{
+    if (stations.isEmpty()) {
+        return;
+    }
+    QString first = stations.first().path;
+    if (!name.isEmpty()) {
+        NRadioStations::remember(first, name, true);
+    }
+    // the name it's saved with, given now or before
+    NRadioStations::Station saved = NRadioStations::find(first);
+    if (saved.named) {
+        stations.first().title = saved.name;
+    }
+    for (int row = 0; row < m_playlistWidget->count(); ++row) {
+        NPlaylistWidgetItem *item = m_playlistWidget->itemAtRow(row);
+        if (item->data(N::PathRole).toString() == first) { // already there
+            if (saved.named && item->text() != saved.name) {
+                item->setText(saved.name);
+                emit m_playlistWidget->itemsChanged();
+            }
+            m_playlistWidget->playRow(row);
+            return;
+        }
+    }
+    int row = m_playlistWidget->count();
+    m_playlistWidget->addItems(stations);
+    m_playlistWidget->playRow(row);
+}
+
+void NPlayer::showEditStationsDialog()
+{
+    QDialog dialog(m_mainWindow);
+    dialog.setWindowTitle(tr("Radio Stations"));
+    QVBoxLayout *layout = new QVBoxLayout(&dialog);
+    QLabel *intro = new QLabel(tr("Double-click a name to change it."));
+    layout->addWidget(intro);
+    QTreeWidget *tree = new QTreeWidget;
+    tree->setObjectName("stationsTree");
+    tree->setRootIsDecorated(false);
+    tree->setHeaderLabels(QStringList() << tr("Name") << tr("Address"));
+    tree->setMinimumWidth(560);
+    for (const NRadioStations::Station &s : NRadioStations::list()) {
+        QTreeWidgetItem *item = new QTreeWidgetItem(tree, QStringList() << s.name << s.url);
+        item->setFlags(item->flags() | Qt::ItemIsEditable);
+    }
+    tree->resizeColumnToContents(0);
+    layout->addWidget(tree);
+    connect(tree, &QTreeWidget::itemChanged, [](QTreeWidgetItem *item, int column) {
+        if (column == 0) {
+            NRadioStations::rename(item->text(1), item->text(0));
+        }
+    });
+    connect(tree, &QTreeWidget::itemDoubleClicked, [tree](QTreeWidgetItem *item, int) {
+        tree->editItem(item, 0); // the name, whichever column was clicked
+    });
+
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
+    QPushButton *remove = buttons->addButton(tr("Remove"), QDialogButtonBox::ActionRole);
+    remove->setObjectName("removeStationButton");
+    connect(remove, &QPushButton::clicked, [tree]() {
+        for (QTreeWidgetItem *item : tree->selectedItems()) {
+            NRadioStations::remove(item->text(1));
+            delete item;
+        }
+    });
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog.exec();
+}
+
+void NPlayer::fetchStationList(const QString &url, const QString &name)
+{
+    QNetworkReply *reply = network()->get(_request(url));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, url, name]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            QMessageBox::warning(m_mainWindow, tr("Open URL"),
+                                 tr("Couldn't download the station file %1:\n%2")
+                                     .arg(url, reply->errorString()));
+            return;
+        }
+        QList<NPlaylistDataItem> stations =
+            NPlaylistStorage::parseStationList(reply->read(1024 * 1024));
+        if (stations.isEmpty()) {
+            QMessageBox::warning(m_mainWindow, tr("Open URL"),
+                                 tr("There's no station in %1.").arg(url));
+            return;
+        }
+        addStations(stations, name);
+    });
+}
+
+void NPlayer::on_playbackEngine_streamTagsChanged(const QString &url, const QVariantMap &tags)
+{
+    NTrackInfoReader::setStreamTags(url, tags);
+    if (url != m_playbackEngine->currentMedia()) {
+        return;
+    }
+    NRadioStations::stationNamed(url, tags.value("station").toString());
+    updateStreamArtwork(url, tags);
+    // the station's own name for its row, the first time it says it
+    m_playlistWidget->refreshItemsForFiles(QStringList() << url);
+    emit m_playlistWidget->itemsChanged();
+
+    QString title;
+    QString format = NSettings::instance()->value("WindowTitleTrackInfo").toString();
+    if (!format.isEmpty()) {
+        m_trackInfoReader->setSource(url);
+        title = m_trackInfoReader->toString(format);
+    }
+    m_mainWindow->setTitle(title);
+    m_systemTray->setToolTip(title);
+    m_trackInfoWidget->updateFileLabels(url);
+    emit trackInfoChanged();
+
+#ifdef Q_OS_MAC
+    m_trackInfoReader->setSource(url);
+    NMacMediaKeys::instance()->setNowPlaying(m_trackInfoReader->toString("{%t|%F}"),
+                                             m_trackInfoReader->toString("{%a|%A}"), 0);
+#endif
+}
+
+void NPlayer::on_playbackEngine_bufferingChanged(int percent)
+{
+    // say so once while it fills, not at every percent
+    if (percent < 100 && !m_buffering) {
+        m_buffering = true;
+        showNotice(tr("Buffering..."), 2000);
+    } else if (percent >= 100) {
+        m_buffering = false;
+    }
+}
+
+// <<
 
 void NPlayer::showSavePlaylistDialog()
 {

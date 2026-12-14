@@ -26,6 +26,10 @@ namespace NCore
     QString defaultPlaylistPath();
     QString settingsPath();
     QString rcDir();
+    // an internet stream (online radio), not a file: http:// or https://
+    bool isStream(const QString &path);
+    // a stream's name before the station has said its own: host and path
+    QString streamPlaceholder(const QString &url);
 } // namespace NCore
 
 #endif

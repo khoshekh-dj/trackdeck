@@ -15,8 +15,20 @@
 
 #include "playbackEngineGstreamer.h"
 
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QSslCertificate>
+#include <QSslConfiguration>
 #include <QTimer>
+#include <QUrl>
 #include <QtGlobal>
+// GIO names a struct member "signals", which Qt defines as a keyword
+#pragma push_macro("signals")
+#undef signals
+#include <gio/gio.h>
+#pragma pop_macro("signals")
 #include <gst/pbutils/missing-plugins.h>
 
 #include "common.h"
@@ -57,6 +69,74 @@ static void _on_about_to_finish(GstElement *, gpointer userData)
     obj->_emitNextMediaRequest();
 }
 
+static void _on_source_setup(GstElement *, GstElement *source, gpointer userData)
+{
+    reinterpret_cast<NPlaybackEngineGStreamer *>(userData)->_setupSource(source);
+}
+
+// HTTPS for online radio: GStreamer's TLS library may only know a certificate
+// file from the machine the app was built on, so give it the system's own
+// certificates (as Qt finds them on each platform) once, before the first stream.
+// the certificate file: TLS reads it at the first secure connection, not when the
+// database is made, so it stays until the engine goes
+static QString _caFile;
+
+static void _setupTlsCertificates()
+{
+    static bool done = false;
+    if (done) {
+        return;
+    }
+    done = true;
+
+    GTlsBackend *backend = g_tls_backend_get_default();
+    if (!backend || !g_tls_backend_supports_tls(backend)) {
+        return;
+    }
+#ifdef Q_OS_LINUX
+    // the distribution's own bundle, where Debian/Ubuntu/Arch, Fedora/RHEL, openSUSE
+    // and Alpine keep it (an AppImage's TLS library only knows its build system's path)
+    for (const char *bundle : {"/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+                               "/etc/ssl/ca-bundle.pem", "/etc/ssl/cert.pem"}) {
+        if (QFile::exists(bundle)) {
+            if (GTlsDatabase *database = g_tls_file_database_new(bundle, NULL)) {
+                g_tls_backend_set_default_database(backend, database);
+                g_object_unref(database);
+                return;
+            }
+        }
+    }
+#endif
+    QList<QSslCertificate> certificates = QSslConfiguration::systemCaCertificates();
+    if (certificates.isEmpty()) {
+        return;
+    }
+    QByteArray pem;
+    for (const QSslCertificate &certificate : certificates) {
+        pem += certificate.toPem();
+    }
+    // files left by a player that didn't get to quit normally
+    for (const QFileInfo &old : QDir::temp().entryInfoList({"trackdeck-ca-*.pem"}, QDir::Files)) {
+        if (old.lastModified().secsTo(QDateTime::currentDateTime()) > 24 * 3600) {
+            QFile::remove(old.absoluteFilePath());
+        }
+    }
+    QString path = QDir::temp().filePath(
+        QString("trackdeck-ca-%1.pem").arg(QCoreApplication::applicationPid()));
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        return;
+    }
+    file.write(pem);
+    file.close();
+    GTlsDatabase *database = g_tls_file_database_new(QFile::encodeName(path).constData(), NULL);
+    _caFile = path;
+    if (database) {
+        g_tls_backend_set_default_database(backend, database);
+        g_object_unref(database);
+    }
+}
+
 N::PlaybackState NPlaybackEngineGStreamer::fromGstState(GstState state) const
 {
     switch (state) {
@@ -89,6 +169,10 @@ void NPlaybackEngineGStreamer::init()
     }
     m_playbin = gst_element_factory_make("playbin", NULL);
     g_signal_connect(m_playbin, "about-to-finish", G_CALLBACK(_on_about_to_finish), this);
+    g_signal_connect(m_playbin, "source-setup", G_CALLBACK(_on_source_setup), this);
+    // online radio: a few seconds of buffer (the default is 2 MB, minutes at radio bitrates)
+    g_object_set(m_playbin, "buffer-duration", (gint64)(2 * GST_SECOND), "buffer-size",
+                 256 * 1024, NULL);
     gst_element_add_property_notify_watch(m_playbin, "volume", TRUE);
 
     m_spectrumEnabled = false;
@@ -141,7 +225,19 @@ void NPlaybackEngineGStreamer::init()
         g_object_set(m_playbin, "audio-sink", bin, NULL);
     }
 
-#ifdef _TESTS_
+#ifndef _TESTS_
+    // TRACKDECK_AUDIO_SINK=<GStreamer element> plays into that instead of the default output,
+    // e.g. fakesink for the app tests on machines without a sound card
+    QByteArray sinkName = qgetenv("TRACKDECK_AUDIO_SINK");
+    if (!sinkName.isEmpty()) {
+        if (GstElement *sink = gst_element_factory_make(sinkName.constData(), NULL)) {
+            if (g_object_class_find_property(G_OBJECT_GET_CLASS(sink), "sync")) {
+                g_object_set(sink, "sync", TRUE, NULL); // keep real time, as a sound card does
+            }
+            g_object_set(m_playbin, "audio-sink", sink, NULL);
+        }
+    }
+#else
     GstElement *sink = gst_element_factory_make("fakesink", NULL);
     g_object_set(sink, "sync", TRUE, NULL);
     g_object_set(m_playbin, "audio-sink", sink, NULL);
@@ -213,6 +309,9 @@ NPlaybackEngineGStreamer::~NPlaybackEngineGStreamer()
 #endif
     stop();
     gst_object_unref(m_playbin);
+    if (!_caFile.isEmpty()) {
+        QFile::remove(_caFile);
+    }
 }
 
 void NPlaybackEngineGStreamer::_scheduleReopenAudioOutput()
@@ -260,7 +359,24 @@ bool NPlaybackEngineGStreamer::gstSetFile(const QString &file, int context, bool
         return false;
     }
 
+    if (NCore::isStream(file)) { // online radio: GStreamer fetches it
+        _setupTlsCertificates();
+        // (not at the stream's start: a station can tell its name before that)
+        m_streamTags.clear();
+        m_currentMedia = file;
+        m_currentContext = context;
+        if (!prepareNext) {
+            gst_element_set_state(m_playbin, GST_STATE_NULL);
+        }
+        g_object_set(m_playbin, "uri", file.toUtf8().constData(), NULL);
+        return true;
+    }
+
+    // a failure is reported for this file, not the one before it (the playlist marks
+    // the reported track as failed)
     if (!QFile(file).exists()) {
+        m_currentMedia = file;
+        m_currentContext = context;
         emit message(N::Warning, file, tr("No such file or directory"));
         fail();
         return false;
@@ -278,6 +394,8 @@ bool NPlaybackEngineGStreamer::gstSetFile(const QString &file, int context, bool
         g_object_set(m_playbin, "uri", uri, NULL);
         g_free(uri);
     } else {
+        m_currentMedia = file;
+        m_currentContext = context;
         emit message(N::Critical, file, err ? QString::fromUtf8(err->message) : tr("Invalid path"));
         if (err) {
             g_error_free(err);
@@ -302,9 +420,10 @@ void NPlaybackEngineGStreamer::setMedia(const QString &file, int context)
 
 void NPlaybackEngineGStreamer::nextMediaRespond(const QString &file, int context)
 {
-    if (!m_crossfading) {
+    if (!m_awaitingNextMedia) {
         return;
     }
+    m_crossfading = true;
     m_bkpMedia = m_currentMedia;
     m_bkpContext = m_currentContext;
 
@@ -350,7 +469,7 @@ qreal NPlaybackEngineGStreamer::volume() const
 void NPlaybackEngineGStreamer::setPosition(qreal pos)
 {
     clearAnalyserQueues();
-    if (!hasMedia() || pos < 0.0 || pos > 1.0) {
+    if (!hasMedia() || pos < 0.0 || pos > 1.0 || isStreamPlaying()) {
         return;
     }
 
@@ -369,16 +488,17 @@ void NPlaybackEngineGStreamer::setPosition(qreal pos)
 void NPlaybackEngineGStreamer::jump(qint64 msec)
 {
     clearAnalyserQueues();
-    if (!hasMedia()) {
+    if (!hasMedia() || isStreamPlaying() || m_durationNsec <= 0) {
         return;
     }
 
     if (m_crossfading) {
-        // abort cross-fading:
+        // abort cross-fading, and keep playing (as setPosition does)
         if (!gstSetFile(m_bkpMedia, m_bkpContext, false)) {
             fail();
             return;
         }
+        gst_element_set_state(m_playbin, GST_STATE_PLAYING);
     }
     m_position += ((qreal)msec * NSEC_IN_MSEC) / m_durationNsec;
     m_positionPostponed = true;
@@ -402,6 +522,8 @@ void NPlaybackEngineGStreamer::play()
 
     m_gstBusPopTimer->start();
     m_checkStatusTimer->start(LONG_TICK_MSEC);
+    m_targetPlaying = true;
+    m_buffering = false;
     gst_element_set_state(m_playbin, GST_STATE_PLAYING);
 }
 
@@ -412,6 +534,8 @@ void NPlaybackEngineGStreamer::pause()
         return;
     }
 
+    m_targetPlaying = false;
+    m_buffering = false;
     gst_element_set_state(m_playbin, GST_STATE_PAUSED);
 
     m_checkStatusTimer->stop();
@@ -428,6 +552,8 @@ void NPlaybackEngineGStreamer::stop()
     clearAnalyserQueues();
     m_crossfading = false;
     m_nextMediaRequestBlock = true;
+    m_targetPlaying = false;
+    m_buffering = false;
     gst_element_set_state(m_playbin, GST_STATE_NULL);
     m_durationNsec = 0;
     m_position = 0.0;
@@ -506,6 +632,14 @@ void NPlaybackEngineGStreamer::processGstMessage(GstMessage *msg)
             m_durationNsec = GST_CLOCK_TIME_NONE;
             break;
         }
+        case GST_MESSAGE_TAG: {
+            processStreamTags(msg);
+            break;
+        }
+        case GST_MESSAGE_BUFFERING: {
+            processBuffering(msg);
+            break;
+        }
         case GST_MESSAGE_STREAM_START: {
             m_crossfading = false;
             m_nextMediaRequestBlock = false;
@@ -536,6 +670,10 @@ void NPlaybackEngineGStreamer::processGstMessage(GstMessage *msg)
                 //qDebug() << "state changed old:" << gst_element_state_get_name(oldState)
                 //         << " new:" << gst_element_state_get_name(newState)
                 //         << " pending:" << gst_element_state_get_name(pendingState);
+                // a stream paused only to refill its buffer still counts as playing
+                if (m_buffering && newState == GST_STATE_PAUSED) {
+                    break;
+                }
                 if (newState != m_gstState) {
                     m_gstState = newState;
                     m_emitStateTimer->start();
@@ -550,6 +688,17 @@ void NPlaybackEngineGStreamer::processGstMessage(GstMessage *msg)
 
 void NPlaybackEngineGStreamer::checkStatus()
 {
+    if (isStreamPlaying()) {
+        // live: no length to show a position in, only the time listened
+        m_positionPostponed = false;
+        m_speedPostponed = false;
+        gint64 gstPos = 0;
+        if (gst_element_query_position(m_playbin, GST_FORMAT_TIME, &gstPos)) {
+            emit tick(gstPos / NSEC_IN_MSEC);
+        }
+        return;
+    }
+
     if (!GST_CLOCK_TIME_IS_VALID(m_durationNsec)) {
         gst_element_query_duration(m_playbin, GST_FORMAT_TIME, &m_durationNsec);
     }
@@ -592,10 +741,116 @@ void NPlaybackEngineGStreamer::fail()
     m_currentContext = 0;
 }
 
+// Called on GStreamer's thread shortly before the end; the playlist answers with
+// nextMediaRespond() before the signal returns (a blocking queued connection). Only an
+// answer queues a next track: with none (the end of the playlist) seeking must stay on
+// this one, not go "back" to a track queued earlier, or to none.
 void NPlaybackEngineGStreamer::_emitNextMediaRequest()
 {
-    m_crossfading = true;
+    m_awaitingNextMedia = true;
     emit nextMediaRequested();
+    m_awaitingNextMedia = false;
+}
+
+bool NPlaybackEngineGStreamer::isStreamPlaying() const
+{
+    return NCore::isStream(m_currentMedia);
+}
+
+// called on GStreamer's thread when playbin creates the element that reads the media
+void NPlaybackEngineGStreamer::_setupSource(GstElement *source)
+{
+    GObjectClass *klass = G_OBJECT_GET_CLASS(source);
+    if (g_object_class_find_property(klass, "user-agent")) {
+        QByteArray agent = QString("TrackDeck/%1").arg(QCoreApplication::applicationVersion()).toUtf8();
+        g_object_set(source, "user-agent", agent.constData(), NULL);
+    }
+    if (g_object_class_find_property(klass, "iradio-mode")) {
+        g_object_set(source, "iradio-mode", TRUE, NULL); // ask for the station's titles
+    }
+}
+
+void NPlaybackEngineGStreamer::processStreamTags(GstMessage *msg)
+{
+    if (!isStreamPlaying()) {
+        return;
+    }
+    GstTagList *tags = NULL;
+    gst_message_parse_tag(msg, &tags);
+    if (!tags) {
+        return;
+    }
+    QVariantMap merged = m_streamTags;
+    auto text = [&](const char *tag, const char *key) {
+        gchar *value = NULL;
+        if (gst_tag_list_get_string(tags, tag, &value) && value) {
+            QString str = QString::fromUtf8(value).trimmed();
+            if (!str.isEmpty()) {
+                merged[key] = str;
+            }
+            g_free(value);
+        }
+    };
+    text(GST_TAG_TITLE, "title");
+    text(GST_TAG_ARTIST, "artist");
+    text(GST_TAG_ORGANIZATION, "station"); // icy-name
+    text(GST_TAG_GENRE, "genre");
+    // artwork: some stations send a picture's address with each title (ICY StreamUrl,
+    // which arrives as the homepage); a new title without one has no artwork
+    gchar *homepage = NULL;
+    QString artwork;
+    if (gst_tag_list_get_string(tags, GST_TAG_HOMEPAGE, &homepage) && homepage) {
+        QString url = QString::fromUtf8(homepage).trimmed();
+        QString path = QUrl(url).path().toLower();
+        if (NCore::isStream(url) &&
+            (path.endsWith(".jpg") || path.endsWith(".jpeg") || path.endsWith(".png") ||
+             path.endsWith(".webp"))) {
+            artwork = url;
+        }
+        g_free(homepage);
+    }
+    if (!artwork.isEmpty()) {
+        merged["artwork"] = artwork;
+    } else if (gst_tag_list_get_tag_size(tags, GST_TAG_TITLE) > 0) {
+        merged.remove("artwork");
+    }
+    if (!merged.contains("bitrate")) { // a VBR decoder reports it all the time: once is enough
+        guint bitrate = 0;
+        if (gst_tag_list_get_uint(tags, GST_TAG_NOMINAL_BITRATE, &bitrate) ||
+            gst_tag_list_get_uint(tags, GST_TAG_BITRATE, &bitrate)) {
+            if (bitrate > 0) {
+                merged["bitrate"] = (int)qRound(bitrate / 1000.0);
+            }
+        }
+    }
+    gst_tag_list_unref(tags);
+
+    if (merged != m_streamTags) {
+        m_streamTags = merged;
+        emit streamTagsChanged(m_currentMedia, m_streamTags);
+    }
+}
+
+// The usual buffering dance: hold the stream while its buffer refills, carry on at 100 %.
+void NPlaybackEngineGStreamer::processBuffering(GstMessage *msg)
+{
+    if (!isStreamPlaying()) {
+        return;
+    }
+    gint percent = 100;
+    gst_message_parse_buffering(msg, &percent);
+    if (percent < 100) {
+        if (m_targetPlaying && !m_buffering) {
+            m_buffering = true;
+            gst_element_set_state(m_playbin, GST_STATE_PAUSED);
+        }
+    } else if (m_buffering) {
+        m_buffering = false;
+        if (m_targetPlaying) {
+            gst_element_set_state(m_playbin, GST_STATE_PLAYING);
+        }
+    }
+    emit bufferingChanged(percent);
 }
 
 bool NPlaybackEngineGStreamer::_nextMediaRequestBlocked()

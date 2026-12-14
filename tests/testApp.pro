@@ -28,4 +28,5 @@ mac: DEFINES += N_TEST_APP_DIR=\\\"$$PROJECT_DIR/$${APP_NAME}.app/Contents/MacOS
 else: DEFINES += N_TEST_APP_DIR=\\\"$$PROJECT_DIR\\\"
 DEFINES += N_TEST_SRC_DIR=\\\"$$SRC_DIR\\\"
 
+HEADERS += testRadioServer.h
 SOURCES += testApp.cpp

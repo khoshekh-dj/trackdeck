@@ -51,6 +51,12 @@ NContainerGstreamer::NContainerGstreamer(QObject *parent) : QObject(parent)
             qputenv("GST_PLUGIN_SCANNER", scanner.toUtf8());
         }
     }
+    // HTTPS for online radio: GLib's TLS support (glib-networking) shipped with the app
+    QDir bundledGio(bundledPlugins.absolutePath() + "/../gio");
+    if (bundledGio.exists()) {
+        qputenv("GIO_MODULE_DIR", bundledGio.absolutePath().toUtf8());
+        qunsetenv("GIO_EXTRA_MODULES");
+    }
 #endif
 
     m_plugins << new NPlaybackEngineGStreamer()

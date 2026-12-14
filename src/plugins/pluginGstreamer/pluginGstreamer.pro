@@ -5,8 +5,10 @@ win32:TARGET = PluginGStreamer
 include($$SRC_DIR/plugins/plugin.pri)
 
 CONFIG += link_pkgconfig
-PKGCONFIG += gstreamer-1.0 gstreamer-pbutils-1.0 aubio
+PKGCONFIG += gstreamer-1.0 gstreamer-pbutils-1.0 gio-2.0 aubio
 mac:LIBS += -framework CoreAudio
+# online radio over HTTPS: the system's root certificates, as Qt finds them
+QT += network
 
 HEADERS += $$files(*.h) $$SRC_DIR/trackAnalyzer.h
 SOURCES += $$files(*.cpp) $$SRC_DIR/trackAnalyzer.cpp

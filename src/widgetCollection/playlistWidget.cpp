@@ -37,6 +37,7 @@
 #endif
 
 #include "action.h"
+#include "common.h"
 #include "playbackEngineInterface.h"
 #include "playlistDataItem.h"
 #include "playlistStorage.h"
@@ -141,10 +142,29 @@ NPlaylistWidget::NPlaylistWidget(QWidget *parent) : QListWidget(parent)
     setColumnsMode(NSettings::instance()->value("PlaylistColumns").toBool());
 }
 
+// the playlist column names, for the translation files (the settings keep them in English)
+static const char *const _columnNames[] = {
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Artist"),  QT_TRANSLATE_NOOP("NPlaylistColumns", "Title"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Album"),   QT_TRANSLATE_NOOP("NPlaylistColumns", "Genre"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Key"),     QT_TRANSLATE_NOOP("NPlaylistColumns", "Label"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "BPM"),     QT_TRANSLATE_NOOP("NPlaylistColumns", "Year"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Track"),   QT_TRANSLATE_NOOP("NPlaylistColumns", "Bitrate"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Duration"), QT_TRANSLATE_NOOP("NPlaylistColumns", "LUFS"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "DR"),      QT_TRANSLATE_NOOP("NPlaylistColumns", "Clipped"),
+    QT_TRANSLATE_NOOP("NPlaylistColumns", "Format"),
+};
+
+QString NPlaylistWidget::columnLabel(const QString &name)
+{
+    Q_UNUSED(_columnNames);
+    return QCoreApplication::translate("NPlaylistColumns", name.toUtf8().constData());
+}
+
 void NPlaylistWidget::loadColumns()
 {
     m_columnFormats.clear();
     m_columnAlignments.clear();
+    m_columnKeys.clear();
     QStringList headers;
     for (const QString &spec : NSettings::instance()->value("PlaylistColumnsFormat").toStringList()) {
         // "Header|format[|r]"; the format itself may contain '|' (e.g. "{%t|%F}")
@@ -155,7 +175,8 @@ void NPlaylistWidget::loadColumns()
             format.chop(2);
             align = Qt::AlignRight;
         }
-        headers << header;
+        m_columnKeys << header;
+        headers << columnLabel(header);
         m_columnFormats << format;
         m_columnAlignments << align;
     }
@@ -201,7 +222,7 @@ void NPlaylistWidget::applyAutoColumnWidths()
     QList<int> weights;
     int total = 0;
     for (int i = 0; i < count; ++i) {
-        QString header = m_headerModel->headerData(i, Qt::Horizontal).toString().toLower();
+        QString header = m_columnKeys.value(i).toLower(); // English, whatever the language
         int w = 20;
         if (header == "title") {
             w = 35;
@@ -274,6 +295,10 @@ void NPlaylistWidget::updateHeaderGeometry()
 
 void NPlaylistWidget::updateHeaderStyle()
 {
+    if (m_skinHeader) { // the skin's stylesheet styles it
+        m_header->setStyleSheet(QString());
+        return;
+    }
     // follow the skin: use the playlist's own text colour, no native chrome
     QColor text = palette().color(QPalette::Text);
     QColor line = text;
@@ -583,6 +608,11 @@ bool NPlaylistWidget::refreshItemData(NPlaylistWidgetItem *item, QString titleFo
     }
 
     QString file = item->data(N::PathRole).toString();
+    if (NCore::isStream(file)) {
+        setStreamItemData(item);
+        item->setData(N::TitleFormatRole, titleFormat);
+        return true;
+    }
     if (needsFetch(file)) {
         // show the file name until the file is available; the row is
         // refreshed when the background fetch finishes
@@ -619,6 +649,29 @@ bool NPlaylistWidget::refreshItemData(NPlaylistWidgetItem *item, QString titleFo
     item->setText(title);
     item->setData(N::TitleFormatRole, titleFormat);
     return true;
+}
+
+// A station's row: the name it was given (in its station file or by the station itself
+// the first time it played), or its address. No length.
+void NPlaylistWidget::setStreamItemData(NPlaylistWidgetItem *item)
+{
+    QString url = item->data(N::PathRole).toString();
+    QString placeholder = NCore::streamPlaceholder(url);
+    QString name = item->text();
+    if (name.isEmpty() || name == url || name == placeholder) {
+        QString station = NTrackInfoReader::streamTags(url).value("station").toString();
+        name = station.isEmpty() ? placeholder : station;
+    }
+    item->setText(name);
+    item->setData(N::DurationRole, 0);
+    if (m_columnsMode) {
+        QString genre = NTrackInfoReader::streamTags(url).value("genre").toString();
+        QStringList columns;
+        for (const QString &format : m_columnFormats) {
+            columns << (format.contains("%t") ? name : format.contains("%g") ? genre : QString());
+        }
+        item->setData(N::ColumnsRole, columns);
+    }
 }
 
 void NPlaylistWidget::setPlayingItem(NPlaylistWidgetItem *item)
@@ -677,19 +730,18 @@ void NPlaylistWidget::on_playbackEngine_mediaFinished(const QString &, int id)
         return;
     }
 
-    NPlaylistWidgetItem *item = NULL;
-    if (m_repeatMode) {
-        item = m_itemMap[id];
-    } else {
-        item = nextItem(item);
-    }
+    // a track that ended without a hand-over (short tracks, or the last one): repeat it,
+    // or play the one after it (this asked for the track after "none", so playback stopped,
+    // and with repeat on it played the next track instead)
+    NPlaylistWidgetItem *finished = m_itemMap[id];
+    NPlaylistWidgetItem *item = m_repeatMode ? finished : nextItem(finished);
 
     if (!item) {
         emit playlistFinished();
         return;
     }
 
-    playItem(nextItem(item));
+    playItem(item);
 }
 
 void NPlaylistWidget::on_playbackEngine_mediaFailed(const QString &, int id)
@@ -754,11 +806,22 @@ void NPlaylistWidget::addItem(NPlaylistWidgetItem *item)
     m_itemMap[item->data(N::IdRole).toInt()] = item;
 }
 
+NPlaylistWidgetItem *NPlaylistWidget::newItem(const QString &path)
+{
+    if (NCore::isStream(path)) { // an address: QFileInfo would mangle it
+        NPlaylistDataItem dataItem(path);
+        dataItem.duration = 0;
+        dataItem.title = NCore::streamPlaceholder(path);
+        return new NPlaylistWidgetItem(dataItem);
+    }
+    return new NPlaylistWidgetItem(QFileInfo(path));
+}
+
 void NPlaylistWidget::addFiles(const QStringList &files)
 {
     clearSortState();
     foreach (QString path, files)
-        addItem(new NPlaylistWidgetItem(QFileInfo(path)));
+        addItem(newItem(path));
 
     processVisibleItems();
     calculateDuration();
@@ -792,7 +855,7 @@ void NPlaylistWidget::setFiles(const QStringList &files)
     clearSortState();
     clearItems();
     foreach (QString path, files)
-        addItem(new NPlaylistWidgetItem(QFileInfo(path)));
+        addItem(newItem(path));
 
     processVisibleItems();
     calculateDuration();
@@ -1004,7 +1067,9 @@ bool NPlaylistWidget::dropMimeData(int index, const QMimeData *data, Qt::DropAct
 
     QString titleFormat = NSettings::instance()->value("PlaylistTrackInfo").toString();
     foreach (QUrl url, data->urls()) {
-        foreach (NPlaylistDataItem dataItem, NUtils::dirListRecursive(url.toLocalFile())) {
+        // a station's address dragged from a web browser, or files and folders
+        QString path = NCore::isStream(url.toString()) ? url.toString() : url.toLocalFile();
+        foreach (NPlaylistDataItem dataItem, NUtils::dirListRecursive(path)) {
             NPlaylistWidgetItem *item = new NPlaylistWidgetItem(dataItem);
             QListWidget::insertItem(index, item);
             m_itemMap[item->data(N::IdRole).toInt()] = item;
@@ -1084,7 +1149,9 @@ void NPlaylistWidget::mouseMoveEvent(QMouseEvent *event)
     QList<QUrl> urls;
     foreach (QListWidgetItem *item, selectedItems()) {
         QString path = item->data(N::PathRole).toString();
-        if (QFileInfo::exists(path)) {
+        if (NCore::isStream(path)) {
+            urls << QUrl(path);
+        } else if (QFileInfo::exists(path)) {
             urls << QUrl::fromLocalFile(path);
         }
     }
@@ -1210,6 +1277,12 @@ int NPlaylistWidget::fileDropRadius() const
 void NPlaylistWidget::setFileDropRadius(int radius)
 {
     m_fileDropRadius = radius;
+}
+
+void NPlaylistWidget::setSkinHeader(bool skinHeader)
+{
+    m_skinHeader = skinHeader;
+    updateHeaderStyle();
 }
 // << STYLESHEET PROPERTIES
 

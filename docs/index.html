@@ -37,7 +37,8 @@
           padding: 18px 0; border-bottom: var(--rule); }
   .mast .name { font-weight: 700; letter-spacing: 0.18em; font-size: 15px; text-decoration: none; }
   .mast nav { display: flex; gap: 28px; }
-  .mast nav a { text-decoration: none; }
+  .mast nav a { text-decoration: none; white-space: nowrap; }
+  @media (max-width: 1100px) { .mast nav { gap: 18px; } }
   .mast nav a:hover, .mast nav a:focus { color: var(--signal); }
 
   /* hero */
@@ -146,7 +147,8 @@
       <a href="#side-a">Features</a>
       <a href="skins.html">Skins</a>
       <a href="#download">Download</a>
-      <a href="#support">Support</a>
+      <a href="feedback.html">Feedback</a>
+      <a href="#support">Tip jar</a>
       <a href="#notes">Credits</a>
       <a href="https://github.com/khoshekh-dj/trackdeck">Source</a>
     </nav>
@@ -253,11 +255,12 @@
       <li><b>Modern</b> dark, clean, the default</li>
       <li><b>Khoshekh</b> deep teal and cream</li>
       <li><b>Booth, Mixer, Turntable</b> styled after DJ gear</li>
+      <li><b>Graphite</b> brushed metal and an amber display</li>
       <li><b>Retro</b> grey bevels and a green LCD</li>
       <li><b>Accent</b> seven presets or any colour</li>
       <li><b>Album art</b> as the window background</li>
       <li><b>Classic</b> Metro, Silver and Slim from Nulloy</li>
-      <li><a href="skins.html"><b>See all nine skins</b> &rarr;</a></li>
+      <li><a href="skins.html"><b>See all ten skins</b> &rarr;</a></li>
     </ul>
     <figure><img src="assets/khoshekh.jpg" width="1600" height="733" alt="TrackDeck in the teal Khoshekh skin with the mirrored visualiser" loading="lazy"><figcaption class="mono"><span>Fig. 4 &mdash; Khoshekh skin, mirrored visualiser</span></figcaption></figure>
   </div>
@@ -312,8 +315,8 @@ scoop install trackdeck/trackdeck</code></pre></li>
   </table>
   <p class="mono soft">Each file has a SHA-256 checksum &middot; <a href="https://github.com/khoshekh-dj/trackdeck/releases">All releases and notes</a></p>
 
-  <!-- SUPPORT -->
-  <div class="side-head" id="support"><h2>Support</h2><span class="mono soft">Optional</span></div>
+  <!-- TIP JAR -->
+  <div class="side-head" id="support"><h2>Tip jar</h2><span class="mono soft">Optional</span></div>
   <div class="support">
     <p>TrackDeck is free, with no ads and no account. If you enjoy listening with it, you can buy me a coffee. It helps keep TrackDeck going.</p>
     <div>
@@ -329,7 +332,7 @@ scoop install trackdeck/trackdeck</code></pre></li>
   <div class="cols">
     <dl>
       <dt>Format</dt><dd>Desktop app, C++ / Qt</dd>
-      <dt>Platforms</dt><dd>macOS 15+ (Apple Silicon), macOS 12+ (Intel), Windows 10/11 (x64)</dd>
+      <dt>Platforms</dt><dd>macOS 15+ (Apple Silicon), macOS 12+ (Intel), Windows 10/11 (x64), Linux (x86-64 AppImage)</dd>
       <dt>Audio</dt><dd>GStreamer, FFmpeg decoders</dd>
       <dt>Tags</dt><dd>TagLib</dd>
       <dt>Tempo</dt><dd>aubio</dd>
@@ -346,7 +349,7 @@ scoop install trackdeck/trackdeck</code></pre></li>
       <p><span class="mono">Key detection</span><a href="https://github.com/c4dm/qm-dsp">QM-DSP</a>, Centre for Digital Music, Queen Mary University of London.</p>
       <p><span class="mono">Screenshots</span>A demo playlist with fictional artists, titles and labels. Cover art generated in the Khoshekh style. The video (Fig. 1) was recorded with tracks from the author's own library.</p>
       <p><span class="mono">Get involved</span><a href="feedback.html">Report a bug or suggest a feature</a> (no account needed; also in TrackDeck's menu as Send Feedback), open an <a href="https://github.com/khoshekh-dj/trackdeck/issues/new">issue on GitHub</a>, or <a href="https://github.com/khoshekh-dj/trackdeck#build-instructions">build it from source</a>.</p>
-      <p><span class="mono">Support</span><a href="https://ko-fi.com/dj_khoshekh" rel="noopener">Buy me a coffee on Ko-fi</a>.</p>
+      <p><span class="mono">Tip jar</span><a href="https://ko-fi.com/dj_khoshekh" rel="noopener">Buy me a coffee on Ko-fi</a>.</p>
     </div>
   </div>
 

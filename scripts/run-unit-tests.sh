@@ -19,7 +19,7 @@ QMAKE=${QMAKE:-qmake}
 JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 
 SUITES="testTrackAnalyzer testBpmDetector testKeyDetector testTrackCache testWaveformCache
-testTrackScanner testTagEditor testTrash testWaveformBuilder"
+testTrackScanner testTagEditor testTrash testWaveformBuilder testPlaybackEngine"
 
 case "$MODE" in
     plain) set -- ;;
@@ -51,9 +51,10 @@ mkdir -p "$BUILD"
 failed=""
 for t in $SUITES; do
     mkdir -p "$BUILD/$t"
-    if ! (cd "$BUILD/$t" && "$QMAKE" "$SRC/tests/$t.pro" "$@" >/dev/null && make -j"$JOBS" >build.log 2>&1); then
+    # qmake's output goes in the log too: a missing pkg-config package fails there
+    if ! (cd "$BUILD/$t" && "$QMAKE" "$SRC/tests/$t.pro" "$@" >build.log 2>&1 && make -j"$JOBS" >>build.log 2>&1); then
         echo "== $t: BUILD FAILED"
-        grep -E "error|warning" "$BUILD/$t/build.log" | head -20
+        grep -E "error|warning|ERROR|not found" "$BUILD/$t/build.log" | head -20
         failed="$failed $t"
         continue
     fi

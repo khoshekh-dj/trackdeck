@@ -19,6 +19,7 @@
 #include <gst/gst.h>
 
 #include <QList>
+#include <QVariantMap>
 #include <QVector>
 
 #include "global.h"
@@ -78,8 +79,18 @@ private:
     bool m_positionPostponed;
     GstState m_gstState;
     gint64 m_durationNsec;
-    bool m_crossfading;
+    bool m_crossfading; // the next track is queued behind the current one
     bool m_nextMediaRequestBlock;
+    bool m_awaitingNextMedia = false; // asking the playlist for the next track right now
+
+    // online radio: the stream is paused while it refills its buffer, and the
+    // station name and "now playing" title come in as tags
+    bool m_targetPlaying = false; // play() was asked for, pause()/stop() since
+    bool m_buffering = false;     // paused by us until the buffer has refilled
+    QVariantMap m_streamTags;
+    bool isStreamPlaying() const;
+    void processStreamTags(GstMessage *msg);
+    void processBuffering(GstMessage *msg);
 
     QString m_currentMedia;
     int m_currentContext;
@@ -109,6 +120,7 @@ public:
     Q_INVOKABLE qreal pitch() const;
 
     void _emitNextMediaRequest();
+    void _setupSource(GstElement *source);
     bool _nextMediaRequestBlocked();
 
 public slots:
@@ -154,6 +166,11 @@ signals:
     void levelsChanged(const QVector<float> &rms, const QVector<float> &peak);
     void stateChanged(N::PlaybackState state);
     void tick(qint64 msec);
+    // a stream's "station", "title", "artist", "genre", "bitrate" (kbps) and "artwork" (a
+    // picture's address), as far as the stream tells them; emitted when one of them changes
+    void streamTagsChanged(const QString &media, const QVariantMap &tags);
+    // a stream's buffer fill in percent while it (re)fills, 100 when playing on
+    void bufferingChanged(int percent);
 };
 
 #endif

@@ -15,6 +15,8 @@
 
 #include "trackInfoWidget.h"
 
+#include "common.h"
+
 #include <QGraphicsOpacityEffect>
 #include <QLayout>
 #include <QMouseEvent>
@@ -190,7 +192,7 @@ void NTrackInfoWidget::updateFileLabels(const QString &file)
     }
     m_trackInfoReader->setSource(file);
 
-    if (!QFileInfo(file).exists()) {
+    if (!NCore::isStream(file) && !QFileInfo(file).exists()) { // a station has no file
         hide();
         return;
     } else {

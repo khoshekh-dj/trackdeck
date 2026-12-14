@@ -24,11 +24,22 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QHeaderView>
+#include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
+#include <QBuffer>
+#include <functional>
+#include <QTreeWidget>
 #include <QProcess>
+
+#include "playlistStorage.h"
+#include "radioStations.h"
+#include "testRadioServer.h"
 #include <QTimer>
 #include <QSettings>
+#include <QStyleOptionComboBox>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -36,10 +47,12 @@
 #include "common.h"
 #include "mainWindow.h"
 #include "multiLineEdit.h"
+#include "playbackEngineInterface.h"
 #include "player.h"
 #include "playlistWidget.h"
 #include "playlistWidgetItem.h"
 #include "preferencesDialog.h"
+#include "tagEditorDialog.h"
 #include "tagReaderInterface.h"
 #include "settings.h"
 #include "skinFileSystem.h"
@@ -54,7 +67,7 @@ Q_IMPORT_PLUGIN(NWidgetCollection)
 static void prepareSettingsDir(const QString &dir, const QString &skin = QString())
 {
     QDir().mkpath(dir);
-    for (const char *sub : {"plugins", "skins"}) {
+    for (const char *sub : {"plugins", "skins", "i18n"}) {
         QString target = QString(N_TEST_APP_DIR "/") + sub;
 #ifdef Q_OS_WIN
         // On Windows the plugin and skin loaders only look next to the program (as in the
@@ -199,6 +212,14 @@ static int runSkinChild(const QString &skin, const QString &screenshot)
 {
     qInstallMessageHandler(childMessageHandler);
     NSkinFileSystem::init(); // as in main.cpp
+    // for screenshots that look like the Mac's: TRACKDECK_SKIN_DEMO_FONT=<points> (the
+    // offscreen platform draws a point at 96 dpi, the Mac at 72, so 13 pt there is 9.75 here)
+    double fontPoints = qEnvironmentVariable("TRACKDECK_SKIN_DEMO_FONT").toDouble();
+    if (fontPoints > 0) {
+        QFont font = QApplication::font();
+        font.setPointSizeF(fontPoints);
+        QApplication::setFont(font);
+    }
     // a message box while starting (no plugins, no skins) would wait for a click forever
     ModalCloser closer;
     NPlayer *player = new NPlayer();
@@ -221,6 +242,35 @@ static int runSkinChild(const QString &skin, const QString &screenshot)
     window->resize(900, 600);
     window->show();
     QTest::qWait(500); // let the skin's script and timers run
+    // for looking at a skin playing a station: TRACKDECK_SKIN_DEMO_URL=<station address>
+    QString station = qEnvironmentVariable("TRACKDECK_SKIN_DEMO_URL");
+    if (!station.isEmpty()) {
+        player->openUrl(station);
+        QTest::qWait(12000);
+    }
+    // for looking at a skin with music in it: TRACKDECK_SKIN_DEMO_DIR=<folder of tracks>
+    // loads them and plays one (silently: the tests play into a fakesink);
+    // TRACKDECK_SKIN_DEMO_ROW=<row> and TRACKDECK_SKIN_DEMO_POS=<0..1> pick the track and
+    // the place in it, TRACKDECK_SKIN_DEMO_SIZE=<width>x<height> the window's size
+    QString demo = qEnvironmentVariable("TRACKDECK_SKIN_DEMO_DIR");
+    if (!demo.isEmpty()) {
+        QStringList size = qEnvironmentVariable("TRACKDECK_SKIN_DEMO_SIZE").split('x');
+        if (size.size() == 2) {
+            window->resize(size.at(0).toInt(), size.at(1).toInt());
+        }
+        QStringList files;
+        for (const QString &name : QDir(demo).entryList(QDir::Files, QDir::Name)) {
+            files << QDir(demo).filePath(name);
+        }
+        player->playlistWidget()->setFiles(files);
+        player->playlistWidget()->playRow(qEnvironmentVariableIntValue("TRACKDECK_SKIN_DEMO_ROW"));
+        QTest::qWait(2500); // the waveform builds and the visualiser moves
+        QString pos = qEnvironmentVariable("TRACKDECK_SKIN_DEMO_POS");
+        if (!pos.isEmpty()) {
+            player->playbackEngine()->setPosition(pos.toDouble());
+            QTest::qWait(1500);
+        }
+    }
     if (!screenshot.isEmpty()) {
         window->grab().save(screenshot);
     }
@@ -230,6 +280,136 @@ static int runSkinChild(const QString &skin, const QString &screenshot)
         fprintf(stderr, "PROBLEM: %s\n", qPrintable(p));
     }
     fflush(stderr); // on Windows unflushed output was lost
+    return g_problems.isEmpty() ? 0 : 1;
+}
+
+// --- child process: start the player in one language ------------------------------------
+
+// Text that doesn't fit its widget: translations are often longer than the English.
+static QStringList clippedTexts(QWidget *root, const QString &where)
+{
+    QStringList clipped;
+    for (QWidget *w : root->findChildren<QWidget *>()) {
+        if (!w->isVisibleTo(root) || w->width() <= 0) {
+            continue;
+        }
+        QString text;
+        if (auto *combo = qobject_cast<QComboBox *>(w)) {
+            // the chosen item's text against the box's text area
+            if (combo->currentText().isEmpty()) {
+                continue;
+            }
+            QStyleOptionComboBox option;
+            option.initFrom(combo);
+            option.editable = combo->isEditable();
+            QRect field = combo->style()->subControlRect(QStyle::CC_ComboBox, &option,
+                                                         QStyle::SC_ComboBoxEditField, combo);
+            int need = combo->fontMetrics().horizontalAdvance(combo->currentText());
+            if (need > field.width() + 1) {
+                clipped << QString("%1: \"%2\" needs %3 px wide, has %4")
+                               .arg(where, combo->currentText()).arg(need).arg(field.width());
+            }
+            continue;
+        }
+        if (auto *label = qobject_cast<QLabel *>(w)) {
+            if (label->wordWrap() || label->textFormat() == Qt::RichText || !label->pixmap(Qt::ReturnByValue).isNull()) {
+                continue;
+            }
+            text = label->text();
+        } else if (auto *button = qobject_cast<QAbstractButton *>(w)) {
+            text = button->text();
+        } else {
+            continue;
+        }
+        if (text.trimmed().isEmpty()) {
+            continue;
+        }
+        QSize need = w->minimumSizeHint();
+        if (need.width() > w->width() + 1) {
+            clipped << QString("%1: \"%2\" needs %3 px wide, has %4")
+                           .arg(where, text).arg(need.width()).arg(w->width());
+        } else if (need.height() > w->height() + 1) {
+            clipped << QString("%1: \"%2\" needs %3 px high, has %4")
+                           .arg(where, text).arg(need.height()).arg(w->height());
+        }
+    }
+    return clipped;
+}
+
+static int runLanguageChild(const QString &language, const QString &outDir)
+{
+    qInstallMessageHandler(childMessageHandler);
+    NSkinFileSystem::init();
+    ModalCloser closer;
+    NPlayer *player = new NPlayer();
+    for (const QString &text : closer.seen) {
+        g_problems << "message box: " + text;
+    }
+    QDir().mkpath(outDir);
+
+    // the translation is in use: some of these strings, which every translation has, come
+    // out different (one may be the same word, "General" in Spanish)
+    const QList<QPair<const char *, const char *>> samples = {
+        {"PreferencesDialog", "General"}, {"PreferencesDialog", "Keyboard"},
+        {"PreferencesDialog", "Track Information"}, {"NPlayer", "Add Files"},
+        {"NPreferencesDialog", "Cancel"}, {"NPlaylistWidget", "Drop media here"}};
+    QString translated;
+    for (const auto &s : samples) {
+        QString t = QCoreApplication::translate(s.first, s.second);
+        if (t != s.second) {
+            translated = t;
+        }
+    }
+    if (NSettings::instance()->value("Language").toString() != language) {
+        g_problems << QString("expected %1, got %2")
+                          .arg(language, NSettings::instance()->value("Language").toString());
+    } else if (language != "en" && translated.isEmpty()) {
+        g_problems << "the translation wasn't loaded";
+    } else if (language == "en" && !translated.isEmpty()) {
+        g_problems << "a translation was loaded: \"" + translated + "\"";
+    }
+
+    NMainWindow *window = player->mainWindow();
+    window->resize(900, 600);
+    window->show();
+    QTest::qWait(300);
+    window->grab().save(outDir + "/window.png");
+
+    // every menu of the player (the context menu and its submenus, the File menu, ...)
+    int m = 0;
+    for (QMenu *menu : player->findChildren<QMenu *>()) {
+        if (menu->actions().isEmpty()) {
+            continue;
+        }
+        menu->ensurePolished();
+        menu->adjustSize();
+        menu->grab().save(QString("%1/menu-%2.png").arg(outDir).arg(++m));
+    }
+
+    // Preferences, every page
+    QStringList clipped;
+    {
+        NPreferencesDialog dialog(player);
+        dialog.show();
+        QTest::qWait(100);
+        QTabWidget *tabs = dialog.findChild<QTabWidget *>();
+        for (int i = 0; tabs && i < tabs->count(); ++i) {
+            tabs->setCurrentIndex(i);
+            QTest::qWait(50);
+            dialog.grab().save(QString("%1/preferences-%2.png").arg(outDir).arg(i + 1));
+            clipped << clippedTexts(tabs->widget(i), "Preferences > " + tabs->tabText(i));
+        }
+        dialog.hide();
+    }
+    for (const QString &c : clipped) {
+        fprintf(stderr, "CLIPPED: %s\n", qPrintable(c));
+    }
+
+    delete player;
+    for (const QString &p : g_problems) {
+        fprintf(stderr, "PROBLEM: %s\n", qPrintable(p));
+    }
+    fflush(stderr);
     return g_problems.isEmpty() ? 0 : 1;
 }
 
@@ -365,6 +545,77 @@ private slots:
         }
     }
 
+    // --- languages ------------------------------------------------------------------------
+
+    void everyLanguageLoads_data()
+    {
+        QTest::addColumn<QString>("language");
+        QDir i18n(QString(N_TEST_APP_DIR "/i18n"));
+        QStringList files = i18n.entryList({"*.qm"}, QDir::Files, QDir::Name);
+        QVERIFY2(!files.isEmpty(), "no built translations: build the app first");
+        for (const QString &file : files) {
+            QString language = QFileInfo(file).completeBaseName().section('_', 0, 0);
+            QTest::newRow(qPrintable(language)) << language;
+        }
+    }
+
+    // each translation, chosen in Preferences: it loads, and Preferences' text fits
+    void everyLanguageLoads()
+    {
+        QFETCH(QString, language);
+        QString settingsDir = m_dir.filePath("language-" + language);
+        prepareSettingsDir(settingsDir);
+        {
+            QString binary = QFileInfo(QCoreApplication::applicationFilePath()).completeBaseName();
+            QSettings cfg(settingsDir + "/" + binary + ".cfg", QSettings::IniFormat);
+            cfg.setValue("Language", language);
+            cfg.setValue("LanguageChosen", true);
+        }
+        QString shots = m_dir.filePath("language-" + language + "-shots");
+        QString output;
+        int code = runChild({"--child-language", language, shots}, settingsDir, &output);
+        QStringList clipped;
+        for (const QString &line : output.split('\n')) {
+            if (line.startsWith("CLIPPED: ")) {
+                clipped << line.mid(9);
+            }
+        }
+        if (code != 0) {
+            qWarning().noquote() << output;
+        }
+        QCOMPARE(code, 0);
+        QVERIFY2(clipped.isEmpty(), qPrintable("text cut off:\n" + clipped.join("\n")));
+        QString keep = qEnvironmentVariable("TRACKDECK_TEST_SCREENSHOTS");
+        if (!keep.isEmpty()) {
+            QString dir = keep + "/languages/" + language;
+            QDir().mkpath(dir);
+            for (const QString &png : QDir(shots).entryList({"*.png"}, QDir::Files)) {
+                QFile::remove(dir + "/" + png);
+                QFile::copy(shots + "/" + png, dir + "/" + png);
+            }
+        }
+    }
+
+    // a language saved by an older version, which followed the system without asking, no
+    // longer applies: partial translations are only used when chosen in Preferences
+    void anUnchosenPartialTranslationIsNotUsed()
+    {
+        QString settingsDir = m_dir.filePath("language-unchosen");
+        prepareSettingsDir(settingsDir);
+        {
+            QString binary = QFileInfo(QCoreApplication::applicationFilePath()).completeBaseName();
+            QSettings cfg(settingsDir + "/" + binary + ".cfg", QSettings::IniFormat);
+            cfg.setValue("Language", "de");
+        }
+        QString output;
+        int code = runChild({"--child-language", "en", m_dir.filePath("language-unchosen-shots")},
+                            settingsDir, &output);
+        if (code != 0) {
+            qWarning().noquote() << output;
+        }
+        QCOMPARE(code, 0);
+    }
+
     // --- Preferences and menus, with one player in this process --------------------------
 
     void startPlayer()
@@ -374,6 +625,23 @@ private slots:
         m_player = new NPlayer();
         QVERIFY2(closer.seen.isEmpty(), qPrintable("message box: " + closer.seen.join(" | ")));
         QVERIFY(m_player->mainWindow());
+    }
+
+    // started in dark mode, the drop-downs got white text; when the system turns light the
+    // text must follow, not stay white on the light buttons
+    void dropDownTextStaysReadableAfterALightDarkSwitch()
+    {
+        QPalette system = QApplication::palette(); // the offscreen system's: light
+        QPalette leftOver = system;
+        leftOver.setColor(QPalette::ButtonText, Qt::white);
+        leftOver.setColor(QPalette::Disabled, QPalette::ButtonText, Qt::white);
+        QApplication::setPalette(leftOver);
+
+        m_player->refreshPalette();
+        QPalette now = QApplication::palette();
+        QCOMPARE(now.color(QPalette::ButtonText), system.color(QPalette::ButtonText));
+        QVERIFY(qAbs(now.color(QPalette::Button).lightness() -
+                     now.color(QPalette::ButtonText).lightness()) >= 100);
     }
 
     void everyPreferencesFieldHasASetting()
@@ -505,6 +773,547 @@ private slots:
         QVERIFY(!stop->isVisible());
     }
 
+
+    // --- the tag editor window ----------------------------------------------------------
+
+private:
+    QMap<QString, QStringList> tagsOf(const QString &file)
+    {
+        NTagReaderInterface *reader = m_player->tagReader();
+        reader->setSource(file);
+        QMap<QString, QStringList> tags = reader->getTags();
+        reader->setSource("");
+        return tags;
+    }
+
+    // types into a field as a person does (the editor reacts to edits, not to setText)
+    static void retype(QLineEdit *field, const QString &text)
+    {
+        QVERIFY(field);
+        field->setFocus();
+        field->selectAll();
+        QTest::keyClick(field, Qt::Key_Backspace);
+        QTest::keyClicks(field, text);
+    }
+
+    static QAbstractButton *button(NTagEditorDialog &dialog, QDialogButtonBox::StandardButton which)
+    {
+        return dialog.findChild<QDialogButtonBox *>("buttonBox")->button(which);
+    }
+
+private slots:
+    void tagEditorSavesAnEditedTitle()
+    {
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", false);
+        QString file = makeTrack({{"TITLE", {"Old Title"}}, {"ARTIST", {"Someone"}}});
+        NTagEditorDialog dialog({file}, m_player->mainWindow());
+        QVERIFY(dialog.isValid());
+        dialog.show();
+        QLineEdit *title = dialog.findChild<QLineEdit *>("titleTagLineEdit");
+        QVERIFY(title);
+        QCOMPARE(title->text(), QString("Old Title"));
+        QVERIFY(!button(dialog, QDialogButtonBox::Save)->isEnabled()); // nothing to save yet
+
+        retype(title, "New Title");
+        QVERIFY(button(dialog, QDialogButtonBox::Save)->isEnabled());
+        button(dialog, QDialogButtonBox::Save)->click();
+        QCOMPARE(dialog.savedFiles(), QStringList() << file);
+        QMap<QString, QStringList> tags = tagsOf(file);
+        QCOMPARE(tags.value("TITLE"), QStringList() << "New Title");
+        QCOMPARE(tags.value("ARTIST"), QStringList() << "Someone"); // the rest is kept
+    }
+
+    void tagEditorRevertAndCloseLeaveTheFileAlone()
+    {
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", false);
+        QString file = makeTrack({{"TITLE", {"Keep Me"}}});
+        {
+            NTagEditorDialog dialog({file}, m_player->mainWindow());
+            dialog.show();
+            QLineEdit *title = dialog.findChild<QLineEdit *>("titleTagLineEdit");
+            retype(title, "Changed");
+            button(dialog, QDialogButtonBox::Reset)->click(); // Revert
+            QCOMPARE(title->text(), QString("Keep Me"));
+            QVERIFY(!button(dialog, QDialogButtonBox::Save)->isEnabled());
+            retype(title, "Changed again");
+            dialog.reject(); // closed without saving
+            QVERIFY(dialog.savedFiles().isEmpty());
+        }
+        QCOMPARE(tagsOf(file).value("TITLE"), QStringList() << "Keep Me");
+    }
+
+    void tagEditorCancelInTheQuestionDoesNotSave()
+    {
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", true);
+        QString file = makeTrack({{"TITLE", {"Keep Me Too"}}});
+        {
+            NTagEditorDialog dialog({file}, m_player->mainWindow());
+            dialog.show();
+            retype(dialog.findChild<QLineEdit *>("titleTagLineEdit"), "Changed");
+            ModalCloser closer; // answers Cancel to "Do you want to save your changes?"
+            button(dialog, QDialogButtonBox::Save)->click();
+            QCOMPARE(closer.seen.size(), 1);
+            QVERIFY(dialog.savedFiles().isEmpty());
+        }
+        QCOMPARE(tagsOf(file).value("TITLE"), QStringList() << "Keep Me Too");
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", false);
+    }
+
+    // several tracks: shared values are shown, different ones are marked, and saving
+    // changes only the field that was edited, on every track
+    void tagEditorOnSeveralTracksChangesOnlyTheEditedField()
+    {
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", false);
+        QStringList files = {
+            makeTrack({{"TITLE", {"One"}}, {"ARTIST", {"Same"}}, {"GENRE", {"Techno"}}}),
+            makeTrack({{"TITLE", {"Two"}}, {"ARTIST", {"Same"}}, {"GENRE", {"House"}}})};
+        NTagEditorDialog dialog(files, m_player->mainWindow());
+        QVERIFY(dialog.isValid());
+        dialog.show();
+        QLineEdit *artist = dialog.findChild<QLineEdit *>("artistTagLineEdit");
+        QLineEdit *title = dialog.findChild<QLineEdit *>("titleTagLineEdit");
+        QLineEdit *genre = dialog.findChild<QLineEdit *>("genreTagLineEdit");
+        QLineEdit *album = dialog.findChild<QLineEdit *>("albumTagLineEdit");
+        QVERIFY(artist && title && genre && album);
+        QCOMPARE(artist->text(), QString("Same"));
+        QCOMPARE(genre->text(), QString()); // differs: left empty, marked
+        QCOMPARE(genre->placeholderText(), QString("(various)"));
+        QVERIFY(!title->isEnabled()); // a title is per track
+
+        retype(album, "Compilation");
+        button(dialog, QDialogButtonBox::Save)->click();
+        QCOMPARE(dialog.savedFiles().size(), 2);
+        QCOMPARE(tagsOf(files.at(0)).value("ALBUM"), QStringList() << "Compilation");
+        QCOMPARE(tagsOf(files.at(1)).value("ALBUM"), QStringList() << "Compilation");
+        // the fields not edited keep each track's own value
+        QCOMPARE(tagsOf(files.at(0)).value("GENRE"), QStringList() << "Techno");
+        QCOMPARE(tagsOf(files.at(1)).value("GENRE"), QStringList() << "House");
+        QCOMPARE(tagsOf(files.at(0)).value("TITLE"), QStringList() << "One");
+        QCOMPARE(tagsOf(files.at(1)).value("TITLE"), QStringList() << "Two");
+        QCOMPARE(tagsOf(files.at(1)).value("ARTIST"), QStringList() << "Same");
+    }
+
+    // through the player, as the menu opens it: the playlist shows the saved title
+    void tagEditorSavesShowInThePlaylist()
+    {
+        NSettings::instance()->setValue("DisplayTagEditorConfirmDialog", false);
+        QString file = makeTrack({{"TITLE", {"Before"}}});
+        playlist()->setFiles({file});
+        int title = column("Title");
+        QCOMPARE(settledColumn(title), QStringList() << "Before");
+
+        bool edited = false;
+        QTimer::singleShot(200, this, [&]() {
+            auto *dialog = qobject_cast<NTagEditorDialog *>(QApplication::activeModalWidget());
+            if (!dialog) {
+                return;
+            }
+            retype(dialog->findChild<QLineEdit *>("titleTagLineEdit"), "After");
+            button(*dialog, QDialogButtonBox::Save)->click();
+            edited = true;
+            dialog->accept();
+        });
+        QElapsedTimer t;
+        t.start();
+        m_player->showTagEditor({file}); // modal: returns when the timer closed it
+        QVERIFY2(edited, "the tag editor didn't open");
+        QVERIFY(t.elapsed() < 10000);
+        QCOMPARE(settledColumn(title, {"After"}), QStringList() << "After");
+        playlist()->setFiles({});
+    }
+
+    // --- playing through a playlist ----------------------------------------------------
+
+private:
+    int playingRow()
+    {
+        NPlaylistWidgetItem *item = playlist()->playingItem();
+        return item ? playlist()->row(item) : -1;
+    }
+
+    // a playlist of tracks of these lengths, with the player settings the tests expect
+    QStringList playlistOf(const QList<double> &seconds)
+    {
+        NSettings::instance()->setValue("QuitWhenFinished", false);
+        NSettings::instance()->setValue("LoopPlaylist", false);
+        playlist()->setRepeatMode(false);
+        QStringList files;
+        for (double s : seconds) {
+            files << makeTrack({}, s);
+        }
+        playlist()->setFiles(files);
+        return files;
+    }
+
+    QStringList m_started; // files the engine started, in order
+
+public slots: // not a test: QtTest only runs private slots
+    void recordStarted(const QString &file, int)
+    {
+        if (!file.isEmpty()) {
+            m_started << file;
+        }
+    }
+
+private:
+    void stopPlaying()
+    {
+        m_player->playbackEngine()->stop();
+        playlist()->setRepeatMode(false);
+        playlist()->setFiles({});
+        QTest::qWait(100);
+    }
+
+private slots:
+    void nextAndPreviousMoveThroughThePlaylist()
+    {
+        playlistOf({5, 5, 5});
+        playlist()->playRow(0);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 5000);
+        QCOMPARE(playingRow(), 0);
+        playlist()->playNextItem();
+        QTRY_COMPARE(playingRow(), 1);
+        playlist()->playNextItem();
+        QTRY_COMPARE(playingRow(), 2);
+        playlist()->playPrevItem();
+        QTRY_COMPARE(playingRow(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 5000);
+        stopPlaying();
+    }
+
+    void eachTrackIsFollowedByTheNextUntilTheEnd_data()
+    {
+        QTest::addColumn<double>("seconds");
+        QTest::newRow("handed over before the end") << 1.5;
+        QTest::newRow("short, played after the end") << 0.4; // under a second: no hand-over
+    }
+
+    void eachTrackIsFollowedByTheNextUntilTheEnd()
+    {
+        QFETCH(double, seconds);
+        playlistOf({seconds, seconds, seconds});
+        bool finished = false;
+        QMetaObject::Connection c = connect(playlist(), &NPlaylistWidget::playlistFinished,
+                                            this, [&]() { finished = true; });
+        playlist()->playRow(0);
+        QTRY_COMPARE_WITH_TIMEOUT(playingRow(), 1, 8000);
+        QTRY_COMPARE_WITH_TIMEOUT(playingRow(), 2, 8000);
+        QTRY_VERIFY_WITH_TIMEOUT(finished, 8000);
+        disconnect(c);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackStopped, 2000);
+        stopPlaying();
+    }
+
+    void repeatPlaysTheSameTrackAgain_data() { eachTrackIsFollowedByTheNextUntilTheEnd_data(); }
+
+    void repeatPlaysTheSameTrackAgain()
+    {
+        QFETCH(double, seconds);
+        QStringList files = playlistOf({seconds, 5});
+        m_started.clear();
+        // the interface has no Q_OBJECT of its own: connect by signature
+        QVERIFY(connect(m_player->playbackEngine(), SIGNAL(mediaChanged(QString, int)), this,
+                        SLOT(recordStarted(QString, int))));
+        playlist()->setRepeatMode(true);
+        playlist()->playRow(0);
+        QTRY_VERIFY_WITH_TIMEOUT(m_started.count(files.at(0)) >= 3 || m_started.contains(files.at(1)),
+                                 int(seconds * 4000) + 4000);
+        disconnect(m_player->playbackEngine(), SIGNAL(mediaChanged(QString, int)), this,
+                   SLOT(recordStarted(QString, int)));
+        QVERIFY2(!m_started.contains(files.at(1)), "repeat went on to the next track");
+        QCOMPARE(playingRow(), 0);
+        stopPlaying();
+    }
+
+    // the missing track is the one marked as failed (it was the track before it)
+    void aMissingTrackIsMarkedAsFailed()
+    {
+        QStringList files = playlistOf({5, 5, 5});
+        QVERIFY(QFile::remove(files.at(1)));
+        playlist()->playRow(0);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 5000);
+        playlist()->playNextItem();
+        QTRY_VERIFY_WITH_TIMEOUT(playlist()->itemAtRow(1)->data(N::FailedRole).toBool(), 5000);
+        QVERIFY(!playlist()->itemAtRow(0)->data(N::FailedRole).toBool());
+        QCOMPARE(playingRow(), 1);
+        stopPlaying();
+    }
+
+    // --- online radio, from a test station on 127.0.0.1 -----------------------------------
+
+    void aRadioStationPlaysAndShowsWhatItPlays()
+    {
+        stopPlaying();
+        TestRadioServer radio;
+        m_player->openUrl(radio.url());
+        QCOMPARE(playlist()->count(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 8000);
+        QCOMPARE(playingRow(), 0);
+
+        // the row takes the station's name; the player shows what it plays
+        QTRY_COMPARE_WITH_TIMEOUT(playlist()->itemAtRow(0)->text(), QString("Test Radio"), 8000);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->trackInfo("%a - %t"), QString("Test Artist - First Song"),
+                                  8000);
+        QCOMPARE(m_player->trackInfo("%A"), QString("Test Radio"));
+        QCOMPARE(m_player->trackInfo("{%d|live}"), QString("live")); // no length
+
+        radio.title = "Other Artist - Second Song";
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->trackInfo("%t"), QString("Second Song"), 8000);
+        // what "Copy Artist - Title" and "Search Online" use
+        QCOMPARE(m_player->trackName(radio.url()), QString("Other Artist - Second Song"));
+
+        // opening it again plays the row it already has
+        m_player->openUrl(radio.url());
+        QCOMPARE(playlist()->count(), 1);
+        QVERIFY(!playlist()->itemAtRow(0)->data(N::FailedRole).toBool());
+        stopPlaying();
+    }
+
+    static QByteArray png(const QColor &color)
+    {
+        QImage image(60, 60, QImage::Format_RGB32);
+        image.fill(color);
+        QByteArray data;
+        QBuffer buffer(&data);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        return data;
+    }
+
+    QColor coverColor() const
+    {
+        QImage cover = m_player->currentCover();
+        return cover.isNull() ? QColor() : cover.pixelColor(cover.width() / 2, cover.height() / 2);
+    }
+
+    // a Radio.co station: the artwork of the song playing is on the station's status page
+    void aRadioCoStationShowsTheSongsArtwork()
+    {
+        stopPlaying();
+        TestRadioServer radio;
+        auto status = [&radio](const QString &title, const QString &art) {
+            radio.files["/stations/s1a2b3c/status"] = qMakePair(
+                QByteArray("application/json"),
+                QString("{\"status\":\"online\",\"current_track\":{\"title\":\"%1\","
+                        "\"artwork_url\":\"%2.small\",\"artwork_url_large\":\"%2\"}}")
+                    .arg(title, art)
+                    .toUtf8());
+        };
+        radio.files["/art/red.png"] = qMakePair(QByteArray("image/png"), png(Qt::red));
+        radio.files["/art/blue.png"] = qMakePair(QByteArray("image/png"), png(Qt::blue));
+        status(radio.title, radio.url("/art/red.png"));
+        qputenv("TRACKDECK_RADIOCO_TEST_HOST", QString("127.0.0.1:%1").arg(QUrl(radio.url()).port()).toUtf8());
+
+        m_player->openUrl(radio.url("/s1a2b3c/listen"));
+        QTRY_COMPARE_WITH_TIMEOUT(coverColor(), QColor(Qt::red), 15000);
+
+        // the next song; the status page catches up a moment later
+        radio.title = "Second Artist - Blue Song";
+        QTest::qWait(1500);
+        status(radio.title, radio.url("/art/blue.png"));
+        QTRY_COMPARE_WITH_TIMEOUT(coverColor(), QColor(Qt::blue), 20000);
+
+        stopPlaying();
+        qunsetenv("TRACKDECK_RADIOCO_TEST_HOST");
+    }
+
+    // a station that sends its artwork's address with the title (ICY StreamUrl)
+    void aStationsOwnArtworkIsShown()
+    {
+        stopPlaying();
+        TestRadioServer radio;
+        radio.files["/art/green.png"] = qMakePair(QByteArray("image/png"), png(Qt::green));
+        m_player->openUrl(radio.url());
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->trackInfo("%t"), QString("First Song"), 15000);
+        QVERIFY(m_player->currentCover().isNull()); // none sent: no cover
+
+        radio.streamUrl = radio.url("/art/green.png");
+        radio.title = "Green Artist - Green Song";
+        QTRY_COMPARE_WITH_TIMEOUT(coverColor(), QColor(Qt::green), 15000);
+
+        // and back to a track: the station's artwork goes
+        stopPlaying();
+        playlistOf({5});
+        playlist()->playRow(0);
+        QTRY_VERIFY_WITH_TIMEOUT(m_player->currentCover().isNull(), 5000);
+        stopPlaying();
+    }
+
+    // runs `act` on the next modal dialog, once it's open (exec() blocks the test meanwhile)
+    void whenModal(std::function<void(QWidget *)> act)
+    {
+        QTimer *timer = new QTimer(this);
+        connect(timer, &QTimer::timeout, this, [timer, act]() {
+            if (QWidget *modal = QApplication::activeModalWidget()) {
+                timer->stop();
+                timer->deleteLater();
+                act(modal);
+            }
+        });
+        timer->start(20);
+    }
+
+    QMenu *stationsMenu()
+    {
+        for (QMenu *menu : m_player->mainWindow()->findChildren<QMenu *>("RadioStationsMenu")) {
+            return menu;
+        }
+        return nullptr;
+    }
+
+    QStringList stationsMenuTexts()
+    {
+        QStringList texts;
+        QMenu *menu = stationsMenu();
+        emit menu->aboutToShow(); // filled when it opens
+        for (QAction *action : menu->actions()) {
+            texts << action->text();
+        }
+        return texts;
+    }
+
+    // the stations listened to are kept, with a name, for the Radio Stations menu
+    void stationsAreKeptForTheRadioStationsMenu()
+    {
+        stopPlaying();
+        NSettings::instance()->setValue("RadioStations", QStringList());
+        QVERIFY(stationsMenu());
+        QCOMPARE(stationsMenuTexts().first(), QString("No stations yet"));
+
+        // named in the Open URL dialog: the station's own name doesn't replace it
+        TestRadioServer named;
+        whenModal([&named](QWidget *dialog) {
+            dialog->findChild<QLineEdit *>("urlLineEdit")->setText(named.url("/a"));
+            dialog->findChild<QLineEdit *>("stationNameLineEdit")->setText("My Station");
+            qobject_cast<QDialog *>(dialog)->accept();
+        });
+        m_player->showOpenUrlDialog();
+        QCOMPARE(NRadioStations::list().size(), 1);
+        QCOMPARE(NRadioStations::list().first().name, QString("My Station"));
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->trackInfo("%A"), QString("Test Radio"), 15000);
+        QCOMPARE(NRadioStations::find(named.url("/a")).name, QString("My Station"));
+        QCOMPARE(playlist()->itemAtRow(0)->text(), QString("My Station"));
+        stopPlaying();
+
+        // not named: it takes the station's own name once the station says it
+        TestRadioServer other;
+        other.stationName = "Other Radio";
+        m_player->openUrl(other.url("/b"));
+        QTRY_COMPARE_WITH_TIMEOUT(NRadioStations::list().first().name, QString("Other Radio"), 15000);
+        QCOMPARE(NRadioStations::list().size(), 2);
+        stopPlaying();
+
+        // the menu: most recent first, then Open URL and Edit Stations
+        QStringList texts = stationsMenuTexts();
+        QCOMPARE(texts.mid(0, 2), QStringList() << "Other Radio" << "My Station");
+        QVERIFY(texts.contains("Edit Stations..."));
+        // a click plays it again, with its name
+        for (QAction *action : stationsMenu()->actions()) {
+            if (action->text() == "My Station") {
+                action->trigger();
+            }
+        }
+        QTRY_COMPARE(playingRow(), 0);
+        QCOMPARE(playlist()->itemAtRow(0)->data(N::PathRole).toString(), named.url("/a"));
+        QCOMPARE(playlist()->itemAtRow(0)->text(), QString("My Station"));
+        QCOMPARE(NRadioStations::list().first().url, named.url("/a")); // back on top
+        stopPlaying();
+
+        // Edit Stations: rename one, remove the other
+        whenModal([&named, &other](QWidget *dialog) {
+            QTreeWidget *tree = dialog->findChild<QTreeWidget *>("stationsTree");
+            QCOMPARE(tree->topLevelItemCount(), 2);
+            for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+                QTreeWidgetItem *item = tree->topLevelItem(i);
+                if (item->text(1) == other.url("/b")) {
+                    item->setText(0, "Renamed Radio");
+                } else {
+                    tree->setCurrentItem(item);
+                    item->setSelected(true);
+                }
+            }
+            dialog->findChild<QPushButton *>("removeStationButton")->click();
+            qobject_cast<QDialog *>(dialog)->reject();
+        });
+        m_player->showEditStationsDialog();
+        QCOMPARE(NRadioStations::list().size(), 1);
+        QCOMPARE(NRadioStations::list().first().name, QString("Renamed Radio"));
+        QVERIFY(NRadioStations::list().first().named);
+        QVERIFY(NRadioStations::find(named.url("/a")).url.isEmpty());
+
+        // at most 30 kept
+        for (int i = 0; i < 35; ++i) {
+            NRadioStations::remember(QString("http://radio%1.example/live").arg(i), QString(), false);
+        }
+        QCOMPARE(NRadioStations::list().size(), NRadioStations::Max);
+        QCOMPARE(NRadioStations::list().first().url, QString("http://radio34.example/live"));
+        NSettings::instance()->setValue("RadioStations", QStringList());
+    }
+
+    void aStationFileOpensItsStation()
+    {
+        stopPlaying();
+        TestRadioServer radio;
+        radio.stationName = "Station From File";
+
+        // a .pls file opened like a track (from Finder, Explorer or the command line)
+        QString pls = m_dir.filePath("station.pls");
+        QFile f(pls);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(radio.pls());
+        f.close();
+        m_player->readMessage(pls);
+        QTRY_COMPARE(playlist()->count(), 1);
+        QCOMPARE(playlist()->itemAtRow(0)->data(N::PathRole).toString(), radio.url());
+        QCOMPARE(playlist()->itemAtRow(0)->text(), QString("Station From File"));
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 8000);
+        stopPlaying();
+
+        // and the same file at a web address, as Open URL gets it
+        m_player->openUrl(radio.url("/listen.pls"));
+        QTRY_COMPARE_WITH_TIMEOUT(playlist()->count(), 1, 8000);
+        QCOMPARE(playlist()->itemAtRow(0)->data(N::PathRole).toString(), radio.url());
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 8000);
+        stopPlaying();
+    }
+
+    void aSavedPlaylistKeepsItsStations()
+    {
+        NPlaylistDataItem station("https://radio.example.com/live");
+        station.title = "Example, the Station"; // a comma in the name
+        station.duration = 0;
+        NPlaylistDataItem track(makeTrack({}, 1));
+        QString m3u = m_dir.filePath("with-station.m3u8");
+        NPlaylistStorage::writeM3u(m3u, {station, track}, N::ExtM3u);
+
+        QFile f(m3u);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QString text = QString::fromUtf8(f.readAll());
+        QVERIFY2(text.contains("#EXTINF:-1,Example, the Station\nhttps://radio.example.com/live\n"),
+                 qPrintable(text));
+
+        QList<NPlaylistDataItem> read = NPlaylistStorage::readM3u(m3u);
+        QCOMPARE(read.size(), 2);
+        QCOMPARE(read.at(0).path, QString("https://radio.example.com/live"));
+        QCOMPARE(read.at(0).title, QString("Example, the Station"));
+        QVERIFY(!read.at(0).failed);
+
+        // the same station added twice is one row
+        QList<NPlaylistDataItem> items = read;
+        QCOMPARE(NPlaylistStorage::appendNew(items, {station}), 1);
+
+        // and a station list from a web site, in both formats
+        QList<NPlaylistDataItem> pls = NPlaylistStorage::parseStationList(
+            "[playlist]\r\nNumberOfEntries=2\r\nFile1=http://a.example/1\r\nTitle1=One\r\n"
+            "File2=http://b.example/2\r\nFile3=relative/file.mp3\r\nVersion=2\r\n");
+        QCOMPARE(pls.size(), 2);
+        QCOMPARE(pls.at(0).title, QString("One"));
+        QCOMPARE(pls.at(1).title, QString("b.example/2"));
+        QList<NPlaylistDataItem> list = NPlaylistStorage::parseStationList(
+            "#EXTM3U\n#EXTINF:-1 tvg-logo=\"x.png\",Two\nhttps://c.example/stream\n");
+        QCOMPARE(list.size(), 1);
+        QCOMPARE(list.at(0).title, QString("Two"));
+    }
 
     // --- the playlist window -------------------------------------------------------------
 
@@ -681,10 +1490,17 @@ int main(int argc, char *argv[])
         QApplication app(argc, argv);
         return runSkinChild(args.value(child + 1), args.value(child + 2));
     }
+    child = args.indexOf("--child-language");
+    if (child > 0) {
+        QApplication app(argc, argv);
+        return runLanguageChild(args.value(child + 1), args.value(child + 2));
+    }
 
     // the test process itself never uses the real settings either
     QTemporaryDir own;
     qputenv("TRACKDECK_SETTINGS_DIR", own.path().toLocal8Bit());
+    // play into nothing, at real speed: CI machines have no sound card
+    qputenv("TRACKDECK_AUDIO_SINK", "fakesink");
     QApplication app(argc, argv);
     // sorting follows the language; test with one (a bare container has none)
     QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));

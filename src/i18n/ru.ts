@@ -1,20 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.0" language="ru">
+<TS version="2.1" language="ru">
 <context>
     <name>NAboutDialog</name>
     <message>
-        <location filename="../aboutDialog.cpp" line="+50"/>
+        <location filename="../aboutDialog.cpp" line="+52"/>
         <source>Version: </source>
         <translation>Версия: </translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+2"/>
+        <source>Based on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>by Sergey Vlasov, modified by Khoshekh.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Licences of bundled third-party components are included with the application</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>About </source>
+        <translation type="unfinished">О программе </translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Common</source>
         <translation>Общие</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+30"/>
         <source>Thanks</source>
         <translation>Благодарности</translation>
     </message>
@@ -29,207 +49,734 @@
         <translation>Лицензия</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+40"/>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
 </context>
 <context>
-    <name>NPlayer</name>
+    <name>NActionManager</name>
     <message>
-        <location filename="../player.cpp" line="+148"/>
+        <location filename="../actionManager.cpp" line="+67"/>
+        <location line="+8"/>
+        <source>Window</source>
+        <translation type="unfinished">Окно</translation>
+    </message>
+    <message>
+        <location line="-7"/>
+        <location line="+5"/>
+        <source>Playlist</source>
+        <translation type="unfinished">Плейлист</translation>
+    </message>
+    <message>
+        <location line="-2"/>
+        <source>File</source>
+        <translation type="unfinished">Файл</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Controls</source>
+        <translation type="unfinished">Управление</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>Show / Hide</source>
-        <translation>Скрыть / показать</translation>
+        <translation type="unfinished">Скрыть / показать</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Toggle window visibility</source>
-        <translation>Скрыть или показать главное окно</translation>
+        <translation type="unfinished">Скрыть или показать главное окно</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+12"/>
+        <source>Play</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Start playback</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Pause</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Pause playback</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Play / Pause</source>
-        <translation>Старт / пауза</translation>
+        <translation type="unfinished">Старт / Пауза</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Toggle playback</source>
-        <translation>Старт или поставить на паузу</translation>
+        <translation type="unfinished">Старт или поставить на паузу</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+11"/>
         <source>Stop</source>
-        <translation>Стоп</translation>
+        <translation type="unfinished">Стоп</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Stop playback</source>
-        <translation>Остановить проигрывание</translation>
+        <translation type="unfinished">Остановить проигрывание</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+12"/>
         <source>Previous</source>
-        <translation>Предыдущий</translation>
+        <translation type="unfinished">Предыдущий</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Play previous track in playlist</source>
-        <translation>Переключить на предыдущий трек в плейлисте</translation>
+        <translation type="unfinished">Переключить на предыдущий трек в плейлисте</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+12"/>
         <source>Next</source>
-        <translation>Следующий</translation>
+        <translation type="unfinished">Следующий</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Play next track in playlist</source>
-        <translation>Переключить на следующий трек в плейлисте</translation>
+        <translation type="unfinished">Переключить на следующий трек в плейлисте</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>Preferences...</source>
-        <translation>Настройки...</translation>
+        <location line="+13"/>
+        <source>Add Files...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>Exit</source>
-        <translation>Выход</translation>
+        <location line="+9"/>
+        <source>Add Directory...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>Add Files</source>
-        <translation>Добавить файлы</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Add Directory</source>
-        <translation>Добавить директорию</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Save Playlist</source>
-        <translation>Сохранить плейлист</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Show Cover Art</source>
-        <translation>Показывать обложку</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>About</source>
-        <translation>О программе</translation>
+        <location line="+9"/>
+        <source>Open URL...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
+        <source>Play an online radio station from its web address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <location line="+12"/>
+        <source>No stations yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-8"/>
+        <source>Edit Stations...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Radio Stations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Open Playlist...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Open a saved playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <location line="+5"/>
+        <source>No recent playlists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Open Recent Playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Save Playlist</source>
+        <translation type="unfinished">Сохранить плейлист</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Save the list to its playlist file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Save Playlist As...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Preferences...</source>
+        <translation type="unfinished">Настройки...</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Show Cover Art</source>
+        <translation type="unfinished">Показывать обложку</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Show Playback Controls</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>About</source>
+        <translation type="unfinished">О программе</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Send Feedback...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Report a bug or suggest an idea</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Exit</source>
+        <translation type="unfinished">Выход</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>On Top During Playback</source>
-        <translation>Поверх всех окон во время проигрывания</translation>
+        <translation type="unfinished">Поверх всех окон во время проигрывания</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+18"/>
         <source>Always On Top</source>
-        <translation>Всегда поверх всех окон</translation>
+        <translation type="unfinished">Всегда поверх всех окон</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+17"/>
         <source>Fullscreen Mode</source>
-        <translation>Полноэкранный режим</translation>
+        <translation type="unfinished">Полноэкранный режим</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Hide all controls except waveform</source>
-        <translation>Скрыть все элементы управления</translation>
+        <translation type="unfinished">Скрыть все элементы управления</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+10"/>
         <source>Shuffle</source>
-        <translation>Случайный порядок</translation>
+        <translation type="unfinished">Случайный порядок</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>Toggle current item repeat</source>
-        <translation>Включить повтор текущего трека</translation>
+        <location line="+2"/>
+        <source>Shuffle items in playlist</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="+9"/>
         <source>Repeat</source>
-        <translation>На повторе</translation>
+        <translation type="unfinished">На повторе</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+3"/>
+        <source>Toggle current item repeat</source>
+        <translation type="unfinished">Включить повтор текущего трека</translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Loop playlist</source>
-        <translation>Зациклить плейлист</translation>
+        <translation type="unfinished">Зациклить плейлист</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+11"/>
+        <source>Scroll to playing item</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Automatically scroll playlist to currently playing item</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Load next file in directory when finished</source>
-        <translation>Загрузить следующий файл из директории</translation>
+        <translation type="unfinished">Загрузить следующий файл из директории</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <location line="+4"/>
+        <location line="+11"/>
+        <location line="+10"/>
         <source>By Name</source>
-        <translation>Сортировать по имени</translation>
+        <translation type="unfinished">Сортировать по имени</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <location line="+4"/>
+        <location line="+10"/>
+        <location line="+10"/>
         <source>By Date</source>
-        <translation>Сортировать по дате</translation>
+        <translation type="unfinished">Сортировать по дате</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+29"/>
+        <source>Reveal in File Manager...</source>
+        <translation type="unfinished">Показать в файловом менеджере...</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Open file manager for selected file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Reveal in File Manager Error</source>
+        <translation type="unfinished">Ошибка файлового менеджера</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Add to Playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+13"/>
+        <source>New Playlist...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Remove From Playlist</source>
+        <translation type="unfinished">Удалить из плейлиста</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Remove selected files from playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Move To Trash</source>
+        <translation type="unfinished">Переместить в корзину</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Move selected files to trash bin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Tag Editor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Edit the tags of the selected tracks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Copy Artist - Title</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Copy the artist and title of the selected tracks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Search Online</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Search the web for the artist and title, in your default browser</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Analyse Tracks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Measure loudness, dynamic range and clipping of the selected tracks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Stop Analysing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Stop analysing the tracks still waiting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <source>Jump Forward #%1</source>
-        <translation>Прыжок вперед #%1</translation>
+        <translation type="unfinished">Прыжок вперед #%1</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Make a jump forward #%1</source>
-        <translation>Сделать прыжок вперед #%1</translation>
+        <translation type="unfinished">Сделать прыжок вперед #%1</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+7"/>
         <source>Jump Backwards #%1</source>
-        <translation>Прыжок назад #%1</translation>
+        <translation type="unfinished">Прыжок назад #%1</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Make a jump backwards #%1</source>
-        <translation>Сделать прыжок назад #%1</translation>
+        <translation type="unfinished">Сделать прыжок назад #%1</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+9"/>
+        <source>Speed Increase</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Increase playback speed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+11"/>
+        <location line="+10"/>
+        <source>Speed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-18"/>
+        <source>Speed Decrease</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Decrease playback speed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Speed Reset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reset playback speed to 1.0</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NLogDialog</name>
+    <message>
+        <location filename="../logDialog.cpp" line="+42"/>
+        <source>Don&apos;t show this dialog anymore</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NPlaybackEngineGStreamer</name>
+    <message>
+        <location filename="../plugins/pluginGstreamer/playbackEngineGstreamer.cpp" line="+164"/>
+        <source>Playback error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+435"/>
+        <source>Unknown error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-220"/>
+        <source>No such file or directory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Invalid path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+218"/>
+        <source>Missing GStreamer plugin:&lt;br/&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Unknown plugin</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NPlayer</name>
+    <message>
+        <location filename="../player.cpp" line="+451"/>
+        <source>Copied: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>Copied %n track name(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Couldn&apos;t open the web browser</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+733"/>
+        <source>Add Files</source>
+        <translation>Добавить файлы</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Add Directory</source>
+        <translation>Добавить директорию</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <location line="+30"/>
+        <location line="+100"/>
+        <location line="+8"/>
+        <source>Open URL</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-135"/>
+        <source>Web address of an online radio station, or of its .pls or .m3u file:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Address:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Optional: the station&apos;s own name is used</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Name:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>&quot;%1&quot; isn&apos;t a web address (http:// or https://).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+55"/>
+        <source>Radio Stations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Double-click a name to change it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Couldn&apos;t download the station file %1:
+%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>There&apos;s no station in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>Buffering...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Untitled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save Playlist As</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+73"/>
+        <location line="+11"/>
+        <location line="+12"/>
+        <source>Open Playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>&quot;%1&quot; has no tracks, or couldn&apos;t be read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>Open &quot;%1&quot; (%n track(s))</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Replace the current list, or add these tracks to the end of it?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Replace</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add to Current List</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Don&apos;t ask again (change this in Preferences)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location line="+37"/>
+        <source>%n track(s) already in &quot;%1&quot;, skipped</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <location line="+11"/>
+        <source>New Playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>Playlist name:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>&quot;%1&quot; already exists. Add the tracks to it?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+64"/>
+        <source>File doesn&apos;t exist: &lt;b&gt;%1&lt;/b&gt;</source>
+        <translation type="unfinished">Такого файла не существует: &lt;b&gt;%1&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Custom File Manager is enabled but not configured.</source>
+        <translation type="unfinished">Команда файлового менеджера включена, но не настроена.</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <source>File manager command failed with exit code &lt;b&gt;%1&lt;/b&gt;:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location line="+129"/>
+        <source>%n already analysed</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+9"/>
+        <source>Analysing %n track(s)...</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+28"/>
+        <source>Analysed %n track(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+2"/>
+        <source>%n couldn&apos;t be read</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+29"/>
+        <source>Analysis stopped (%n track(s) done)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Analysing... %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-508"/>
+        <location line="+73"/>
         <source>Playlist</source>
         <translation>Плейлист</translation>
     </message>
     <message>
-        <location line="+28"/>
-        <source>File</source>
-        <translation>Файл</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Controls</source>
-        <translation>Управление</translation>
-    </message>
-    <message>
-        <location line="+304"/>
-        <source>Latest: </source>
-        <translation>Последняя: </translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source> Update</source>
-        <translation> Обновление</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>A newer version is available: </source>
-        <translation>Новое обновление доступно: </translation>
-    </message>
-    <message>
-        <location line="+196"/>
+        <location line="-325"/>
         <source>All supported</source>
         <translation>Все поддерживаемые</translation>
     </message>
@@ -238,41 +785,89 @@
         <source>All files</source>
         <translation>Все файлы</translation>
     </message>
+</context>
+<context>
+    <name>NPlaylistColumns</name>
     <message>
-        <location line="+46"/>
-        <source>M3U Playlist</source>
-        <translation>M3U Плейлист</translation>
+        <location filename="../widgetCollection/playlistWidget.cpp" line="+147"/>
+        <source>Artist</source>
+        <translation type="unfinished">Имя артиста</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Title</source>
+        <translation type="unfinished">Название</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Extended M3U Playlist</source>
-        <translation>Расширенный M3U Плейлист</translation>
+        <source>Album</source>
+        <translation type="unfinished">Альбом</translation>
     </message>
     <message>
-        <location line="-597"/>
-        <source>Window</source>
-        <translation>Окно</translation>
+        <location line="+0"/>
+        <source>Genre</source>
+        <translation type="unfinished">Жанр</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Label</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>BPM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Year</source>
+        <translation type="unfinished">Год</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Track</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bitrate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Duration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>LUFS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>DR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Clipped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Format</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>NPlaylistWidget</name>
     <message>
-        <location filename="../widgetCollection/playlistWidget.cpp" line="+58"/>
-        <source>Reveal in File Manager...</source>
-        <translation>Показать в файловом менеджере...</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Remove From Playlist</source>
-        <translation>Удалить из плейлиста</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Move To Trash</source>
-        <translation>Переместить в корзину</translation>
-    </message>
-    <message>
-        <location line="+455"/>
+        <location line="+870"/>
         <source>Drop media here</source>
         <translation>Перетащите файл сюда</translation>
     </message>
@@ -280,7 +875,7 @@
 <context>
     <name>NPreferencesDialog</name>
     <message>
-        <location filename="../preferencesDialog.cpp" line="+55"/>
+        <location filename="../preferencesDialog.cpp" line="+234"/>
         <source>Ok</source>
         <translation>Ок</translation>
     </message>
@@ -295,14 +890,14 @@
         <translation>Принять</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+15"/>
         <source> Preferences</source>
         <translation> Настройки</translation>
     </message>
     <message>
-        <location line="+94"/>
-        <location line="+39"/>
-        <location line="+39"/>
+        <location line="+136"/>
+        <location line="+41"/>
+        <location line="+42"/>
         <source>Supported parameters:</source>
         <translation>Поддерживаемые параметры:</translation>
     </message>
@@ -342,17 +937,7 @@
         <translation>Номер</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Current time position (Waveform only)</source>
-        <translation>Текущее время проигрывания (только для звуковой волны)</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Remaining time (Waveform only)</source>
-        <translation>Оставшееся время проигрывания (только для звуковой волны)</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+4"/>
         <source>Time position under cursor (Tooltip only)</source>
         <translation>Время проигрывания под курсором (только для всплывающей подсказки)</translation>
     </message>
@@ -372,7 +957,7 @@
         <translation>Продолжительность в секундах</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Bit depth</source>
         <translation>Битность (битовая глубина)</translation>
     </message>
@@ -392,30 +977,320 @@
         <translation>Количество каналов</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+4"/>
         <source>File name without extension</source>
         <translation>Имя файла без расширения</translation>
     </message>
     <message>
-        <location line="-95"/>
-        <location line="+39"/>
-        <location line="+57"/>
+        <location line="-105"/>
+        <location line="+41"/>
+        <location line="+65"/>
         <source>File name</source>
         <translation>Имя файла</translation>
     </message>
     <message>
+        <location line="-439"/>
+        <source>Electric blue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Neon green</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Pink</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Orange</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Purple</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Red</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Teal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Blue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>RGB (balanced)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>3-Band</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Vivid RGB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+56"/>
+        <location line="+40"/>
+        <source>Accent colour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="-95"/>
-        <location line="+39"/>
-        <location line="+57"/>
+        <source>Single colour (from the skin)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>15 minutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>30 minutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>1 hour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>2 hours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No limit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Ask each time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Replace the current list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add to the current list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>ID3v2.3 (most compatible)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>ID3v2.4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>As tagged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Camelot (8A, 8B)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Musical (Am, C)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Bars</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>LED segments</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Mirrored</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Smooth curve</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Fewer, wider</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+5"/>
+        <location line="+5"/>
+        <location line="+5"/>
+        <source>Normal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-14"/>
+        <source>More, thinner</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Low</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>High</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Strong</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Slow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Fast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>30 per second (lighter)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>60 per second (smoother)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Follow waveform colours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Custom gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+61"/>
+        <source>Playlists Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+160"/>
+        <source>Latest: </source>
+        <translation type="unfinished">Последняя: </translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Checking...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>File Manager Configuration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+41"/>
+        <location line="+65"/>
         <source>File name including absolute path</source>
         <translation>Имя файла, включая полный путь</translation>
     </message>
     <message>
-        <location line="-95"/>
-        <location line="+39"/>
-        <location line="+57"/>
+        <location line="-105"/>
+        <location line="+41"/>
+        <location line="+65"/>
         <source>Directory path without file name</source>
         <translation>Путь к директории без имени файла</translation>
+    </message>
+    <message>
+        <location line="-77"/>
+        <source>Trash Command Configuration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>Title Formats</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Track index in playlist (Playlist only)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Elapsed playback time (Waveform only)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Remaining playback time (Waveform only)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Playlist duration in format hh:mm:ss</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>BPM (beats per minute); a * means TrackDeck detected it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Musical key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Record label</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Directory name</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -423,46 +1298,26 @@
         <translation>Расширение имени файла</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>File name extension, uppercased</source>
-        <translation>Расширение имени файла заглавными буквами</translation>
+        <location line="+286"/>
+        <source>partly translated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+189"/>
+        <source>Systray Error</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Version number</source>
-        <translation>Номер версии</translation>
+        <source>System Tray (Notification Area) is not available on your system.</source>
+        <translation type="unfinished">Системный лоток (область уведомлений) на этой системе не доступна.</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>&apos;%&apos; character</source>
-        <translation>&apos;%&apos; символ</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Conditions:</source>
-        <translation>Условия:</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>true</source>
-        <translation>истина</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>false</source>
-        <translation>ложь</translation>
-    </message>
-    <message>
-        <location line="-102"/>
-        <location line="+39"/>
-        <location line="+65"/>
+        <location line="-582"/>
+        <location line="+42"/>
+        <location line="+72"/>
         <source>Examples:</source>
         <translation>Примеры:</translation>
-    </message>
-    <message>
-        <location line="-2"/>
-        <source>Evaluate for &lt;b&gt;&lt;i&gt;true&lt;/i&gt;&lt;/b&gt; or &lt;b&gt;&lt;i&gt;false&lt;/i&gt;&lt;/b&gt; case. Note: nesting conditions is not supported yet.</source>
-        <translation>В случае истинности &lt;b&gt;&lt;i&gt;true&lt;/i&gt;&lt;/b&gt; части, вывести ее; иначе вывести &lt;b&gt;&lt;i&gt;false&lt;/i&gt;&lt;/b&gt; часть. Прим.: вложенные условия пока не поддерживаются.</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -470,19 +1325,64 @@
         <translation>Вывести имя артиста и название через тире. Если либо  имя артиста либо название не прописаны, то вывести имя файла.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-2"/>
         <source>Print Genre. If not available, print nothing.</source>
         <translation>Вывести название жанра. Если не доступно, ничего не выводить.</translation>
     </message>
     <message>
-        <location line="-97"/>
-        <location line="+39"/>
-        <location line="+65"/>
+        <location line="-105"/>
+        <location line="+42"/>
+        <location line="+74"/>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location line="+151"/>
+        <location line="-20"/>
+        <source>File name extension in uppercase</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Application version number</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Start of a condition block. Use &lt;b&gt;\{&lt;/b&gt; to print &lt;b&gt;{&lt;/b&gt; character.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>End of a condition block. Use &lt;b&gt;\}&lt;/b&gt; to print &lt;b&gt;}&lt;/b&gt; character.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Alternative separator, to be used inside a condition block. Use &lt;b&gt;\|&lt;/b&gt; to print &lt;b&gt;|&lt;/b&gt; character.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Print &lt;b&gt;%&lt;/b&gt; character</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Print &quot;Comment: &amp;lt;comment text&amp;gt;&quot;. If not available, print nothing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Print Bitrate and Sample rate, separated with &quot;/&quot;. If either of the tags is not available, first try to print Bitrate, then try to print Sample rate.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+184"/>
+        <source>Custom...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+58"/>
         <source> (Built-in)</source>
         <translation> (Встроенный)</translation>
     </message>
@@ -490,7 +1390,7 @@
 <context>
     <name>NShortcutEditorWidget</name>
     <message>
-        <location filename="../shortcutEditorWidget.cpp" line="+28"/>
+        <location filename="../shortcutEditorWidget.cpp" line="+29"/>
         <source>Action</source>
         <translation>Действие</translation>
     </message>
@@ -505,15 +1405,314 @@
         <translation>Сочетание клавиш</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>Global Shortcut</source>
         <translation>Глобальное сочетание клавиш</translation>
     </message>
 </context>
 <context>
+    <name>NTagEditorDialog</name>
+    <message>
+        <location filename="../tagEditorDialog.cpp" line="+78"/>
+        <source>this file type doesn&apos;t have tags</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+79"/>
+        <location line="+75"/>
+        <source>Tag Editor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-152"/>
+        <source>These tracks can&apos;t be edited right now:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>1 track will be left out:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 tracks will be left out:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location line="+4"/>
+        <location line="+293"/>
+        <source>and %n more</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="-282"/>
+        <source>Revert</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <source>For old tags written in a regional encoding that show as gibberish.
+Pick the language the text should be in; it&apos;s shown as a preview,
+and &quot;Edit as UTF-8&quot; saves it as Unicode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <source>file not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>the file is read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>not downloaded from iCloud yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>not downloaded from the cloud yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>%1 tracks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location line="+9"/>
+        <source>Changes apply to all %n tracks. Fields marked (various) differ between them and are left as they are unless you type a new value.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Edit one track at a time to change this</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>(various)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>Saving tags…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Stop</source>
+        <translation type="unfinished">Стоп</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>couldn&apos;t write the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>not supported: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+209"/>
+        <source>Save Fail</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-208"/>
+        <source>1 track couldn&apos;t be saved:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 tracks couldn&apos;t be saved:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>No tags yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tags: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>saved as %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The tag formats in this file. MP3, AIFF and WAV tags are saved as the ID3v2
+version chosen in Preferences → Track Information → MP3 tags.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Warning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Tags have been modified.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Save or revert the changes before switching encoding.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+94"/>
+        <source>Match error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No widget for tag: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+62"/>
+        <source>Write Fail</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Write operation did not succeed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Saving aborted. Failed tags: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Don&apos;t show this dialog anymore</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Confirmation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Do you want to save your changes?</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NUpdateChecker</name>
+    <message>
+        <location filename="../updateChecker.cpp" line="+71"/>
+        <source>Update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>released!</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NUtils</name>
+    <message>
+        <location filename="../utils.cpp" line="+75"/>
+        <source>Automatic (Unicode)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Western European (Windows-1252)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Central European (Windows-1250)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Cyrillic (Windows-1251)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Cyrillic (KOI8-R)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Greek (Windows-1253)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Turkish (Windows-1254)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Baltic (Windows-1257)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hebrew (Windows-1255)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Arabic (Windows-1256)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Japanese (Shift-JIS)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Chinese, Simplified (GBK)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Chinese, Traditional (Big5)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Korean (EUC-KR)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Thai (TIS-620)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>NVolumeSlider</name>
     <message>
-        <location filename="../widgetCollection/volumeSlider.cpp" line="+62"/>
+        <location filename="../widgetCollection/volumeSlider.cpp" line="+66"/>
         <location line="+2"/>
         <source>Volume</source>
         <translation>Громкость</translation>
@@ -527,77 +1726,97 @@
         <translation>Главные</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+179"/>
         <source>Skin:</source>
         <translation>Скин:</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+27"/>
         <source>Switching skins requires restart</source>
         <translation>Смена скинов требует перезапуска</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+136"/>
         <source>Always show icon in system tray</source>
         <translation>Всегда отображать иконку в системном лотке</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+40"/>
         <source>Hide to system tray when closed</source>
         <translation>Скрывать в системный лоток при закрытии</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+160"/>
         <source>Start in paused state</source>
         <translation>Запускать в состоянии паузы</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+40"/>
         <source>Allow only one instance</source>
         <translation>Запускать в единственном экземпляре</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+40"/>
         <source>Enqueue files when in one instance</source>
         <translation>Добавлять файлы в конец плейлиста</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+40"/>
         <source>Play enqueued files immediately</source>
         <translation>При добавлении проигрывать сразу же</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+120"/>
         <source>Display log dialog in case of errors</source>
         <translation>Показывать диалог в случае ошибок</translation>
     </message>
     <message>
-        <location line="-27"/>
+        <location line="-80"/>
         <source>Show volume in decibels (using Stevens&apos; law)</source>
         <translation>Отображать громкость в децибелах (по формуле Стивенса)</translation>
     </message>
     <message>
-        <location line="-249"/>
+        <location line="-609"/>
         <source>Language:</source>
         <translation>Язык:</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+30"/>
         <source>Switching languages requires restart</source>
         <translation>Смена языка требует перезапуска</translation>
     </message>
     <message>
-        <location line="+106"/>
+        <location line="+139"/>
+        <source>Qt style:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Switching style requires restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+133"/>
+        <source>Quit when closed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+40"/>
+        <source>Quit when playback finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+40"/>
         <source>Restore playlist after restart</source>
         <translation>Восстановить предыдущий плейлист после перезагрузки</translation>
     </message>
     <message>
-        <location line="+118"/>
+        <location line="+240"/>
         <source>Show progress on taskbar (Windows 7+ only)</source>
         <translation>Отображать состояние проигрывания на панели задач (только для Windows 7+)</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+77"/>
         <source>Automatically check for updates</source>
         <translation>Автоматическая проверка обновлений</translation>
     </message>
@@ -607,27 +1826,57 @@
         <translation>Проверить сейчас</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+69"/>
         <source>Custom File Manager:</source>
         <translation>Команда файлового менеджера:</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+20"/>
+        <source>Ask before moving files to the Trash</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Ask before saving tags</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>Custom Trash Command:</source>
         <translation>Команда удаления в корзину:</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+35"/>
+        <source>Playlists folder:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Browse...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>When opening a playlist:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+32"/>
         <source>File filters:</source>
         <translation>Фильтр файлов:</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
+        <source>Tooltip offset relative to mouse:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+62"/>
         <source>Track Information</source>
         <translation>Информация о треке</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+23"/>
         <source>Window title:</source>
         <translation>В заголовке окна:</translation>
     </message>
@@ -637,29 +1886,46 @@
         <translation>В плейлисте:</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+7"/>
+        <location line="+44"/>
+        <source>Only for old tags written in a regional encoding that show as gibberish (e.g. &quot;Àëèñà&quot;). Leave on Automatic for everything else.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-41"/>
+        <source>Old tag text:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>MP3 tags:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location line="+47"/>
+        <source>How musical keys are shown: as written in the file, on the Camelot wheel (8A, 8B) or as musical names (Am, C)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-44"/>
+        <source>Key notation:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Tooltip:</source>
         <translation>Вслывающая подсказка:</translation>
     </message>
     <message>
-        <location line="-102"/>
-        <location line="+25"/>
-        <location line="+109"/>
+        <location line="-292"/>
+        <location line="+61"/>
+        <location line="+280"/>
         <source>Help</source>
         <translation>Помощь</translation>
     </message>
     <message>
-        <location line="-39"/>
-        <source>Encoding:</source>
-        <translation>Кодировка:</translation>
-    </message>
-    <message>
-        <location line="+51"/>
-        <source>Tooltip offset:</source>
-        <translation>Смещение подсказки:</translation>
-    </message>
-    <message>
-        <location line="+72"/>
+        <location line="+171"/>
         <source>Waveform sections:</source>
         <translation>Участки звуковой волны:</translation>
     </message>
@@ -694,116 +1960,221 @@
         <translation>Правый</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+202"/>
         <source>Keyboard</source>
         <translation>Горячие клавиши</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+48"/>
         <source>Jump #1</source>
         <translation>Прыжок #1</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+73"/>
         <source>Jump #2</source>
         <translation>Прыжок #2</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+94"/>
         <source>Jump #3</source>
         <translation>Прыжок #3</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="-188"/>
         <source>Jumps (in seconds):</source>
         <translation>Прыжок (в секундах):</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="-467"/>
+        <source>The ID3 tag version the Tag Editor writes to MP3, WAV and AIFF files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Show playlist as columns</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Columns to show (tick to show, drag to reorder):</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Detect BPM and key for tracks without tags (tracks under 15 minutes; shown with a *)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Measures loudness (LUFS), dynamic range (DR) and clipping while a track loads, for the LUFS, DR and Clipped columns, and marks clipping in red on the waveform. Tracks can also be analysed from the playlist&apos;s right-click menu.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Analyse loudness, dynamic range and clipping when a track loads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Only for tracks shorter than:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Longer tracks take longer to analyse: the whole file is decoded once. Right-click &gt; Analyse Tracks ignores this limit.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Waveform style:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Accent colour:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Use album art as the window background (Modern skin)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+96"/>
+        <source>Visualiser</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Show the live spectrum visualiser (Modern and Khoshekh skins)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Style:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Bars:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Sensitivity:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Treble boost:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Fall speed:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Frame rate:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Colours:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Colour for the bass end</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Bass</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Colour for the treble end</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Treble</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Show peak caps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+58"/>
+        <source>Speed:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Increment step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+170"/>
         <source>Plugins</source>
         <translation>Плагины</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+51"/>
         <source>Switching plugins requires restart</source>
         <translation>Переключение плагинов требует перезапуска</translation>
-    </message>
-    <message>
-        <location filename="../preferencesDialog.cpp" line="-386"/>
-        <source>English</source>
-        <translation>Русский</translation>
     </message>
 </context>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../aboutDialog.cpp" line="-122"/>
-        <source>About </source>
-        <translation>О программе </translation>
-    </message>
-    <message>
-        <location filename="../widgetCollection/playlistWidget.cpp" line="-374"/>
-        <source>File doesn&apos;t exist: &lt;b&gt;%1&lt;/b&gt;</source>
-        <translation>Такого файла не существует: &lt;b&gt;%1&lt;/b&gt;</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Custom File Manager is enabled but not configured.</source>
-        <translation>Команда файлового менеджера включена, но не настроена.</translation>
-    </message>
-    <message>
-        <location line="+34"/>
-        <source>Custom File Manager command failed with exit code &lt;b&gt;%1&lt;/b&gt;.</source>
-        <translation>Команда файлового менеджера завершилась с ошибкой &lt;b&gt;%1&lt;/b&gt;.</translation>
-    </message>
-    <message>
-        <location filename="../pluginLoader.cpp" line="+157"/>
-        <location line="+34"/>
+        <location filename="../pluginLoader.cpp" line="+174"/>
+        <location line="+38"/>
         <source>Plugin loading error</source>
         <translation>Ощибка при загрузки плагина</translation>
     </message>
     <message>
-        <location line="-33"/>
+        <location line="-37"/>
         <source>Failed to load plugin: </source>
         <translation>Этот плагин не может быть загружен: </translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+29"/>
         <source>No Waveform plugin found.</source>
         <translation>Waveform плагин отсутствует.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>No Playback plugin found.</source>
         <translation>Playback плагин отсутствует.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>No TagReader plugin found.</source>
         <translation>TagReader плагин отсутствует.</translation>
     </message>
     <message>
-        <location filename="../preferencesDialog.cpp" line="+506"/>
-        <source>System Tray (Notification Area) is not available on your system.</source>
-        <translation>Системный лоток (область уведомлений) на этой системе не доступна.</translation>
+        <location filename="../skinLoader.cpp" line="+158"/>
+        <source> (Built-in)</source>
+        <translation type="unfinished"> (Встроенный)</translation>
     </message>
     <message>
-        <location filename="../widgetCollection/playlistWidget.cpp" line="-52"/>
-        <source>Reveal in File Manager Error</source>
-        <translation>Ошибка файлового менеджера</translation>
-    </message>
-    <message>
-        <location filename="../skinLoader.cpp" line="+164"/>
+        <location line="+17"/>
         <source>Skin loading error</source>
         <translation>Ошибка загрузки скина</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>No skins found.</source>
         <translation>Скинов не обнаружено.</translation>
     </message>
     <message>
-        <location filename="../trash/trash_x11.cpp" line="+25"/>
+        <location filename="../platform/trash_x11.cpp" line="+26"/>
         <source>Custom Trash Command is not configured.</source>
         <translation>Команда удаления в корзину не настроена.</translation>
     </message>
@@ -813,84 +2184,478 @@
         <translation>Команда удаления в корзину включена, но не настроена.</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>Custom Trash Command failed with exit code &lt;b&gt;%1&lt;/b&gt;.</source>
         <translation>Команда удаления в корзину завершилась с ошибкой &lt;b&gt;%1&lt;/b&gt;.</translation>
+    </message>
+    <message>
+        <location filename="../platform/trash.cpp" line="+53"/>
+        <source>Move &lt;b&gt;%1&lt;/b&gt; to the Trash?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location line="+3"/>
+        <source>Move these %n files to the Trash?</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+6"/>
+        <source>and %n more</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>This file is in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%1 has %n of these files.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Moving it to the Trash removes it from all your devices.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Move To Trash</source>
+        <translation type="unfinished">Переместить в корзину</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Don&apos;t ask again (change this in Preferences)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Trash Error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Couldn&apos;t move &lt;b&gt;%1&lt;/b&gt; to the Trash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Do you want to delete it permanently?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>File Delete Error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Failed to delete &lt;b&gt;%1&lt;/b&gt;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TagEditorDialog</name>
+    <message>
+        <location filename="../tagEditorDialog.ui" line="+73"/>
+        <source>Preview only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Edit as UTF-8</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Switch to UTF-8</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Text looks garbled?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Read old text as:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>General</source>
+        <translation type="unfinished">Главные</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Track #:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>BPM:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Key:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Title:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Artist:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Album:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Date:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Genre:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Comment:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Album artist:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Remixer:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Label:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Composer:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Copyright:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>URL:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Encoded by:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Artwork:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>Raw Tags</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>mainWindow</name>
     <message>
-        <location filename="../skins/metro/form.ui" line="+456"/>
-        <location filename="../skins/silver/form.ui" line="+463"/>
+        <location filename="../skins/booth/form.ui" line="+424"/>
+        <location filename="../skins/khoshekh/form.ui" line="+420"/>
+        <location filename="../skins/metro/form.ui" line="+493"/>
+        <location filename="../skins/mixer/form.ui" line="+455"/>
+        <location filename="../skins/modern/form.ui" line="+399"/>
+        <location filename="../skins/retro/form.ui" line="+433"/>
+        <location filename="../skins/silver/form.ui" line="+524"/>
         <location filename="../skins/slim/form.ui" line="+417"/>
+        <location filename="../skins/turntable/form.ui" line="+448"/>
         <source>Minimize</source>
         <translation>Минимизировать</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="-19"/>
+        <location filename="../skins/khoshekh/form.ui" line="-19"/>
+        <location filename="../skins/metro/form.ui" line="+22"/>
+        <location filename="../skins/mixer/form.ui" line="-19"/>
+        <location filename="../skins/modern/form.ui" line="-19"/>
+        <location filename="../skins/retro/form.ui" line="-19"/>
         <location filename="../skins/silver/form.ui" line="+55"/>
         <location filename="../skins/slim/form.ui" line="+31"/>
+        <location filename="../skins/turntable/form.ui" line="-19"/>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location line="+122"/>
-        <location filename="../skins/native/form.ui" line="+172"/>
-        <location filename="../skins/silver/form.ui" line="+137"/>
+        <location line="+80"/>
+        <location filename="../skins/khoshekh/form.ui" line="+80"/>
+        <location filename="../skins/mixer/form.ui" line="+80"/>
+        <location filename="../skins/modern/form.ui" line="+80"/>
+        <location filename="../skins/retro/form.ui" line="+80"/>
+        <location filename="../skins/silver/form.ui" line="-110"/>
+        <location filename="../skins/turntable/form.ui" line="+80"/>
+        <source>Menu</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+86"/>
+        <location filename="../skins/khoshekh/form.ui" line="+73"/>
+        <location filename="../skins/mixer/form.ui" line="+182"/>
+        <location filename="../skins/modern/form.ui" line="+73"/>
+        <location filename="../skins/retro/form.ui" line="+86"/>
+        <location filename="../skins/turntable/form.ui" line="+70"/>
+        <source>TrackDeck</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <location filename="../skins/khoshekh/form.ui" line="+13"/>
+        <location filename="../skins/mixer/form.ui" line="+13"/>
+        <location filename="../skins/modern/form.ui" line="+13"/>
+        <location filename="../skins/retro/form.ui" line="+13"/>
+        <location filename="../skins/turntable/form.ui" line="+4"/>
+        <source>Drop music here to start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <location filename="../skins/mixer/form.ui" line="+33"/>
+        <location filename="../skins/turntable/form.ui" line="+17"/>
+        <source>BPM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location filename="../skins/mixer/form.ui" line="+7"/>
+        <source>---.-</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <location filename="../skins/mixer/form.ui" line="+28"/>
+        <location filename="../skins/turntable/form.ui" line="+17"/>
+        <source>KEY</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location filename="../skins/mixer/form.ui" line="+7"/>
+        <source>--</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <location filename="../skins/mixer/form.ui" line="+28"/>
+        <location filename="../skins/turntable/form.ui" line="+17"/>
+        <source>REMAIN</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location filename="../skins/mixer/form.ui" line="+7"/>
+        <source>-0:00</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+221"/>
+        <location filename="../skins/khoshekh/form.ui" line="+202"/>
+        <location filename="../skins/metro/form.ui" line="+120"/>
+        <location filename="../skins/mixer/form.ui" line="+221"/>
+        <location filename="../skins/modern/form.ui" line="+202"/>
+        <location filename="../skins/native/form.ui" line="+182"/>
+        <location filename="../skins/retro/form.ui" line="+203"/>
+        <location filename="../skins/silver/form.ui" line="+247"/>
         <location filename="../skins/slim/form.ui" line="+59"/>
+        <location filename="../skins/turntable/form.ui" line="+264"/>
         <source>Previous</source>
         <translation>Предыдущий</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+28"/>
+        <location filename="../skins/khoshekh/form.ui" line="+28"/>
+        <location filename="../skins/metro/form.ui" line="+52"/>
+        <location filename="../skins/mixer/form.ui" line="+28"/>
+        <location filename="../skins/modern/form.ui" line="+28"/>
         <location filename="../skins/native/form.ui" line="+33"/>
+        <location filename="../skins/retro/form.ui" line="+28"/>
         <location filename="../skins/silver/form.ui" line="+16"/>
         <location filename="../skins/slim/form.ui" line="+28"/>
+        <location filename="../skins/turntable/form.ui" line="-98"/>
         <source>Play / Pause</source>
         <translation>Старт / Пауза</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="-104"/>
+        <location filename="../skins/khoshekh/form.ui" line="-104"/>
+        <location filename="../skins/metro/form.ui" line="+52"/>
+        <location filename="../skins/mixer/form.ui" line="-104"/>
+        <location filename="../skins/modern/form.ui" line="-104"/>
         <location filename="../skins/native/form.ui" line="+33"/>
+        <location filename="../skins/retro/form.ui" line="-104"/>
         <location filename="../skins/silver/form.ui" line="+16"/>
+        <location filename="../skins/turntable/form.ui" line="+22"/>
         <source>Stop</source>
         <translation>Стоп</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+126"/>
+        <location filename="../skins/khoshekh/form.ui" line="+126"/>
+        <location filename="../skins/metro/form.ui" line="+46"/>
+        <location filename="../skins/mixer/form.ui" line="+126"/>
+        <location filename="../skins/modern/form.ui" line="+126"/>
         <location filename="../skins/native/form.ui" line="+27"/>
+        <location filename="../skins/retro/form.ui" line="+126"/>
         <location filename="../skins/silver/form.ui" line="+16"/>
         <location filename="../skins/slim/form.ui" line="+28"/>
+        <location filename="../skins/turntable/form.ui" line="+99"/>
         <source>Next</source>
         <translation>Следующий</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+22"/>
+        <location filename="../skins/khoshekh/form.ui" line="+22"/>
+        <location filename="../skins/metro/form.ui" line="+51"/>
+        <location filename="../skins/mixer/form.ui" line="+22"/>
+        <location filename="../skins/modern/form.ui" line="+22"/>
         <location filename="../skins/native/form.ui" line="+43"/>
+        <location filename="../skins/retro/form.ui" line="+22"/>
         <location filename="../skins/silver/form.ui" line="+68"/>
+        <location filename="../skins/turntable/form.ui" line="+22"/>
         <source>Repeat</source>
         <translation>На повторе</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="-97"/>
+        <location filename="../skins/khoshekh/form.ui" line="-97"/>
+        <location filename="../skins/metro/form.ui" line="+28"/>
+        <location filename="../skins/mixer/form.ui" line="-97"/>
+        <location filename="../skins/modern/form.ui" line="-97"/>
         <location filename="../skins/native/form.ui" line="+30"/>
+        <location filename="../skins/retro/form.ui" line="-97"/>
         <location filename="../skins/silver/form.ui" line="+25"/>
+        <location filename="../skins/turntable/form.ui" line="-70"/>
         <source>Shuffle</source>
         <translation>Случайный порядок</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location filename="../skins/metro/form.ui" line="+39"/>
         <source>Size Grip</source>
         <translation>Изменение размеров окна</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location filename="../skins/booth/form.ui" line="+203"/>
+        <location filename="../skins/khoshekh/form.ui" line="+203"/>
+        <location filename="../skins/metro/form.ui" line="+44"/>
+        <location filename="../skins/mixer/form.ui" line="-412"/>
+        <location filename="../skins/modern/form.ui" line="+203"/>
         <location filename="../skins/native/form.ui" line="+52"/>
+        <location filename="../skins/retro/form.ui" line="+203"/>
         <location filename="../skins/silver/form.ui" line="+126"/>
         <location filename="../skins/slim/form.ui" line="+54"/>
+        <location filename="../skins/turntable/form.ui" line="+176"/>
         <source>Volume</source>
         <translation>Громкость</translation>
+    </message>
+    <message>
+        <location filename="../skins/mixer/form.ui" line="-55"/>
+        <source>MASTER</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Left channel level, before the fader</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Right channel level, before the fader</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>L    R</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>VOL</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../skins/turntable/form.ui" line="-477"/>
+        <source>Lit while playing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+91"/>
+        <source>PITCH</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>-8</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>-4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>0</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>+4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>+8</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Pitch: playback speed, ±8 %. Pull down to speed up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>0.0%</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

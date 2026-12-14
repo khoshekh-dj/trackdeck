@@ -15,6 +15,9 @@
 
 #include "actionManager.h"
 
+#include "common.h"
+#include "radioStations.h"
+
 #include <QFileInfo>
 
 #include "action.h"
@@ -41,6 +44,19 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QStyle>
+
+// the files among the selection: a station (online radio) can't be revealed, trashed,
+// tagged or analysed
+static QStringList _filesOnly(const QStringList &paths)
+{
+    QStringList files;
+    for (const QString &path : paths) {
+        if (!NCore::isStream(path)) {
+            files << path;
+        }
+    }
+    return files;
+}
 
 NActionManager::NActionManager(NPlayer *player) : QObject(player)
 {
@@ -184,6 +200,47 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
         connect(addDirAction, &NAction::triggered, player, &NPlayer::showOpenDirDialog);
         m_contextMenu->addAction(addDirAction);
         fileMenu->addAction(addDirAction);
+    }
+
+    {
+        NAction *openUrlAction = new NAction(QIcon::fromTheme("network-wireless"),
+                                             tr("Open URL..."), player);
+        openUrlAction->setObjectName("OpenUrlAction");
+        openUrlAction->setStatusTip(tr("Play an online radio station from its web address"));
+        openUrlAction->setShortcut(QKeySequence("Ctrl+U"));
+        openUrlAction->setCustomizable(true);
+        connect(openUrlAction, &NAction::triggered, player, &NPlayer::showOpenUrlDialog);
+        m_contextMenu->addAction(openUrlAction);
+        fileMenu->addAction(openUrlAction);
+
+        // the stations listened to before, most recent first: one click plays one again
+        auto fillStations = [player, openUrlAction](QMenu *menu) {
+            menu->clear();
+            QList<NRadioStations::Station> stations = NRadioStations::list();
+            for (const NRadioStations::Station &station : stations) {
+                QAction *action = menu->addAction(station.name);
+                action->setToolTip(station.url);
+                action->setStatusTip(station.url);
+                QString url = station.url;
+                QObject::connect(action, &QAction::triggered, [player, url]() { player->openUrl(url); });
+            }
+            if (stations.isEmpty()) {
+                menu->addAction(tr("No stations yet"))->setEnabled(false);
+            }
+            menu->addSeparator();
+            menu->addAction(openUrlAction);
+            QAction *edit = menu->addAction(tr("Edit Stations..."));
+            edit->setEnabled(!stations.isEmpty());
+            QObject::connect(edit, &QAction::triggered, player, &NPlayer::showEditStationsDialog);
+        };
+        for (QMenu *parent : {fileMenu, m_contextMenu}) {
+            QMenu *stationsMenu = parent->addMenu(tr("Radio Stations"));
+            stationsMenu->setObjectName("RadioStationsMenu");
+            stationsMenu->setToolTipsVisible(true);
+            stationsMenu->addAction(tr("No stations yet"))->setEnabled(false); // placeholder
+            connect(stationsMenu, &QMenu::aboutToShow,
+                    [stationsMenu, fillStations]() { fillStations(stationsMenu); });
+        }
     }
 
     {
@@ -492,7 +549,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
         revealAction->setStatusTip(tr("Open file manager for selected file"));
         revealAction->setCustomizable(true);
         connect(revealAction, &NAction::triggered, [player]() {
-            QStringList files = player->playlistWidget()->selectedFiles();
+            QStringList files = _filesOnly(player->playlistWidget()->selectedFiles());
             if (files.isEmpty()) {
                 return;
             }
@@ -548,7 +605,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
         trashSelectedAction->setStatusTip(tr("Move selected files to trash bin"));
         trashSelectedAction->setCustomizable(true);
         connect(trashSelectedAction, &NAction::triggered, [player]() {
-            QStringList files = player->playlistWidget()->selectedFiles();
+            QStringList files = _filesOnly(player->playlistWidget()->selectedFiles());
             if (files.isEmpty()) {
                 return;
             }
@@ -569,7 +626,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
         tagEditorAction->setStatusTip(tr("Edit the tags of the selected tracks"));
         tagEditorAction->setCustomizable(true);
         connect(tagEditorAction, &NAction::triggered, [player]() {
-            QStringList files = player->playlistWidget()->selectedFiles();
+            QStringList files = _filesOnly(player->playlistWidget()->selectedFiles());
             if (files.isEmpty()) {
                 return;
             }
@@ -606,7 +663,7 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
             tr("Measure loudness, dynamic range and clipping of the selected tracks"));
         analyseAction->setCustomizable(true);
         connect(analyseAction, &NAction::triggered, [player]() {
-            player->scanTracks(player->playlistWidget()->selectedFiles());
+            player->scanTracks(_filesOnly(player->playlistWidget()->selectedFiles()));
         });
         m_playlistContextMenu->addAction(analyseAction);
 
@@ -620,6 +677,18 @@ NActionManager::NActionManager(NPlayer *player) : QObject(player)
         // only offered while there is something to stop
         connect(m_playlistContextMenu, &QMenu::aboutToShow, [stopAnalysisAction, player]() {
             stopAnalysisAction->setVisible(player->isScanning());
+        });
+        // stations only: nothing for the file actions to work on
+        connect(m_playlistContextMenu, &QMenu::aboutToShow, [this, analyseAction, player]() {
+            bool files = !_filesOnly(player->playlistWidget()->selectedFiles()).isEmpty();
+            for (QAction *action : m_playlistContextMenu->actions()) {
+                QString name = action->objectName();
+                if (name == "RevealInFileManagerAction" || name == "MoveToTrashAction" ||
+                    name == "TagEditorAction") {
+                    action->setEnabled(files);
+                }
+            }
+            analyseAction->setEnabled(files);
         });
     }
 

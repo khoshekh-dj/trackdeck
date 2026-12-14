@@ -23,6 +23,7 @@ A dark design with large cover art, the title, artist and album, a BPM · kbps �
 - **Booth skin:** graphite panels and a black player screen with segment-display BPM and time-remaining readouts, the key, and round backlit buttons. Its accent follows your accent colour.
 - **Mixer skin:** a black chassis with a channel strip with left and right LED level meters and a fader for the volume. The visualiser shows as LED segments and the buttons are rubber pads.
 - **Turntable skin:** a brushed silver deck with the cover art as the record label on a platter with strobe dots, a ±8 % pitch fader that changes the playback speed, and a big start/stop button. BPM and time remaining follow the pitch, and each new track starts back at 0 %.
+- **Graphite skin:** brushed graphite hardware with an amber display: a TRACKDECK nameplate, segment-display BPM and time-remaining readouts, bevelled keys that light up along the bottom when on, a ridged volume knob, and amber text in a black playlist. Its accent follows your accent colour.
 - **Retro skin:** bevelled grey panels and a green-on-black display, a tribute to the desktop players of the late '90s.
 
 To switch skins, use Preferences → General → Skin, then restart TrackDeck.
@@ -68,6 +69,11 @@ Keys can be shown as they're tagged, in Camelot notation (8A, 8B) or as musical 
 ### Playlists
 Save the current list as a playlist (**Save Playlist As…**, Shift+Cmd+S), open one (**Open Playlist…**, Cmd+L, or **Open Recent Playlist**), and right-click tracks to **Add to Playlist ▸** an existing playlist or a new one, without leaving the list you're on. Playlists are `.m3u8` files in `~/Music/TrackDeck Playlists` (configurable in Preferences → General), so rekordbox, Serato, Engine DJ and most players can import them. When opening a playlist, TrackDeck asks whether to replace the current list or add to it; Preferences sets a default. **Save Playlist** (Cmd+S) updates the playlist you opened.
 
+### Online radio
+**Open URL…** (Cmd+U) plays an internet radio station from its web address, or from its `.pls`/`.m3u` station file. Station files also open like tracks, and station links can be dragged in from a web browser. TrackDeck shows the station's name, the artist and title it's playing, its genre and bitrate, and the artwork of the song when the station offers it (stations that send a picture with each title, and Radio.co stations). HTTP, HTTPS and HLS streams work.
+
+Stations you've listened to are kept under **Radio Stations ▸** in the menu, most recent first, so one click plays one again. Give a station your own name in Open URL, or keep the name the station gives itself; **Edit Stations…** renames and removes them. Stations can be saved in playlists like tracks.
+
 ### Tag editor
 Select one or more tracks, right-click and choose **Tag Editor** (F4). For one track you can edit every tag, including the raw ones. For several tracks, type into a field such as Genre, Label or Album artist and it changes on all of them. Fields marked *(various)* differ between the tracks and stay as they are unless you type a new value. Titles and track numbers are edited one track at a time.
 
@@ -82,14 +88,16 @@ The fields are Title, Artist, Album, Album artist, Remixer, Date, Genre, BPM, Ke
 - **Mac media keys and Now Playing:** F7, F8 and F9, headphone buttons and Control Center can play, pause and skip tracks.
 - **Window stays reachable:** if TrackDeck was last closed on a display that's no longer connected, it opens on your main screen.
 - **Dark pop-up menus** in the Modern skin.
+- **Languages:** TrackDeck is in English. German, French and Spanish translations can be chosen in Preferences → Language; they're machine translations that a native speaker hasn't checked yet, and corrections are welcome. Korean, Lithuanian, Dutch, Polish, Russian, Ukrainian and Chinese are partial translations from Nulloy, with the rest of the text in English.
 - **Crash fix:** blank global shortcuts were registered as the "A" key system-wide, which made typing "a" pop up the player and could crash it.
 
 ## Credits and licence
 
 - TrackDeck is a fork of [Nulloy](https://github.com/nulloy/nulloy), Copyright (C) 2010-2024 Sergey Vlasov. TrackDeck modifications are copyright (C) 2026 Khoshekh.
 - TrackDeck is free software under the [GNU GPL v3](LICENSE.GPL3).
-- Skins are CC-BY-SA 3.0. The Modern, Khoshekh, Booth, Mixer, Retro and Turntable skins build on the skin scripts of Nulloy's Metro, Silver and Slim skins by Sergey Vlasov.
-- The Booth and Mixer skins include the [DSEG7](https://github.com/keshikan/DSEG) font by keshikan, under the SIL Open Font License 1.1 (`src/skins/booth/DSEG-LICENSE.txt`, `src/skins/mixer/DSEG-LICENSE.txt`).
+- Skins are CC-BY-SA 3.0. The Modern, Khoshekh, Booth, Mixer, Retro, Turntable and Graphite skins build on the skin scripts of Nulloy's Metro, Silver and Slim skins by Sergey Vlasov.
+- The Graphite skin's look is inspired by the [MacAmp Graphite skin](https://github.com/alexrel/macamp-skins) by AlexReL (MIT); it is drawn anew, nothing is copied from it.
+- The Booth, Mixer and Graphite skins include the [DSEG7](https://github.com/keshikan/DSEG) font by keshikan, under the SIL Open Font License 1.1 (`src/skins/booth/DSEG-LICENSE.txt`, `src/skins/mixer/DSEG-LICENSE.txt`, `src/skins/graphite/DSEG-LICENSE.txt`).
 - BPM detection uses [aubio](https://aubio.org) (GPL-3.0).
 - Key detection uses [QM-DSP](https://github.com/c4dm/qm-dsp) by the Centre for Digital Music, Queen Mary University of London (GPL-2.0-or-later), with kissfft (BSD-3-Clause), in `3rdParty/qm-dsp`.
 - Made with AI assistance (Claude), directed, reviewed and tested by Khoshekh.

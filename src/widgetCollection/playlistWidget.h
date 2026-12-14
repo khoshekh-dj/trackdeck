@@ -43,6 +43,9 @@ class NPlaylistWidget : public QListWidget
     Q_PROPERTY(QColor file_drop_border_color READ fileDropBorderColor WRITE setFileDropBorderColor)
     Q_PROPERTY(QBrush file_drop_background READ fileDropBackground WRITE setFileDropBackground)
     Q_PROPERTY(int file_drop_radius READ fileDropRadius WRITE setFileDropRadius)
+    // true: the skin's stylesheet styles the column header (QHeaderView::section); otherwise
+    // the header follows the playlist's text colour
+    Q_PROPERTY(bool skin_header READ skinHeader WRITE setSkinHeader)
 
 private:
     NPlaylistWidgetItem *m_playingItem;
@@ -72,7 +75,8 @@ private:
     // sorting by a column reorders the playlist itself; clicking the column a
     // third time puts back the order from before the first sort, as long as
     // nothing else (drag, shuffle, add, remove) has changed the order since
-    QStringList m_headerLabels;
+    QStringList m_headerLabels; // shown, in the chosen language
+    QStringList m_columnKeys;   // the English names, as saved in the settings
     int m_sortColumn;
     Qt::SortOrder m_sortOrder;
     QList<QListWidgetItem *> m_presortOrder;
@@ -121,6 +125,9 @@ private slots:
 public:
     NPlaylistWidget(QWidget *parent = 0);
     ~NPlaylistWidget();
+
+    // a column's name in the chosen language; the settings keep the English name
+    static QString columnLabel(const QString &name);
 
     QStringList selectedFiles() const;
     QList<NPlaylistDataItem> selectedDataItems() const; // in playlist order
@@ -210,6 +217,8 @@ private:
     QTimer *m_missingFilesTimer;
     void checkMissingFiles();
     void setPlaceholderData(NPlaylistWidgetItem *item, const QString &file);
+    void setStreamItemData(NPlaylistWidgetItem *item);
+    NPlaylistWidgetItem *newItem(const QString &path);
 
     QPoint m_pressPos;     // where the left button went down
     bool m_pressOnItem;    // ...and whether that was on a track
@@ -234,6 +243,7 @@ private:
     QColor m_fileDropBorderColor;
     QBrush m_fileDropBackground;
     int m_fileDropRadius;
+    bool m_skinHeader = false;
 
 public:
     QColor failedTextColor() const;
@@ -250,6 +260,9 @@ public:
 
     int fileDropRadius() const;
     void setFileDropRadius(int radius);
+
+    bool skinHeader() const { return m_skinHeader; }
+    void setSkinHeader(bool skinHeader);
     // << STYLESHEET PROPERTIES
 };
 

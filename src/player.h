@@ -16,10 +16,13 @@
 #ifndef N_PLAYER_H
 #define N_PLAYER_H
 
+#include <QHash>
+#include <QImage>
 #include <QSystemTrayIcon>
 #include <QWidget>
 
 #include "global.h"
+#include "playlistDataItem.h"
 
 struct NTrackAnalysis;
 class NLogDialog;
@@ -80,6 +83,12 @@ private:
     bool m_trayIconDoubleClickCheck;
 
     bool eventFilter(QObject *obj, QEvent *event);
+
+public:
+    // the app's colours for the system's light or dark mode (called again when it switches)
+    void refreshPalette();
+
+private:
     void writePlaylist(const QString &file, N::M3uExtention ext);
 
     void connectSignals();
@@ -131,6 +140,9 @@ private slots:
     void handleAnalysisDetected(const QString &file, const NTrackAnalysis &analysis);
     void handleScanFinished(const QString &file, const NTrackAnalysis &analysis, qreal bpm,
                             const QString &key, bool ok);
+    // online radio: the station's name and "now playing" title, and its buffer
+    void on_playbackEngine_streamTagsChanged(const QString &url, const QVariantMap &tags);
+    void on_playbackEngine_bufferingChanged(int percent);
 
 public slots:
     void quit();
@@ -149,6 +161,13 @@ public slots:
     void searchOnline(const QStringList &files);
     void showOpenFileDialog();
     void showOpenDirDialog();
+    // online radio: asks for a station's web address (or its .pls/.m3u station file's)
+    void showOpenUrlDialog();
+    // adds the station (or the stations in a station file at that address) and plays it;
+    // a name given is the one it's kept with in the Radio Stations menu
+    void openUrl(const QString &url, const QString &name = QString());
+    // rename or remove the stations kept for the Radio Stations menu
+    void showEditStationsDialog();
     void showSavePlaylistDialog(); // "Save Playlist As..."
 
     // playlists kept as .m3u8 files in a playlists folder >>
@@ -175,6 +194,8 @@ public slots:
     // For skin scripts: path of a blurred, darkened copy of the current cover
     // (empty when there's no cover or the feature is off)
     QString ambientImage() const { return m_ambientImagePath; }
+    // the cover shown now (a track's, or a station's artwork); empty when there's none
+    QImage currentCover() const { return m_currentCover; }
 
 signals:
     void ambientImageChanged(const QString &path);
@@ -189,6 +210,21 @@ private:
     QString m_speedMedia; // the track the playback speed was last set for
     int m_ambientImageCounter = 0;
     void updateAmbientImage();
+
+    // online radio >>
+    class QNetworkAccessManager *m_network = nullptr;
+    class QNetworkAccessManager *network();
+    bool m_buffering = false;
+    QString m_artworkFor; // the station and song the cover is for
+    QHash<QString, QImage> m_artworkCache;
+    void updateStreamArtwork(const QString &url, const QVariantMap &tags);
+    void fetchRadioCoArtwork(const QString &status, const QString &title, const QString &key,
+                             int attempt);
+    void fetchArtwork(const QString &url, const QString &key);
+    void showCover(const QImage &image);
+    void fetchStationList(const QString &url, const QString &name);
+    void addStations(QList<NPlaylistDataItem> stations, const QString &name = QString());
+    // <<
 };
 
 #endif

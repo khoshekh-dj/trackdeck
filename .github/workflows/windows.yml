@@ -60,6 +60,8 @@ jobs:
             gst-plugins-bad:p
             gst-plugins-ugly:p
             gst-libav:p
+            libsoup3:p
+            glib-networking:p
             taglib:p
             aubio:p
             imagemagick:p

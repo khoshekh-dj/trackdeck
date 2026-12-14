@@ -29,11 +29,11 @@ ditto "$SRC" "$APP"
 # strip local user data / caches that live next to the binary
 rm -f "$APP/Contents/MacOS/$BIN".{cfg,m3u,peaks,bpm} "$APP/Contents/MacOS/gstreamer-1.0.registry.bin"
 
-# audio-only GStreamer plugin set
+# audio-only GStreamer plugin set; soup (HTTP) and hls play online radio
 PLUGINS="coreelements typefindfunctions playback autodetect osxaudio app
  audioconvert audioresample volume audioparsers id3demux apetag icydemux
  isomp4 mpg123 flac ogg vorbis opus opusparse wavparse aiff faad musepack
- libav asf spectrum level"
+ libav asf spectrum level soup hls"
 mkdir -p "$APP/Contents/PlugIns/gstreamer"
 EXES=()
 FOUND_PLUGINS=""
@@ -47,6 +47,29 @@ for p in $PLUGINS; do
     FOUND_PLUGINS+=" $p"
 done
 cp "$SCANNER" "$APP/Contents/MacOS/"
+
+# online radio: libsoup, which the soup plugin loads by name when it starts (so
+# macdeployqt can't see it), and GLib's TLS module for HTTPS (glib-networking)
+EXTRA_LIBS=""
+if [ -f "$PREFIX/lib/libsoup-3.0.0.dylib" ]; then
+    mkdir -p "$APP/Contents/Frameworks"
+    cp "$PREFIX/lib/libsoup-3.0.0.dylib" "$APP/Contents/Frameworks/"
+    chmod u+w "$APP/Contents/Frameworks/libsoup-3.0.0.dylib"
+    EXES+=("-executable=$APP/Contents/Frameworks/libsoup-3.0.0.dylib")
+    EXTRA_LIBS+=" $PREFIX/lib/libsoup-3.0.0.dylib"
+else
+    echo "note: libsoup not installed: no online radio"
+fi
+if [ -f "$PREFIX/lib/gio/modules/libgiognutls.so" ]; then
+    mkdir -p "$APP/Contents/PlugIns/gio"
+    cp "$PREFIX/lib/gio/modules/libgiognutls.so" "$APP/Contents/PlugIns/gio/"
+    chmod u+w "$APP/Contents/PlugIns/gio/libgiognutls.so"
+    EXES+=("-executable=$APP/Contents/PlugIns/gio/libgiognutls.so")
+    EXTRA_LIBS+=" $PREFIX/lib/gio/modules/libgiognutls.so"
+else
+    echo "note: glib-networking not installed: no online radio over HTTPS"
+fi
+
 chmod u+w "$APP"/Contents/MacOS/gst-plugin-scanner "$APP"/Contents/PlugIns/gstreamer/*
 EXES+=("-executable=$APP/Contents/MacOS/gst-plugin-scanner")
 for p in "$APP"/Contents/MacOS/plugins/*.dylib; do
@@ -58,12 +81,18 @@ done
 # copy in @rpath dependencies macdeployqt missed and verify everything resolves
 python3 "$(dirname "$0")/mac-fix-deps.py" "$APP" "$PREFIX"
 
+# the soup plugin's dlopen("libsoup-3.0.0.dylib") searches the plugin's own rpaths
+if [ -f "$APP/Contents/PlugIns/gstreamer/libgstsoup.dylib" ]; then
+    install_name_tool -add_rpath @loader_path/../../Frameworks \
+        "$APP/Contents/PlugIns/gstreamer/libgstsoup.dylib"
+fi
+
 if [ -z "${PKG_PREFIX:-}" ]; then
     # licence texts for every bundled Homebrew library: dependency closure of the
     # original (not rewritten) binaries plus everything that ended up in the bundle
     python3 "$(dirname "$0")/mac-collect-licenses.py" "$APP" "$PREFIX" "$(cd "$(dirname "$0")/.." && pwd)" \
         "$SRC/Contents/MacOS/$BIN" "$SRC"/Contents/MacOS/plugins/*.dylib \
-        "$SCANNER" $(for p in $FOUND_PLUGINS; do echo "$GSTLIB/libgst$p.dylib"; done)
+        "$SCANNER" $(for p in $FOUND_PLUGINS; do echo "$GSTLIB/libgst$p.dylib"; done) $EXTRA_LIBS
 else
     # MacPorts: the port that installed each bundled library, with its licence
     # and homepage, plus any licence files the port installed

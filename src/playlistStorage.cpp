@@ -17,9 +17,13 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QMap>
+#include <QRegExp>
 #include <QSet>
 #include <QStringList>
 #include <QTextStream>
+
+#include "common.h"
 
 /*
  *  Prefixed data order:
@@ -68,14 +72,23 @@ QList<NPlaylistDataItem> NPlaylistStorage::readM3u(const QString &file)
             } else if (line.startsWith(extinfPrefix)) {
                 line.remove(0, extinfPrefix.size());
 
-                QStringList split = line.split(",");
-                if (split.count() != 2) {
+                // "duration,title": the title may have commas of its own
+                int comma = line.indexOf(',');
+                if (comma < 0) {
                     continue;
                 }
-
-                dataItem.duration = split.at(0).toInt();
-                dataItem.title = split.at(1);
+                // the duration can be followed by attributes (tvg-logo="..." and the like)
+                dataItem.duration = line.left(comma).section(' ', 0, 0).toInt();
+                dataItem.title = line.mid(comma + 1).trimmed();
             }
+        } else if (NCore::isStream(line.trimmed())) { // online radio
+            dataItem.path = line.trimmed();
+            dataItem.duration = 0;
+            if (dataItem.title.isEmpty()) {
+                dataItem.title = NCore::streamPlaceholder(dataItem.path);
+            }
+            dataItemsList << dataItem;
+            dataItem = NPlaylistDataItem();
         } else {
             QFileInfo fileInfo(line);
             if (fileInfo.isAbsolute()) {
@@ -120,17 +133,20 @@ void NPlaylistStorage::writeM3u(const QString &file, QList<NPlaylistDataItem> it
     }
 
     for (int i = 0; i < items.count(); ++i) {
-        bool failed = items.at(i).failed || !QFileInfo(items.at(i).path).exists();
+        bool stream = NCore::isStream(items.at(i).path);
+        bool failed = items.at(i).failed || (!stream && !QFileInfo(items.at(i).path).exists());
         if (ext == N::NulloyM3u) {
             out << "#NULLOY:" << failed << "," << items.at(i).playbackCount << ","
                 << items.at(i).playbackPosition << "," << items.at(i).titleFormat << "\n";
         }
 
         if (ext >= N::ExtM3u) {
-            out << "#EXTINF:" << items.at(i).duration << "," << items.at(i).title << "\n";
+            // a stream has no length: -1, as other players write it
+            out << "#EXTINF:" << (stream ? -1 : items.at(i).duration) << "," << items.at(i).title
+                << "\n";
         }
 
-        if (QFileInfo(items.at(i).path).exists()) {
+        if (!stream && QFileInfo(items.at(i).path).exists()) {
             if (playlistPath == QFileInfo(items.at(i).path).absolutePath()) { // same directory
                 out << QFileInfo(items.at(i).path).fileName() << "\n";
             } else {
@@ -148,6 +164,9 @@ int NPlaylistStorage::appendNew(QList<NPlaylistDataItem> &items, const QList<NPl
 {
     // the same file can be spelled differently (symlinks, "..", relative M3U entries)
     auto key = [](const QString &path) {
+        if (NCore::isStream(path)) {
+            return path; // an address, not a file
+        }
         QString canonical = QFileInfo(path).canonicalFilePath(); // empty if the file is missing
         return canonical.isEmpty() ? QDir::cleanPath(path) : canonical;
     };
@@ -167,4 +186,71 @@ int NPlaylistStorage::appendNew(QList<NPlaylistDataItem> &items, const QList<NPl
         }
     }
     return skipped;
+}
+
+QList<NPlaylistDataItem> NPlaylistStorage::parseStationList(const QByteArray &data)
+{
+    QList<NPlaylistDataItem> items;
+    QString text = QString::fromUtf8(data);
+    if (text.contains("[playlist]", Qt::CaseInsensitive)) {
+        // .pls: File1=..., Title1=...
+        QMap<int, QString> files, titles;
+        for (const QString &raw : text.split(QRegExp("[\r\n]+"), Qt::SkipEmptyParts)) {
+            QString line = raw.trimmed();
+            QRegExp entry("^(File|Title)(\\d+)=(.*)$", Qt::CaseInsensitive);
+            if (!entry.exactMatch(line)) {
+                continue;
+            }
+            int n = entry.cap(2).toInt();
+            if (entry.cap(1).compare("file", Qt::CaseInsensitive) == 0) {
+                files[n] = entry.cap(3).trimmed();
+            } else {
+                titles[n] = entry.cap(3).trimmed();
+            }
+        }
+        for (auto it = files.constBegin(); it != files.constEnd(); ++it) {
+            if (!NCore::isStream(it.value())) {
+                continue;
+            }
+            NPlaylistDataItem item(it.value());
+            item.duration = 0;
+            item.title = titles.value(it.key());
+            if (item.title.isEmpty()) {
+                item.title = NCore::streamPlaceholder(item.path);
+            }
+            items << item;
+        }
+        return items;
+    }
+
+    // .m3u: one address per line, maybe with #EXTINF titles
+    QString title;
+    for (const QString &raw : text.split(QRegExp("[\r\n]+"), Qt::SkipEmptyParts)) {
+        QString line = raw.trimmed();
+        if (line.startsWith("#EXTINF:", Qt::CaseInsensitive)) {
+            int comma = line.indexOf(',');
+            title = comma < 0 ? QString() : line.mid(comma + 1).trimmed();
+            continue;
+        }
+        if (line.startsWith("#")) {
+            continue;
+        }
+        if (NCore::isStream(line)) {
+            NPlaylistDataItem item(line);
+            item.duration = 0;
+            item.title = title.isEmpty() ? NCore::streamPlaceholder(line) : title;
+            items << item;
+        }
+        title.clear();
+    }
+    return items;
+}
+
+QList<NPlaylistDataItem> NPlaylistStorage::readPls(const QString &file)
+{
+    QFile pls(file);
+    if (!pls.open(QFile::ReadOnly)) {
+        return QList<NPlaylistDataItem>();
+    }
+    return parseStationList(pls.readAll());
 }

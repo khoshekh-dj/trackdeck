@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skins &middot; TrackDeck</title>
-<meta name="description" content="The skins that come with TrackDeck, the free player for previewing your tracks: Modern, Khoshekh, Booth, Mixer, Turntable, Retro, Metro, Silver and Slim.">
+<meta name="description" content="The skins that come with TrackDeck, the free player for previewing your tracks: Modern, Khoshekh, Booth, Mixer, Turntable, Graphite, Retro, Metro, Silver and Slim.">
 <meta property="og:title" content="TrackDeck skins">
-<meta property="og:description" content="Modern, Khoshekh, Booth, Mixer, Turntable, Retro, Metro, Silver and Slim: the looks that come with TrackDeck.">
+<meta property="og:description" content="Modern, Khoshekh, Booth, Mixer, Turntable, Graphite, Retro, Metro, Silver and Slim: the looks that come with TrackDeck.">
 <meta property="og:image" content="https://khoshekh-dj.github.io/trackdeck/assets/skins/turntable.jpg">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -37,7 +37,8 @@
           padding: 18px 0; border-bottom: var(--rule); }
   .mast .name { font-weight: 700; letter-spacing: 0.18em; font-size: 15px; text-decoration: none; }
   .mast nav { display: flex; gap: 28px; }
-  .mast nav a { text-decoration: none; }
+  .mast nav a { text-decoration: none; white-space: nowrap; }
+  @media (max-width: 1100px) { .mast nav { gap: 18px; } }
   .mast nav a:hover, .mast nav a:focus { color: var(--signal); }
 
   /* hero */
@@ -167,16 +168,17 @@
       <a href="index.html#side-a">Features</a>
       <a href="skins.html" aria-current="page" style="color: var(--signal)">Skins</a>
       <a href="index.html#download">Download</a>
-      <a href="index.html#support">Support</a>
+      <a href="feedback.html">Feedback</a>
+      <a href="index.html#support">Tip jar</a>
       <a href="https://github.com/khoshekh-dj/trackdeck">Source</a>
     </nav>
     <span class="mono">Cat. TD &middot; Skins</span>
   </header>
 
   <section class="intro">
-    <h1>Nine<br>looks.</h1>
+    <h1>Ten<br>looks.</h1>
     <div class="side">
-      <p>TrackDeck comes with nine skins. Every one has the same features: the RGB waveform, the playlist columns, BPM and key.</p>
+      <p>TrackDeck comes with ten skins. Every one has the same features: the RGB waveform, the playlist columns, BPM and key.</p>
       <p class="mono soft">Preferences &rarr; General &rarr; Skin, then restart</p>
     </div>
   </section>
@@ -226,9 +228,18 @@
     </div>
     <figure><img src="assets/skins/turntable.jpg" width="1600" height="711" alt="TrackDeck in the Turntable skin" loading="lazy"><figcaption class="mono"><span>Turntable</span><span class="soft">Demo playlist</span></figcaption></figure>
   </section>
-  <section class="skin" id="retro">
+  <section class="skin" id="graphite">
     <div>
       <span class="no">06</span>
+      <h2>Graphite <span class="tag">New</span></h2>
+      <p>Brushed graphite hardware with an amber display, in the style of classic MacAmp-era players. A TRACKDECK nameplate, segment-display readouts and bevelled keys. Its look is inspired by the <a href="https://github.com/alexrel/macamp-skins">MacAmp Graphite skin</a> by AlexReL.</p>
+      <ul><li>The play, shuffle and repeat keys light up along the bottom when on</li><li>A ridged metal volume knob</li><li>Amber text in a black playlist window, or follows your accent colour</li></ul>
+    </div>
+    <figure><img src="assets/skins/graphite.jpg" width="1600" height="711" alt="TrackDeck in the Graphite skin" loading="lazy"><figcaption class="mono"><span>Graphite</span><span class="soft">Demo playlist</span></figcaption></figure>
+  </section>
+  <section class="skin" id="retro">
+    <div>
+      <span class="no">07</span>
       <h2>Retro</h2>
       <p>A tribute to the desktop players of the late '90s: bevelled grey panels, push-in buttons, and a black display with green text.</p>
       <ul><li>Monospaced text throughout</li><li>Shuffle and Repeat light up when on</li><li>Fixed colours: ignores the accent colour</li></ul>
@@ -237,7 +248,7 @@
   </section>
   <section class="skin" id="metro">
     <div>
-      <span class="no">07</span>
+      <span class="no">08</span>
       <h2>Metro</h2>
       <p>From Nulloy. Flat and dark, with album art next to a tall waveform and round transport buttons.</p>
       <ul><li>Light and dark versions (button at the top right)</li><li>No visualiser</li></ul>
@@ -246,7 +257,7 @@
   </section>
   <section class="skin" id="silver">
     <div>
-      <span class="no">08</span>
+      <span class="no">09</span>
       <h2>Silver</h2>
       <p>From Nulloy. A light grey look with a white playlist and small square buttons.</p>
       <ul><li>Light theme</li><li>No visualiser</li></ul>
@@ -255,7 +266,7 @@
   </section>
   <section class="skin" id="slim">
     <div>
-      <span class="no">09</span>
+      <span class="no">10</span>
       <h2>Slim</h2>
       <p>From Nulloy. Everything in one thin strip above the playlist, for when screen space is tight.</p>
       <ul><li>Compact</li><li>Small album art, no visualiser</li></ul>

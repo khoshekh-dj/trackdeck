@@ -161,6 +161,7 @@ NSettings::NSettings(QObject *parent)
     initValue("PlaylistsFolder", QString("~/Music/TrackDeck Playlists"));
     initValue("OpenPlaylistBehaviour", QString("ask")); // ask, replace, add
     initValue("RecentPlaylists", QStringList());
+    initValue("RadioStations", QStringList()); // "address\tname\tnamed", most recent first
     initValue("CurrentPlaylistFile", QString());
     initValue("Visualiser", true);
     initValue("VisualiserStyle", "curve");
