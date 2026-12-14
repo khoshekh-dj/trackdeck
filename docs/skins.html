@@ -37,7 +37,8 @@
           padding: 18px 0; border-bottom: var(--rule); }
   .mast .name { font-weight: 700; letter-spacing: 0.18em; font-size: 15px; text-decoration: none; }
   .mast nav { display: flex; gap: 28px; }
-  .mast nav a { text-decoration: none; }
+  .mast nav a { text-decoration: none; white-space: nowrap; }
+  @media (max-width: 1100px) { .mast nav { gap: 18px; } }
   .mast nav a:hover, .mast nav a:focus { color: var(--signal); }
 
   /* hero */
@@ -167,7 +168,8 @@
       <a href="index.html#side-a">Features</a>
       <a href="skins.html" aria-current="page" style="color: var(--signal)">Skins</a>
       <a href="index.html#download">Download</a>
-      <a href="index.html#support">Support</a>
+      <a href="feedback.html">Feedback</a>
+      <a href="index.html#support">Tip jar</a>
       <a href="https://github.com/khoshekh-dj/trackdeck">Source</a>
     </nav>
     <span class="mono">Cat. TD &middot; Skins</span>
