@@ -80,6 +80,12 @@ private:
     bool m_trayIconDoubleClickCheck;
 
     bool eventFilter(QObject *obj, QEvent *event);
+
+public:
+    // the app's colours for the system's light or dark mode (called again when it switches)
+    void refreshPalette();
+
+private:
     void writePlaylist(const QString &file, N::M3uExtention ext);
 
     void connectSignals();

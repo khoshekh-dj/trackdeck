@@ -94,16 +94,7 @@ NPlayer::NPlayer()
         QApplication::setStyle(styleName);
     }
 
-    // In macOS dark mode the system palette keeps ButtonText black, and Fusion draws the text of
-    // drop-down boxes with it: dark text on a dark button. Use the normal text colour instead.
-    QPalette palette = QApplication::palette();
-    if (palette.color(QPalette::Button).lightness() < 128 &&
-        palette.color(QPalette::ButtonText).lightness() < 128) {
-        palette.setColor(QPalette::ButtonText, palette.color(QPalette::WindowText));
-        palette.setColor(QPalette::Disabled, QPalette::ButtonText,
-                         palette.color(QPalette::Disabled, QPalette::WindowText));
-        QApplication::setPalette(palette);
-    }
+    refreshPalette();
 
     NI18NLoader::init();
     NPluginLoader::init();
@@ -461,8 +452,43 @@ NSettings *NPlayer::settings()
     return m_settings;
 }
 
+// In macOS dark mode the system palette keeps ButtonText black, and Fusion draws the text of
+// drop-down boxes with it: dark text on a dark button. Use the normal text colour instead.
+// Done again when the system switches between light and dark: first back to the system's
+// colours, or the white text set for dark mode stays on the light buttons.
+void NPlayer::refreshPalette()
+{
+    static bool busy = false;
+    if (busy) {
+        return;
+    }
+    busy = true;
+    QApplication::setPalette(QPalette()); // nothing set: the system's palette
+    QPalette palette = QApplication::palette();
+    if (palette.color(QPalette::Button).lightness() < 128 &&
+        palette.color(QPalette::ButtonText).lightness() < 128) {
+        palette.setColor(QPalette::ButtonText, palette.color(QPalette::WindowText));
+        palette.setColor(QPalette::Disabled, QPalette::ButtonText,
+                         palette.color(QPalette::Disabled, QPalette::WindowText));
+        QApplication::setPalette(palette);
+    }
+    busy = false;
+}
+
 bool NPlayer::eventFilter(QObject *obj, QEvent *event)
 {
+    if ((event->type() == QEvent::ThemeChange && obj == m_mainWindow) ||
+        (event->type() == QEvent::ApplicationPaletteChange && obj == qApp)) {
+        // light/dark switched: once the system's new palette is in, and only if the
+        // drop-down text has become hard to read (so this doesn't set itself off again)
+        QTimer::singleShot(0, this, [this]() {
+            QPalette palette = QApplication::palette();
+            if (qAbs(palette.color(QPalette::Button).lightness() -
+                     palette.color(QPalette::ButtonText).lightness()) < 100) {
+                refreshPalette();
+            }
+        });
+    }
     if (event->type() == QEvent::FileOpen) {
         QFileOpenEvent *fileEvent = static_cast<QFileOpenEvent *>(event);
 

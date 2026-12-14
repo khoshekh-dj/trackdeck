@@ -583,6 +583,23 @@ private slots:
         QVERIFY(m_player->mainWindow());
     }
 
+    // started in dark mode, the drop-downs got white text; when the system turns light the
+    // text must follow, not stay white on the light buttons
+    void dropDownTextStaysReadableAfterALightDarkSwitch()
+    {
+        QPalette system = QApplication::palette(); // the offscreen system's: light
+        QPalette leftOver = system;
+        leftOver.setColor(QPalette::ButtonText, Qt::white);
+        leftOver.setColor(QPalette::Disabled, QPalette::ButtonText, Qt::white);
+        QApplication::setPalette(leftOver);
+
+        m_player->refreshPalette();
+        QPalette now = QApplication::palette();
+        QCOMPARE(now.color(QPalette::ButtonText), system.color(QPalette::ButtonText));
+        QVERIFY(qAbs(now.color(QPalette::Button).lightness() -
+                     now.color(QPalette::ButtonText).lightness()) >= 100);
+    }
+
     void everyPreferencesFieldHasASetting()
     {
         NPreferencesDialog dialog(m_player);
