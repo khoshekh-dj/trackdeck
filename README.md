@@ -68,6 +68,11 @@ Keys can be shown as they're tagged, in Camelot notation (8A, 8B) or as musical 
 ### Playlists
 Save the current list as a playlist (**Save Playlist As…**, Shift+Cmd+S), open one (**Open Playlist…**, Cmd+L, or **Open Recent Playlist**), and right-click tracks to **Add to Playlist ▸** an existing playlist or a new one, without leaving the list you're on. Playlists are `.m3u8` files in `~/Music/TrackDeck Playlists` (configurable in Preferences → General), so rekordbox, Serato, Engine DJ and most players can import them. When opening a playlist, TrackDeck asks whether to replace the current list or add to it; Preferences sets a default. **Save Playlist** (Cmd+S) updates the playlist you opened.
 
+### Online radio
+**Open URL…** (Cmd+U) plays an internet radio station from its web address, or from its `.pls`/`.m3u` station file. Station files also open like tracks, and station links can be dragged in from a web browser. TrackDeck shows the station's name, the artist and title it's playing, its genre and bitrate, and the artwork of the song when the station offers it (stations that send a picture with each title, and Radio.co stations). HTTP, HTTPS and HLS streams work.
+
+Stations you've listened to are kept under **Radio Stations ▸** in the menu, most recent first, so one click plays one again. Give a station your own name in Open URL, or keep the name the station gives itself; **Edit Stations…** renames and removes them. Stations can be saved in playlists like tracks.
+
 ### Tag editor
 Select one or more tracks, right-click and choose **Tag Editor** (F4). For one track you can edit every tag, including the raw ones. For several tracks, type into a field such as Genre, Label or Album artist and it changes on all of them. Fields marked *(various)* differ between the tracks and stay as they are unless you type a new value. Titles and track numbers are edited one track at a time.
 
