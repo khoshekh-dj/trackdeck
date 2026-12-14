@@ -14,6 +14,8 @@
 *********************************************************************/
 
 #include "common.h"
+
+#include <QUrl>
 #include "global.h"
 
 #include <QCoreApplication>
@@ -173,4 +175,20 @@ QString NCore::rcDir()
         _rcDir_init = true;
     }
     return _rcDir;
+}
+
+bool NCore::isStream(const QString &path)
+{
+    return path.startsWith("http://", Qt::CaseInsensitive) ||
+           path.startsWith("https://", Qt::CaseInsensitive);
+}
+
+QString NCore::streamPlaceholder(const QString &url)
+{
+    QUrl u(url);
+    QString path = u.path();
+    if (path == "/") {
+        path.clear();
+    }
+    return u.host().isEmpty() ? url : u.host() + path;
 }

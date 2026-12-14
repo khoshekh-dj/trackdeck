@@ -17,6 +17,7 @@
 #include <cmath>
 
 #include "playbackEngineGstreamer.h"
+#include "testRadioServer.h"
 
 namespace NCore
 {
@@ -25,6 +26,11 @@ void cArgs(int *argc, const char ***argv)
     static const char *args[] = {"testPlaybackEngine", NULL};
     *argc = 1;
     *argv = args;
+}
+bool isStream(const QString &path)
+{
+    return path.startsWith("http://", Qt::CaseInsensitive) ||
+           path.startsWith("https://", Qt::CaseInsensitive);
 }
 } // namespace NCore
 
@@ -365,6 +371,118 @@ private slots:
             QVERIFY2(qAbs(rms.last().at(c) + 9.0) < 1.0, qPrintable(QString::number(rms.last().at(c))));
             QVERIFY2(qAbs(peak.last().at(c) + 6.0) < 1.0, qPrintable(QString::number(peak.last().at(c))));
         }
+    }
+
+    // online radio: a stream plays with no end, shows the station and its titles,
+    // and can't be seeked
+    void aStreamPlaysAndShowsTheStationsTitles()
+    {
+        // the titles come through GStreamer's soup source; with AddressSanitizer on macOS it
+        // can't find libsoup (the sanitizer's dlopen hides the plugin's library path)
+        GstElement *soup = gst_element_factory_make("souphttpsrc", NULL);
+        if (!soup) {
+            QSKIP("souphttpsrc doesn't load here");
+        }
+        gst_object_unref(soup);
+        reset();
+        TestRadioServer radio;
+        QList<QVariantMap> tags;
+        QList<int> buffering;
+        // the listeners go with this, also when a check fails and the test returns early
+        QObject listeners;
+        connect(m_engine, &NPlaybackEngineGStreamer::streamTagsChanged, &listeners,
+                [&tags](const QString &, const QVariantMap &t) { tags << t; });
+        connect(m_engine, &NPlaybackEngineGStreamer::bufferingChanged, &listeners,
+                [&buffering](int p) { buffering << p; });
+
+        m_engine->setMedia(radio.url(), 11);
+        m_engine->play();
+        QTRY_COMPARE_WITH_TIMEOUT(m_state, N::PlaybackPlaying, 15000);
+        QTRY_VERIFY(m_events.contains("changed live 11"));
+        QTRY_VERIFY_WITH_TIMEOUT(!tags.isEmpty() && tags.last().value("title").toString() ==
+                                                        "Test Artist - First Song",
+                                 15000);
+        QCOMPARE(tags.last().value("station").toString(), QString("Test Radio"));
+
+        // the time listened moves on; there's no length, so no position
+        // (after the first seconds, while the buffer fills)
+        QTRY_VERIFY_WITH_TIMEOUT(!m_ticks.isEmpty() && m_ticks.last() > m_ticks.first() + 500, 20000);
+        QCOMPARE(m_engine->durationMsec(), 0);
+        m_engine->setPosition(0.5);
+        m_engine->jump(10000);
+        QTest::qWait(300);
+        QCOMPARE(m_state, N::PlaybackPlaying);
+        QCOMPARE(m_engine->position(), 0.0);
+
+        // the station moves on to the next song
+        radio.title = "Other Artist - Second Song";
+        QTRY_VERIFY_WITH_TIMEOUT(tags.last().value("title").toString() == "Other Artist - Second Song",
+                                 15000);
+        QVERIFY(!m_events.join(",").contains("failed"));
+
+        // pause and play carry on with the stream
+        m_engine->pause();
+        QTRY_COMPARE(m_state, N::PlaybackPaused);
+        m_engine->play();
+        QTRY_COMPARE_WITH_TIMEOUT(m_state, N::PlaybackPlaying, 5000);
+
+        // it told how full its buffer was until it could play
+        QVERIFY(!buffering.isEmpty());
+        QVERIFY(buffering.contains(100));
+
+        m_engine->stop();
+        QCOMPARE(m_state, N::PlaybackStopped);
+    }
+
+    void aStationThatGoesOffAirEnds()
+    {
+        reset();
+        TestRadioServer radio;
+        m_engine->setMedia(radio.url(), 12);
+        m_engine->play();
+        QTRY_COMPARE_WITH_TIMEOUT(m_state, N::PlaybackPlaying, 15000);
+        radio.stopAll();
+        // the end of the stream ends it like the end of a track, or as a failure
+        QTRY_VERIFY_WITH_TIMEOUT(m_events.contains("finished live 12") ||
+                                     m_events.contains("failed live 12"),
+                                 15000);
+        QTRY_COMPARE(m_state, N::PlaybackStopped);
+    }
+
+    void aStationThatCantBeReachedFails()
+    {
+        reset();
+        QString url;
+        {
+            TestRadioServer radio; // a port that was free a moment ago
+            url = radio.url();
+        }
+        m_engine->setMedia(url, 13);
+        m_engine->play();
+        QTRY_VERIFY_WITH_TIMEOUT(m_events.contains("failed live 13"), 15000);
+        QCOMPARE(m_state, N::PlaybackStopped);
+        QVERIFY(!m_engine->hasMedia());
+    }
+
+    // a real station, only when asked: TRACKDECK_TEST_STATION=<url> (not on CI)
+    void aRealStationPlays()
+    {
+        QString url = qEnvironmentVariable("TRACKDECK_TEST_STATION");
+        if (url.isEmpty()) {
+            QSKIP("set TRACKDECK_TEST_STATION to a station's address to try one");
+        }
+        reset();
+        QVariantMap last;
+        QObject listeners;
+        connect(m_engine, &NPlaybackEngineGStreamer::streamTagsChanged, &listeners,
+                [&last](const QString &, const QVariantMap &t) { last = t; });
+        m_engine->setMedia(url, 21);
+        m_engine->play();
+        QTRY_VERIFY_WITH_TIMEOUT(!m_ticks.isEmpty() && m_ticks.last() > 2000, 20000);
+        QTRY_VERIFY_WITH_TIMEOUT(!last.value("title").toString().isEmpty(), 20000);
+        qDebug() << "station tags:" << last;
+        QVERIFY(!m_events.join(",").contains("failed"));
+        m_engine->stop();
     }
 
     void cleanupTestCase()
