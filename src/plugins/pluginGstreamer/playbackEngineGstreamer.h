@@ -166,8 +166,8 @@ signals:
     void levelsChanged(const QVector<float> &rms, const QVector<float> &peak);
     void stateChanged(N::PlaybackState state);
     void tick(qint64 msec);
-    // a stream's "station", "title", "artist", "genre" and "bitrate" (kbps), as
-    // far as the stream tells them; emitted when one of them changes
+    // a stream's "station", "title", "artist", "genre", "bitrate" (kbps) and "artwork" (a
+    // picture's address), as far as the stream tells them; emitted when one of them changes
     void streamTagsChanged(const QString &media, const QVariantMap &tags);
     // a stream's buffer fill in percent while it (re)fills, 100 when playing on
     void bufferingChanged(int percent);

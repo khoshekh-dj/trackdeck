@@ -78,6 +78,8 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFileInfo>
 #include <QMenu>
 #include <QCheckBox>
@@ -834,9 +836,14 @@ void NPlayer::loadCoverArt(const QString &file)
         updateAmbientImage();
         return;
     }
+    if (NCore::isStream(file)) { // a station: its artwork comes from the internet
+        updateStreamArtwork(file, NTrackInfoReader::streamTags(file));
+        return;
+    }
+    m_artworkFor.clear();
+
     QImage image;
-    bool stream = NCore::isStream(file); // a station: no cover to read
-    if (m_coverReader && !stream) {
+    if (m_coverReader) {
         m_coverReader->setSource(file);
         QList<QImage> images = m_coverReader->getImages();
 
@@ -845,7 +852,7 @@ void NPlayer::loadCoverArt(const QString &file)
         }
     }
 
-    if (image.isNull() && !stream) {
+    if (image.isNull()) {
         QFileInfo fileInfo(file);
         QDir dir = fileInfo.absoluteDir();
         QStringList images = dir.entryList(QStringList() << "*.jpg"
@@ -876,6 +883,11 @@ void NPlayer::loadCoverArt(const QString &file)
         }
     }
 
+    showCover(image);
+}
+
+void NPlayer::showCover(const QImage &image)
+{
     if (image.isNull()) {
         m_coverWidget->hide();
     } else {
@@ -888,6 +900,138 @@ void NPlayer::loadCoverArt(const QString &file)
     m_currentCover = image;
     updateAmbientImage();
 }
+
+// STATION ARTWORK >>
+
+// A Radio.co station's status page, which has the artwork of the song playing:
+// https://streaming.radio.co/<station>/listen -> https://public.radio.co/stations/<station>/status
+// (TRACKDECK_RADIOCO_TEST_HOST=<host:port> makes a test server count as Radio.co.)
+static QString _radioCoStatusUrl(const QString &streamUrl)
+{
+    QUrl url(streamUrl);
+    QString hostPort = url.host() + (url.port() > 0 ? ":" + QString::number(url.port()) : "");
+    QString test = qEnvironmentVariable("TRACKDECK_RADIOCO_TEST_HOST");
+    bool isTest = !test.isEmpty() && hostPort == test;
+    if (!isTest && !url.host().endsWith(".radio.co", Qt::CaseInsensitive)) {
+        return QString();
+    }
+    QString station = url.path().section('/', 1, 1);
+    if (!QRegExp("s[0-9a-z]+", Qt::CaseInsensitive).exactMatch(station)) {
+        return QString();
+    }
+    return isTest ? QString("http://%1/stations/%2/status").arg(test, station)
+                  : QString("https://public.radio.co/stations/%1/status").arg(station);
+}
+
+QNetworkAccessManager *NPlayer::network()
+{
+    if (!m_network) {
+        m_network = new QNetworkAccessManager(this);
+    }
+    return m_network;
+}
+
+static QNetworkRequest _request(const QString &url)
+{
+    QNetworkRequest request{QUrl(url)};
+    request.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
+    request.setRawHeader("User-Agent",
+                         QString("TrackDeck/%1").arg(QCoreApplication::applicationVersion()).toUtf8());
+    request.setTransferTimeout(15000);
+    return request;
+}
+
+// The artwork of the song a station plays: the picture the stream points at, or the one on
+// a Radio.co station's status page. Looked up again when the song changes.
+void NPlayer::updateStreamArtwork(const QString &url, const QVariantMap &tags)
+{
+    if (!m_settings->value("ShowCoverArt").toBool()) {
+        return;
+    }
+    QString title = tags.value("title").toString();
+    QString key = url + "\n" + title + "\n" + tags.value("artwork").toString();
+    if (key == m_artworkFor) {
+        return; // the same song (other tags changed)
+    }
+    if (m_artworkFor.section('\n', 0, 0) != url) {
+        showCover(QImage()); // a different station (or a track before): not its cover
+    }
+    m_artworkFor = key;
+
+    QString artwork = tags.value("artwork").toString();
+    QString status = _radioCoStatusUrl(url);
+    if (!artwork.isEmpty()) {
+        fetchArtwork(artwork, key);
+    } else if (!status.isEmpty()) {
+        fetchRadioCoArtwork(status, title, key, 0);
+    } else {
+        showCover(QImage());
+    }
+}
+
+void NPlayer::fetchRadioCoArtwork(const QString &status, const QString &title, const QString &key,
+                                  int attempt)
+{
+    QNetworkReply *reply = network()->get(_request(status));
+    connect(reply, &QNetworkReply::finished, this, [=]() {
+        reply->deleteLater();
+        if (key != m_artworkFor) {
+            return; // the song changed meanwhile
+        }
+        QJsonObject track = QJsonDocument::fromJson(reply->read(256 * 1024))
+                                .object()
+                                .value("current_track")
+                                .toObject();
+        QString current = track.value("title").toString().trimmed();
+        // the page can be a few seconds behind the stream: ask again for the new song
+        if (!title.isEmpty() && current.compare(title.trimmed(), Qt::CaseInsensitive) != 0 &&
+            attempt < 3) {
+            QTimer::singleShot(5000, this, [=]() {
+                if (key == m_artworkFor) {
+                    fetchRadioCoArtwork(status, title, key, attempt + 1);
+                }
+            });
+            return;
+        }
+        QString artwork = track.value("artwork_url_large").toString();
+        if (artwork.isEmpty()) {
+            artwork = track.value("artwork_url").toString();
+        }
+        if (NCore::isStream(artwork)) {
+            fetchArtwork(artwork, key);
+        } else {
+            showCover(QImage());
+        }
+    });
+}
+
+void NPlayer::fetchArtwork(const QString &url, const QString &key)
+{
+    if (m_artworkCache.contains(url)) {
+        showCover(m_artworkCache.value(url));
+        return;
+    }
+    QNetworkReply *reply = network()->get(_request(url));
+    connect(reply, &QNetworkReply::finished, this, [=]() {
+        reply->deleteLater();
+        if (key != m_artworkFor) {
+            return;
+        }
+        QImage image;
+        if (reply->error() == QNetworkReply::NoError) {
+            image.loadFromData(reply->read(10 * 1024 * 1024));
+        }
+        if (!image.isNull()) {
+            if (m_artworkCache.size() >= 30) {
+                m_artworkCache.clear();
+            }
+            m_artworkCache.insert(url, image);
+        }
+        showCover(image);
+    });
+}
+
+// <<
 
 void NPlayer::updateAmbientImage()
 {
@@ -1150,15 +1294,7 @@ void NPlayer::addStations(const QList<NPlaylistDataItem> &stations)
 
 void NPlayer::fetchStationList(const QString &url)
 {
-    if (!m_network) {
-        m_network = new QNetworkAccessManager(this);
-    }
-    QNetworkRequest request{QUrl(url)};
-    request.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
-    request.setRawHeader("User-Agent",
-                         QString("TrackDeck/%1").arg(QCoreApplication::applicationVersion()).toUtf8());
-    request.setTransferTimeout(15000);
-    QNetworkReply *reply = m_network->get(request);
+    QNetworkReply *reply = network()->get(_request(url));
     connect(reply, &QNetworkReply::finished, this, [this, reply, url]() {
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError) {
@@ -1184,6 +1320,7 @@ void NPlayer::on_playbackEngine_streamTagsChanged(const QString &url, const QVar
     if (url != m_playbackEngine->currentMedia()) {
         return;
     }
+    updateStreamArtwork(url, tags);
     // the station's own name for its row, the first time it says it
     m_playlistWidget->refreshItemsForFiles(QStringList() << url);
     emit m_playlistWidget->itemsChanged();

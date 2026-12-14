@@ -16,6 +16,8 @@
 #ifndef N_PLAYER_H
 #define N_PLAYER_H
 
+#include <QHash>
+#include <QImage>
 #include <QSystemTrayIcon>
 #include <QWidget>
 
@@ -189,6 +191,8 @@ public slots:
     // For skin scripts: path of a blurred, darkened copy of the current cover
     // (empty when there's no cover or the feature is off)
     QString ambientImage() const { return m_ambientImagePath; }
+    // the cover shown now (a track's, or a station's artwork); empty when there's none
+    QImage currentCover() const { return m_currentCover; }
 
 signals:
     void ambientImageChanged(const QString &path);
@@ -206,7 +210,15 @@ private:
 
     // online radio >>
     class QNetworkAccessManager *m_network = nullptr;
+    class QNetworkAccessManager *network();
     bool m_buffering = false;
+    QString m_artworkFor; // the station and song the cover is for
+    QHash<QString, QImage> m_artworkCache;
+    void updateStreamArtwork(const QString &url, const QVariantMap &tags);
+    void fetchRadioCoArtwork(const QString &status, const QString &title, const QString &key,
+                             int attempt);
+    void fetchArtwork(const QString &url, const QString &key);
+    void showCover(const QImage &image);
     void fetchStationList(const QString &url);
     void addStations(const QList<NPlaylistDataItem> &stations);
     // <<

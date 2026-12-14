@@ -414,10 +414,21 @@ private slots:
         QCOMPARE(m_state, N::PlaybackPlaying);
         QCOMPARE(m_engine->position(), 0.0);
 
-        // the station moves on to the next song
+        QVERIFY(!tags.last().contains("artwork"));
+
+        // the station moves on to the next song, with its artwork's address (StreamUrl)
+        radio.streamUrl = radio.url("/art/2.jpg");
         radio.title = "Other Artist - Second Song";
         QTRY_VERIFY_WITH_TIMEOUT(tags.last().value("title").toString() == "Other Artist - Second Song",
                                  15000);
+        QCOMPARE(tags.last().value("artwork").toString(), radio.url("/art/2.jpg"));
+
+        // a web page there isn't artwork; and the next title without a picture has none
+        radio.streamUrl = "http://example.com/station";
+        radio.title = "Third Artist - Third Song";
+        QTRY_VERIFY_WITH_TIMEOUT(tags.last().value("title").toString() == "Third Artist - Third Song",
+                                 15000);
+        QVERIFY(!tags.last().contains("artwork"));
         QVERIFY(!m_events.join(",").contains("failed"));
 
         // pause and play carry on with the stream

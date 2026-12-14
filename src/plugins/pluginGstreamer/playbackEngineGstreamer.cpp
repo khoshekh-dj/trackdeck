@@ -22,6 +22,7 @@
 #include <QSslCertificate>
 #include <QSslConfiguration>
 #include <QTimer>
+#include <QUrl>
 #include <QtGlobal>
 // GIO names a struct member "signals", which Qt defines as a keyword
 #pragma push_macro("signals")
@@ -794,6 +795,25 @@ void NPlaybackEngineGStreamer::processStreamTags(GstMessage *msg)
     text(GST_TAG_ARTIST, "artist");
     text(GST_TAG_ORGANIZATION, "station"); // icy-name
     text(GST_TAG_GENRE, "genre");
+    // artwork: some stations send a picture's address with each title (ICY StreamUrl,
+    // which arrives as the homepage); a new title without one has no artwork
+    gchar *homepage = NULL;
+    QString artwork;
+    if (gst_tag_list_get_string(tags, GST_TAG_HOMEPAGE, &homepage) && homepage) {
+        QString url = QString::fromUtf8(homepage).trimmed();
+        QString path = QUrl(url).path().toLower();
+        if (NCore::isStream(url) &&
+            (path.endsWith(".jpg") || path.endsWith(".jpeg") || path.endsWith(".png") ||
+             path.endsWith(".webp"))) {
+            artwork = url;
+        }
+        g_free(homepage);
+    }
+    if (!artwork.isEmpty()) {
+        merged["artwork"] = artwork;
+    } else if (gst_tag_list_get_tag_size(tags, GST_TAG_TITLE) > 0) {
+        merged.remove("artwork");
+    }
     if (!merged.contains("bitrate")) { // a VBR decoder reports it all the time: once is enough
         guint bitrate = 0;
         if (gst_tag_list_get_uint(tags, GST_TAG_NOMINAL_BITRATE, &bitrate) ||

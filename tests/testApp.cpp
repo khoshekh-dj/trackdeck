@@ -28,6 +28,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QBuffer>
 #include <QProcess>
 
 #include "playlistStorage.h"
@@ -1031,6 +1032,76 @@ private slots:
         m_player->openUrl(radio.url());
         QCOMPARE(playlist()->count(), 1);
         QVERIFY(!playlist()->itemAtRow(0)->data(N::FailedRole).toBool());
+        stopPlaying();
+    }
+
+    static QByteArray png(const QColor &color)
+    {
+        QImage image(60, 60, QImage::Format_RGB32);
+        image.fill(color);
+        QByteArray data;
+        QBuffer buffer(&data);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        return data;
+    }
+
+    QColor coverColor() const
+    {
+        QImage cover = m_player->currentCover();
+        return cover.isNull() ? QColor() : cover.pixelColor(cover.width() / 2, cover.height() / 2);
+    }
+
+    // a Radio.co station: the artwork of the song playing is on the station's status page
+    void aRadioCoStationShowsTheSongsArtwork()
+    {
+        stopPlaying();
+        TestRadioServer radio;
+        auto status = [&radio](const QString &title, const QString &art) {
+            radio.files["/stations/s1a2b3c/status"] = qMakePair(
+                QByteArray("application/json"),
+                QString("{\"status\":\"online\",\"current_track\":{\"title\":\"%1\","
+                        "\"artwork_url\":\"%2.small\",\"artwork_url_large\":\"%2\"}}")
+                    .arg(title, art)
+                    .toUtf8());
+        };
+        radio.files["/art/red.png"] = qMakePair(QByteArray("image/png"), png(Qt::red));
+        radio.files["/art/blue.png"] = qMakePair(QByteArray("image/png"), png(Qt::blue));
+        status(radio.title, radio.url("/art/red.png"));
+        qputenv("TRACKDECK_RADIOCO_TEST_HOST", QString("127.0.0.1:%1").arg(QUrl(radio.url()).port()).toUtf8());
+
+        m_player->openUrl(radio.url("/s1a2b3c/listen"));
+        QTRY_COMPARE_WITH_TIMEOUT(coverColor(), QColor(Qt::red), 15000);
+
+        // the next song; the status page catches up a moment later
+        radio.title = "Second Artist - Blue Song";
+        QTest::qWait(1500);
+        status(radio.title, radio.url("/art/blue.png"));
+        QTRY_COMPARE_WITH_TIMEOUT(coverColor(), QColor(Qt::blue), 20000);
+
+        stopPlaying();
+        qunsetenv("TRACKDECK_RADIOCO_TEST_HOST");
+    }
+
+    // a station that sends its artwork's address with the title (ICY StreamUrl)
+    void aStationsOwnArtworkIsShown()
+    {
+        stopPlaying();
+        TestRadioServer radio;
+        radio.files["/art/green.png"] = qMakePair(QByteArray("image/png"), png(Qt::green));
+        m_player->openUrl(radio.url());
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->trackInfo("%t"), QString("First Song"), 15000);
+        QVERIFY(m_player->currentCover().isNull()); // none sent: no cover
+
+        radio.streamUrl = radio.url("/art/green.png");
+        radio.title = "Green Artist - Green Song";
+        QTRY_COMPARE_WITH_TIMEOUT(coverColor(), QColor(Qt::green), 15000);
+
+        // and back to a track: the station's artwork goes
+        stopPlaying();
+        playlistOf({5});
+        playlist()->playRow(0);
+        QTRY_VERIFY_WITH_TIMEOUT(m_player->currentCover().isNull(), 5000);
         stopPlaying();
     }
 

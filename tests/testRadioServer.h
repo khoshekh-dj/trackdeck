@@ -18,6 +18,8 @@
 #define TEST_RADIO_SERVER_H
 
 #include <QDataStream>
+#include <QMap>
+#include <QPair>
 #include <QPointer>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -34,6 +36,9 @@ public:
 
     QString stationName = "Test Radio";
     QString title = "Test Artist - First Song";
+    QString streamUrl; // sent with the title (ICY StreamUrl) when set: an artwork address
+    // other things this server answers, by path: content type and body
+    QMap<QString, QPair<QByteArray, QByteArray>> files;
     int requests = 0;
 
     explicit TestRadioServer(QObject *parent = nullptr) : QObject(parent)
@@ -127,11 +132,18 @@ private:
         ++requests;
         c->meta = c->request.toLower().contains("icy-metadata: 1");
 
-        // the station file, as a station's web site offers it
-        if (c->request.startsWith("GET /listen.pls ")) {
-            QByteArray body = pls();
-            c->socket->write("HTTP/1.0 200 OK\r\nContent-Type: audio/x-scpls\r\nContent-Length: " +
-                             QByteArray::number(body.size()) + "\r\n\r\n" + body);
+        // the station file, as a station's web site offers it, and other files
+        QString path = QString::fromUtf8(c->request.split(' ').value(1));
+        QPair<QByteArray, QByteArray> file;
+        if (path == "/listen.pls") {
+            file = qMakePair(QByteArray("audio/x-scpls"), pls());
+        } else if (files.contains(path)) {
+            file = files.value(path);
+        }
+        if (!file.first.isEmpty()) {
+            c->socket->write("HTTP/1.0 200 OK\r\nContent-Type: " + file.first +
+                             "\r\nContent-Length: " + QByteArray::number(file.second.size()) +
+                             "\r\n\r\n" + file.second);
             c->socket->disconnectFromHost();
             return;
         }
@@ -196,9 +208,13 @@ private:
             if (c->sinceMeta == MetaInt) {
                 c->sinceMeta = 0;
                 QByteArray block;
-                if (title != c->sentTitle) {
-                    c->sentTitle = title;
+                QString now = title + streamUrl;
+                if (now != c->sentTitle) {
+                    c->sentTitle = now;
                     block = "StreamTitle='" + title.toUtf8() + "';";
+                    if (!streamUrl.isEmpty()) {
+                        block += "StreamUrl='" + streamUrl.toUtf8() + "';";
+                    }
                     block.append(QByteArray((16 - block.size() % 16) % 16, '\0'));
                 }
                 c->socket->write(QByteArray(1, char(block.size() / 16)) + block);
