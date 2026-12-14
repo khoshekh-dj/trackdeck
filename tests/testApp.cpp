@@ -212,6 +212,14 @@ static int runSkinChild(const QString &skin, const QString &screenshot)
 {
     qInstallMessageHandler(childMessageHandler);
     NSkinFileSystem::init(); // as in main.cpp
+    // for screenshots that look like the Mac's: TRACKDECK_SKIN_DEMO_FONT=<points> (the
+    // offscreen platform draws a point at 96 dpi, the Mac at 72, so 13 pt there is 9.75 here)
+    double fontPoints = qEnvironmentVariable("TRACKDECK_SKIN_DEMO_FONT").toDouble();
+    if (fontPoints > 0) {
+        QFont font = QApplication::font();
+        font.setPointSizeF(fontPoints);
+        QApplication::setFont(font);
+    }
     // a message box while starting (no plugins, no skins) would wait for a click forever
     ModalCloser closer;
     NPlayer *player = new NPlayer();
