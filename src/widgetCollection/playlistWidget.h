@@ -103,6 +103,7 @@ private:
     bool eventFilter(QObject *watched, QEvent *event) override;
     bool refreshItemData(NPlaylistWidgetItem *item, QString titleFormat, bool force = false);
     NPlaylistWidgetItem *nextItem(NPlaylistWidgetItem *) const;
+    NPlaylistWidgetItem *nextPlayableItem(NPlaylistWidgetItem *);
     NPlaylistWidgetItem *prevItem(NPlaylistWidgetItem *item) const;
     void resetPlayingItem();
     bool revealInFileManager(const QString &file, QString *error) const;

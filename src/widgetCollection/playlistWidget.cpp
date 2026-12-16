@@ -715,7 +715,7 @@ void NPlaylistWidget::on_playbackEngine_prepareNextMediaRequested()
     if (m_repeatMode) {
         item = playingItem();
     } else {
-        item = nextItem(m_playingItem);
+        item = nextPlayableItem(m_playingItem);
     }
     if (!item) {
         return;
@@ -734,7 +734,7 @@ void NPlaylistWidget::on_playbackEngine_mediaFinished(const QString &, int id)
     // or play the one after it (this asked for the track after "none", so playback stopped,
     // and with repeat on it played the next track instead)
     NPlaylistWidgetItem *finished = m_itemMap[id];
-    NPlaylistWidgetItem *item = m_repeatMode ? finished : nextItem(finished);
+    NPlaylistWidgetItem *item = m_repeatMode ? finished : nextPlayableItem(finished);
 
     if (!item) {
         emit playlistFinished();
@@ -986,6 +986,22 @@ NPlaylistWidgetItem *NPlaylistWidget::nextItem(NPlaylistWidgetItem *item) const
     }
 
     return NPlaylistWidget::itemAtRow(nextRow);
+}
+
+// the track to move on to by itself after this one: a file deleted since it went into
+// the playlist is marked failed and skipped (once round the playlist at most)
+NPlaylistWidgetItem *NPlaylistWidget::nextPlayableItem(NPlaylistWidgetItem *item)
+{
+    NPlaylistWidgetItem *next = nextItem(item);
+    for (int i = 0; next && i < count(); ++i) {
+        QString path = next->data(N::PathRole).toString();
+        if (NCore::isStream(path) || QFileInfo::exists(path)) {
+            return next;
+        }
+        next->setData(N::FailedRole, true);
+        next = nextItem(next);
+    }
+    return NULL;
 }
 
 NPlaylistWidgetItem *NPlaylistWidget::prevItem(NPlaylistWidgetItem *item) const

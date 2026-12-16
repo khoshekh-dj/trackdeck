@@ -1042,6 +1042,25 @@ private slots:
         stopPlaying();
     }
 
+    // the next track's file deleted while the one before plays: the app hung at the
+    // hand-over. Now that track is marked failed and playback goes on to the one after.
+    void aDeletedNextTrackIsSkipped_data() { eachTrackIsFollowedByTheNextUntilTheEnd_data(); }
+
+    void aDeletedNextTrackIsSkipped()
+    {
+        QFETCH(double, seconds);
+        QStringList files = playlistOf({seconds, 5, 5});
+        playlist()->playRow(0);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 5000);
+        QVERIFY(QFile::remove(files.at(1)));
+        QTRY_COMPARE_WITH_TIMEOUT(playingRow(), 2, int(seconds * 1000) + 5000);
+        QVERIFY(playlist()->itemAtRow(1)->data(N::FailedRole).toBool());
+        QVERIFY(!playlist()->itemAtRow(2)->data(N::FailedRole).toBool());
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 3000);
+        QCOMPARE(m_player->playbackEngine()->currentMedia(), files.at(2));
+        stopPlaying();
+    }
+
     // --- online radio, from a test station on 127.0.0.1 -----------------------------------
 
     void aRadioStationPlaysAndShowsWhatItPlays()

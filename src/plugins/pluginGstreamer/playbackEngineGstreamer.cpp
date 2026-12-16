@@ -372,6 +372,15 @@ bool NPlaybackEngineGStreamer::gstSetFile(const QString &file, int context, bool
         return true;
     }
 
+    // a hand-over to a file that can't be opened (deleted since it went into the playlist):
+    // GStreamer's thread is waiting for this answer, and stopping the pipeline now would
+    // wait for that thread, so the app hung. Keep this track; it ends as if nothing
+    // followed, and the playlist then tries the next one itself.
+    if (prepareNext && !QFile(file).exists()) {
+        m_crossfading = false;
+        return false;
+    }
+
     // a failure is reported for this file, not the one before it (the playlist marks
     // the reported track as failed)
     if (!QFile(file).exists()) {
@@ -394,6 +403,13 @@ bool NPlaybackEngineGStreamer::gstSetFile(const QString &file, int context, bool
         g_object_set(m_playbin, "uri", uri, NULL);
         g_free(uri);
     } else {
+        if (prepareNext) { // as for a missing file above
+            if (err) {
+                g_error_free(err);
+            }
+            m_crossfading = false;
+            return false;
+        }
         m_currentMedia = file;
         m_currentContext = context;
         emit message(N::Critical, file, err ? QString::fromUtf8(err->message) : tr("Invalid path"));

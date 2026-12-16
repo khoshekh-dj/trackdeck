@@ -272,6 +272,31 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(m_events.contains("finished tone1.wav 2"), 6000);
     }
 
+    // the next track's file was deleted after it went into the playlist: the hand-over is
+    // answered on GStreamer's thread, so failing there stopped the pipeline while that
+    // thread waited for the answer, and the app hung. This track plays to its end instead.
+    void aMissingNextTrackLetsThisOneFinish()
+    {
+        reset();
+        QString missing = m_dir.filePath("deleted.wav");
+        int asked = 0;
+        QMetaObject::Connection c = connect(
+            m_engine, &NPlaybackEngineGStreamer::nextMediaRequested, this,
+            [this, &asked, missing]() {
+                ++asked;
+                m_engine->nextMediaRespond(missing, 2);
+            },
+            Qt::BlockingQueuedConnection);
+        m_engine->setMedia(m_tone2, 1);
+        m_engine->play();
+        QTRY_VERIFY_WITH_TIMEOUT(asked >= 1, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(m_events.contains("finished tone2.wav 1"), 6000);
+        disconnect(c);
+        QCOMPARE(m_engine->currentMedia(), m_tone2);
+        QVERIFY2(!m_events.join(",").contains("failed"), qPrintable(m_events.join(",")));
+        QCOMPARE(m_state, N::PlaybackStopped);
+    }
+
     void aMissingFileFailsAndStops()
     {
         reset();
