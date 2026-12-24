@@ -26,7 +26,20 @@ public:
     bool find(const QString &file) { return peaksFindFromCache(file); }
     void store(const QString &file) { peaksAppendToCache(file); }
     double firstPeak() const { return m_peaks.positive(10); }
+    int size() const { return m_peaks.size(); }
+    double low(int i) const { return m_peaks.low(i); }
+    // in the stream operators' format, as the old single-file cache held them
+    QByteArray streamed() const
+    {
+        QByteArray bytes;
+        QDataStream out(&bytes, QIODevice::WriteOnly);
+        out << m_peaks;
+        return bytes;
+    }
 };
+
+// the cache keeps a byte per value: within one step of 255
+#define STEP (1.0 / 255)
 
 class TestWaveformCache : public QObject
 {
@@ -71,8 +84,30 @@ private slots:
         }
         Builder b;
         QVERIFY(b.find(track(1)));
-        QCOMPARE(b.firstPeak(), peak);
+        QVERIFY(qAbs(b.firstPeak() - peak) <= STEP / 2);
         QVERIFY(QFileInfo(m_dir->path() + "/test-waveforms").isDir());
+    }
+
+    // eight times the points of 2048 for the zoom, in about the old file size
+    void keepsEnoughPointsForTheZoomInAByteEach()
+    {
+        double low;
+        int size;
+        {
+            Builder b;
+            b.makePeaks(0.01); // 5 seconds
+            size = b.size();
+            low = b.low(size / 2);
+            b.store(track(1));
+        }
+        QCOMPARE(size, 44100 * 5 / 33 + 1); // a point per 33 samples: none merged yet
+        Builder b;
+        QVERIFY(b.find(track(1)));
+        QCOMPARE(b.size(), size);
+        QVERIFY(qAbs(b.low(size / 2) - low) <= STEP); // bands relative to their loudest
+        QDir dir(m_dir->path() + "/test-waveforms");
+        QFileInfo file(dir.filePath(dir.entryList(QDir::Files).first()));
+        QVERIFY2(file.size() < size * 5 + 200, qPrintable(QString::number(file.size())));
     }
 
     void changedTrackIsRebuilt()
@@ -133,26 +168,15 @@ private slots:
         QDir rc(m_dir->path());
         QByteArray hash = QCryptographicHash::hash(rc.relativeFilePath(file).toUtf8(),
                                                    QCryptographicHash::Sha1);
-        // NWaveformPeaks can only be reached through the builder: store it, read the new file
-        // back to get the serialized peaks, then remove it so only the old file is left
-        maker.store(file);
-        QDir wf(m_dir->path() + "/test-waveforms");
-        QFile written(wf.filePath(QString::fromLatin1(hash.toHex())));
-        QVERIFY(written.open(QIODevice::ReadOnly));
-        QDataStream in(&written);
-        quint32 magic, version;
-        QString modified;
-        QByteArray compressed;
-        in >> magic >> version >> modified >> compressed;
-        written.close();
-        QVERIFY(written.remove());
+        quint32 magic = 0x4E50454B, version = 2; // the single file's last version
+        QString modified = QFileInfo(file).lastModified().toString(Qt::ISODate);
 
         QByteArray buffer;
         {
             QDataStream out(&buffer, QIODevice::WriteOnly);
             QList<QByteArray> hashes{hash};
             QHash<QByteArray, QString> dates{{hash, modified}};
-            QByteArray peaksBytes = qUncompress(compressed);
+            QByteArray peaksBytes = maker.streamed();
             // a QList<NWaveformPeaks> is a count followed by the items
             out << hashes;
             out << (quint32)1;
@@ -167,7 +191,7 @@ private slots:
 
         Builder b;
         QVERIFY(b.find(file));
-        QCOMPARE(b.firstPeak(), peak);
+        QVERIFY(qAbs(b.firstPeak() - peak) <= STEP / 2);
         QVERIFY(!QFileInfo::exists(m_dir->path() + "/test.peaks")); // imported, then removed
     }
 };

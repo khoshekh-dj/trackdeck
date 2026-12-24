@@ -97,6 +97,12 @@ public:
     qreal mid(int index) const { return m_bands[index].mid; }
     qreal high(int index) const { return m_bands[index].high; }
 
+    // The waveform cache's format: a byte per value (the bands relative to their loudest),
+    // a fifth of the size of the stream operators' doubles. Only completed peaks are written.
+    void writeCompact(QDataStream &out) const;
+    bool readCompact(QDataStream &in);
+
+    // the stream operators: the old single-file cache's format, still read when importing it
     friend inline QDataStream &operator<<(QDataStream &out, const NWaveformPeaks &p)
     {
         out << p.m_vector << p.m_bands << p.m_index << p.m_completed;

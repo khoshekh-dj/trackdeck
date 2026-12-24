@@ -33,7 +33,7 @@
 
 #define IDLE_INTERVAL 60
 #define FAST_INTERVAL 10
-#define MAX_ZOOM 4.0          // the stored wave has 2048 points: more would only be blockier
+#define MAX_ZOOM 4.0          // the stored wave has about a point per pixel at 4x on a Retina screen
 #define FOLLOW_PAUSE_MSEC 5000 // after a pan, before the view follows the playhead again
 #define PAGE_MARGIN 0.05       // the view turns a page when the playhead is this near its edge
 
@@ -167,12 +167,23 @@ void NWaveformSlider::checkForUpdate()
 
             QPainterPath pathPos;
             QPainterPath pathNeg;
+            // a point per pixel, the loudest of the peaks under it (there can be far more peaks)
             const NWaveformPeaks &peaks = m_waveBuilder->peaks();
-            for (int i = 0; i < m_oldBuilderIndex; ++i) {
-                pathPos.lineTo((i / (qreal)m_oldBuilderIndex) * m_oldBuilderPos * waveWidth(),
-                               (1 + peaks.positive(i)) * (height() / 2.0));
-                pathNeg.lineTo((i / (qreal)m_oldBuilderIndex) * m_oldBuilderPos * waveWidth(),
-                               (1 + peaks.negative(i)) * (height() / 2.0));
+            int nPeaks = qMin(m_oldBuilderIndex, peaks.size());
+            int nColumns = qCeil(m_oldBuilderPos * waveWidth());
+            for (int c = 0; c < nColumns && nPeaks > 0; ++c) {
+                int i0 = qFloor((qreal)c / nColumns * nPeaks);
+                int i1 = qMin(nPeaks, qMax(i0 + 1, qFloor((qreal)(c + 1) / nColumns * nPeaks)));
+                if (i0 >= nPeaks) {
+                    break;
+                }
+                qreal pos = 0, neg = 0;
+                for (int i = i0; i < i1; ++i) {
+                    pos = qMax(pos, peaks.positive(i));
+                    neg = qMin(neg, peaks.negative(i));
+                }
+                pathPos.lineTo(c + 0.5, (1 + pos) * (height() / 2.0));
+                pathNeg.lineTo(c + 0.5, (1 + neg) * (height() / 2.0));
             }
             QPainterPath fullPath(pathNeg);
             fullPath.connectPath(pathPos.toReversed());
