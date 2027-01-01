@@ -66,7 +66,7 @@ class TestPlaybackEngine : public QObject
 
     QTemporaryDir m_dir;
     NPlaybackEngineGStreamer *m_engine = NULL;
-    QString m_tone3, m_tone2, m_tone1;
+    QString m_tone8, m_tone3, m_tone2, m_tone1;
 
     // what the engine said, in order
     QStringList m_events;
@@ -91,6 +91,8 @@ private slots:
         writeTone(m_tone3, 3.0);
         writeTone(m_tone2, 2.0, 440);
         writeTone(m_tone1, 1.5, 220);
+        m_tone8 = m_dir.filePath("tone8.wav");
+        writeTone(m_tone8, 8.0, 330);
 
         m_engine = new NPlaybackEngineGStreamer();
         m_engine->init();
@@ -216,15 +218,22 @@ private slots:
                 m_engine->nextMediaRespond(m_tone1, 2);
             },
             Qt::BlockingQueuedConnection);
-        m_engine->setMedia(m_tone3, 1);
+        // GStreamer asks for the next track about a second before the end, however long the
+        // track. Jumping well back from there on a long track leaves seconds to spare, so a
+        // slow machine can't reach the end (and the queued track) before the checks are done.
+        m_engine->setMedia(m_tone8, 1);
         m_engine->play();
-        QTRY_VERIFY_WITH_TIMEOUT(asked == 1 && m_ticks.size() > 0, 5000);
-        QVERIFY2(m_ticks.last() < 2000, "the test needs the hand-over well before the end");
-        m_engine->jump(-200);
+        QTRY_VERIFY_WITH_TIMEOUT(asked == 1 && m_ticks.size() > 0, 15000);
+        const qint64 before = m_ticks.last();
+        m_engine->jump(-4000);
         disconnect(c);
         m_ticks.clear();
-        QTRY_VERIFY_WITH_TIMEOUT(m_ticks.size() > 3, 3000); // still playing (it stopped)
-        QCOMPARE(m_engine->currentMedia(), m_tone3);
+        // it went back on this track (so it didn't stop), and it keeps playing
+        QTRY_VERIFY_WITH_TIMEOUT(!m_ticks.isEmpty() && m_ticks.first() < before, 5000);
+        const int seen = m_ticks.size();
+        QTRY_VERIFY_WITH_TIMEOUT(m_ticks.size() > seen + 3, 5000);
+        QVERIFY(m_ticks.last() > m_ticks.first());
+        QCOMPARE(m_engine->currentMedia(), m_tone8);
         QCOMPARE(m_state, N::PlaybackPlaying);
     }
 
