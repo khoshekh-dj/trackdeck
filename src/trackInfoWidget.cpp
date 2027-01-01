@@ -26,6 +26,7 @@
 #include "pluginLoader.h"
 #include "settings.h"
 #include "trackInfoReader.h"
+#include "waveformSlider.h"
 
 NTrackInfoWidget::~NTrackInfoWidget() {}
 
@@ -168,6 +169,10 @@ void NTrackInfoWidget::mouseMoveEvent(QMouseEvent *event)
     }
 
     float mouse_pos = (float)event->x() / width();
+    // over the waveform, which may be zoomed in: the track position under the mouse
+    if (NWaveformSlider *slider = qobject_cast<NWaveformSlider *>(parentWidget())) {
+        mouse_pos = slider->positionAt((qreal)mapTo(slider, event->pos()).x() / slider->width());
+    }
     int seconds_at_mouse_pos = seconds.toInt() * mouse_pos;
     // time position under mouse pointer:
     text.replace("%C", NTrackInfoReader::formatTime(seconds_at_mouse_pos));

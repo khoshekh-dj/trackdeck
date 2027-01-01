@@ -1,3 +1,9 @@
+* 1.3.9, Fri Jan 1 2027
+- Fix: TrackDeck froze when the next track's file had been deleted or moved after it was added to the playlist. Such tracks are now skipped and marked as failed, and playback goes on with the next track that's still there
+- New: zoom into the waveform with Cmd + scroll (Ctrl + scroll on Windows and Linux) or a pinch on a Mac trackpad, up to 4x. The view turns the page to follow the playhead, a sideways scroll moves along the track (the view stops following for 5 seconds), a bar along the bottom shows which part of the track is in view, and a click seeks to the spot under the mouse. The zoom is kept from track to track
+- Change: waveforms keep eight times the detail, so they stay sharp when zoomed in. Saved waveforms use a new, smaller format: each track's waveform is built again once, the next time it's played
+- Build: the playback engine test for a jump while the next track is queued no longer races the end of the track on slow machines
+
 * 1.3.8, Mon Dec 14 2026
 - Change: the automatic update check asks TrackDeck's own server first (GitHub if it doesn't answer), at most once a day, and sends this copy's version and system (Mac, Windows or Linux) so the number of copies in use can be counted. Nothing else is sent or kept; the daily counts are public at https://stats.trackdeck.workers.dev/v1/stats. Turn off Preferences > General > Automatically check for updates to send nothing; Check now sends neither
 - Fix: the update check compared versions as text, so 1.3.10 would have counted as older than 1.3.9

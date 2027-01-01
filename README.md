@@ -35,6 +35,8 @@ To switch skins, use Preferences → General → Skin, then restart TrackDeck.
 ### RGB waveform
 The waveform is coloured by frequency, with bass in red, mids in green and highs in blue. Preferences → Track Information → *Waveform style* offers RGB (balanced), Vivid RGB, 3-Band (low, mid and high bands overlaid in blue, amber and white), Blue (one blue that whitens with more treble), your accent colour, or the skin's single colour. The visualiser follows the same choice.
 
+To zoom in up to 4x, use Cmd + scroll (Ctrl + scroll on Windows and Linux) or pinch on a Mac trackpad. The view follows the playhead, and a sideways scroll moves along the track.
+
 ![RGB waveform](docs/screenshots/rgb-waveform.jpg)
 
 ### Live spectrum visualiser

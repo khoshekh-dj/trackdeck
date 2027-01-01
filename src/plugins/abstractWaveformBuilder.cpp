@@ -23,15 +23,18 @@
 
 // Each track's waveform is a file of its own in <name>-waveforms/, named after a hash of the
 // track's path: magic, version, the track's modification time, then the compressed peaks. Bump
-// CACHE_VERSION whenever the NWaveformPeaks serialization changes; other versions are ignored.
+// CACHE_VERSION whenever the NWaveformPeaks serialization changes; other versions are ignored,
+// and rebuilt as their tracks are played. 3: eight times the points (for the zoom), a byte each.
 #define CACHE_MAGIC 0x4E50454B // "NPEK"
-#define CACHE_VERSION 2
+#define CACHE_VERSION 3
+#define LEGACY_VERSION 2 // the old single file's, in the stream operators' format
 
 NAbstractWaveformBuilder::NAbstractWaveformBuilder()
 {
     m_cacheReady = false;
     m_oldIndex = 0;
     m_oldPos = 0;
+    m_peaksCache.setMaxCost(30); // tracks kept in memory, about 0.5 MB each
 }
 
 NAbstractWaveformBuilder::~NAbstractWaveformBuilder() {}
@@ -64,7 +67,7 @@ void NAbstractWaveformBuilder::importLegacyCache()
     quint32 version = 0;
     QByteArray compressed;
     inFile >> magic >> version;
-    bool ok = magic == CACHE_MAGIC && version == CACHE_VERSION;
+    bool ok = magic == CACHE_MAGIC && version == LEGACY_VERSION;
     if (ok) {
         inFile >> compressed;
     }
@@ -114,7 +117,7 @@ bool NAbstractWaveformBuilder::writeCacheFile(const QByteArray &hash, const QStr
     QByteArray buffer;
     {
         QDataStream out(&buffer, QIODevice::WriteOnly);
-        out << peaks;
+        peaks.writeCompact(out);
     }
     QSaveFile f(cacheFileFor(hash)); // written whole or not at all
     if (!f.open(QIODevice::WriteOnly)) {
@@ -158,8 +161,7 @@ bool NAbstractWaveformBuilder::peaksFindFromCache(const QString &file)
     QByteArray buffer = qUncompress(compressed);
     QDataStream inBuffer(&buffer, QIODevice::ReadOnly);
     CachedPeaks *cached = new CachedPeaks;
-    inBuffer >> cached->peaks;
-    if (inBuffer.status() != QDataStream::Ok || !cached->peaks.isCompleted()) {
+    if (!cached->peaks.readCompact(inBuffer)) {
         delete cached;
         return false;
     }

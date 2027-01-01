@@ -15,8 +15,11 @@
 
 #include "waveformSlider.h"
 
+#include <QApplication>
+#include <QDateTime>
 #include <QFile>
 #include <QMouseEvent>
+#include <QNativeGestureEvent>
 #include <QPainterPath>
 #include <QStyleOptionFocusRect>
 #include <QStylePainter>
@@ -30,6 +33,9 @@
 
 #define IDLE_INTERVAL 60
 #define FAST_INTERVAL 10
+#define MAX_ZOOM 4.0          // the stored wave has about a point per pixel at 4x on a Retina screen
+#define FOLLOW_PAUSE_MSEC 5000 // after a pan, before the view follows the playhead again
+#define PAGE_MARGIN 0.05       // the view turns a page when the playhead is this near its edge
 
 NWaveformSlider::NWaveformSlider(QWidget *parent) : QAbstractSlider(parent)
 {
@@ -52,6 +58,9 @@ NWaveformSlider::NWaveformSlider(QWidget *parent) : QAbstractSlider(parent)
     m_rgbMode = m_colorScheme != "skin";
     m_accentColor = QColor(NSettings::instance()->value("AccentColor").toString());
     m_clipDuration = 0;
+    m_zoom = m_oldZoom = 1.0;
+    m_viewStart = 0.0;
+    m_followAfter = 0;
 
     setMinimum(0);
     setMaximum(10000);
@@ -72,6 +81,10 @@ NWaveformSlider::NWaveformSlider(QWidget *parent) : QAbstractSlider(parent)
 
     m_oldSize = QSize(0, 0);
     init();
+
+    // a trackpad pinch goes to the widget under the fingers, which is usually the track
+    // information drawn over the wave, and isn't passed on: watch for it here
+    qApp->installEventFilter(this);
 }
 
 void NWaveformSlider::setPausedState(bool state)
@@ -112,7 +125,7 @@ void NWaveformSlider::checkForUpdate()
     int builderIndex;
     m_waveBuilder->positionAndIndex(builderPos, builderIndex);
 
-    if (m_oldSize != size() || m_oldBuilderIndex != builderIndex) {
+    if (m_oldSize != size() || m_oldBuilderIndex != builderIndex || m_oldZoom != m_zoom) {
         m_needsUpdate = true;
     }
 
@@ -125,15 +138,18 @@ void NWaveformSlider::checkForUpdate()
     if (m_needsUpdate) {
         QPainter painter;
         qreal dpr = devicePixelRatioF();
-        QImage image(width() * dpr, height() * dpr, QImage::Format_ARGB32_Premultiplied);
+        // zoomed, the images are the whole track at the zoomed width; paintEvent shows a window
+        QImage image(waveWidth() * dpr, height() * dpr, QImage::Format_ARGB32_Premultiplied);
         image.setDevicePixelRatio(dpr);
         QImage waveImage;
         waveImage = m_backgroundImage = m_progressPlayingImage = m_progressPausedImage =
             m_remainingPlayingImage = m_remainingPausedImage = image;
+        QRectF imageRect(0, 0, waveWidth(), height());
 
         m_oldBuilderPos = builderPos;
         m_oldBuilderIndex = builderIndex;
         m_oldSize = size();
+        m_oldZoom = m_zoom;
 
         // waveform >>
         waveImage.fill(0);
@@ -151,12 +167,23 @@ void NWaveformSlider::checkForUpdate()
 
             QPainterPath pathPos;
             QPainterPath pathNeg;
+            // a point per pixel, the loudest of the peaks under it (there can be far more peaks)
             const NWaveformPeaks &peaks = m_waveBuilder->peaks();
-            for (int i = 0; i < m_oldBuilderIndex; ++i) {
-                pathPos.lineTo((i / (qreal)m_oldBuilderIndex) * m_oldBuilderPos * width(),
-                               (1 + peaks.positive(i)) * (height() / 2.0));
-                pathNeg.lineTo((i / (qreal)m_oldBuilderIndex) * m_oldBuilderPos * width(),
-                               (1 + peaks.negative(i)) * (height() / 2.0));
+            int nPeaks = qMin(m_oldBuilderIndex, peaks.size());
+            int nColumns = qCeil(m_oldBuilderPos * waveWidth());
+            for (int c = 0; c < nColumns && nPeaks > 0; ++c) {
+                int i0 = qFloor((qreal)c / nColumns * nPeaks);
+                int i1 = qMin(nPeaks, qMax(i0 + 1, qFloor((qreal)(c + 1) / nColumns * nPeaks)));
+                if (i0 >= nPeaks) {
+                    break;
+                }
+                qreal pos = 0, neg = 0;
+                for (int i = i0; i < i1; ++i) {
+                    pos = qMax(pos, peaks.positive(i));
+                    neg = qMin(neg, peaks.negative(i));
+                }
+                pathPos.lineTo(c + 0.5, (1 + pos) * (height() / 2.0));
+                pathNeg.lineTo(c + 0.5, (1 + neg) * (height() / 2.0));
             }
             QPainterPath fullPath(pathNeg);
             fullPath.connectPath(pathPos.toReversed());
@@ -174,7 +201,11 @@ void NWaveformSlider::checkForUpdate()
         painter.setPen(Qt::NoPen);
         painter.setBrush(m_background);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.drawRoundedRect(rect(), m_radius, m_radius);
+        if (m_zoom > 1.0) { // the corners are the window's, so paintEvent rounds them
+            painter.drawRect(imageRect);
+        } else {
+            painter.drawRoundedRect(imageRect, m_radius, m_radius);
+        }
         painter.end();
         // << main background
 
@@ -207,7 +238,7 @@ void NWaveformSlider::checkForUpdate()
             painter.setPen(Qt::NoPen);
             painter.setBrush(brushes[i]);
             painter.setRenderHint(QPainter::Antialiasing);
-            painter.drawRect(rect());
+            painter.drawRect(imageRect);
             painter.setCompositionMode(modes[i]);
             painter.drawImage(0, 0, waveImage);
             painter.setCompositionMode(QPainter::CompositionMode_DestinationAtop);
@@ -243,7 +274,7 @@ void NWaveformSlider::drawRgbWave(QImage &image)
         maxHigh = 1;
 
     qreal dpr = image.devicePixelRatio();
-    int nColumns = qCeil(m_oldBuilderPos * width() * dpr); // device pixels already built
+    int nColumns = qCeil(m_oldBuilderPos * waveWidth() * dpr); // device pixels already built
     qreal halfHeight = height() / 2.0;
 
     QPainter painter(&image);
@@ -293,7 +324,7 @@ void NWaveformSlider::drawClipMarks(QImage &image)
     }
 
     qreal dpr = image.devicePixelRatio();
-    qreal totalColumns = width() * dpr;
+    qreal totalColumns = waveWidth() * dpr;
     int nColumns = qCeil(m_oldBuilderPos * totalColumns); // device pixels already built
     qreal halfHeight = height() / 2.0;
     int nBins = m_clipTimeline.size();
@@ -371,7 +402,7 @@ void NWaveformSlider::drawThreeBandWave(QImage &image)
     const QColor colors[3] = {QColor(0x2F, 0x6B, 0xFF), QColor(0xF2, 0xA3, 0x3A),
                               QColor(0xFF, 0xFF, 0xFF)};
     qreal dpr = image.devicePixelRatio();
-    int nColumns = qCeil(m_oldBuilderPos * width() * dpr); // device pixels already built
+    int nColumns = qCeil(m_oldBuilderPos * waveWidth() * dpr); // device pixels already built
     qreal halfHeight = height() / 2.0;
 
     QPainter painter(&image);
@@ -462,24 +493,44 @@ void NWaveformSlider::paintEvent(QPaintEvent *)
     QPainter painter(this);
 
     if (m_hasMedia) {
-        qreal x = (qreal)value() / maximum() * width();
+        // the playhead in the widget, and where the shown window starts in the images
+        qreal offset = m_viewStart * m_zoom * width();
+        qreal x = (qreal)value() / maximum() * m_zoom * width() - offset;
+        qreal split = qBound(0.0, x, (qreal)width());
         qreal dpr = devicePixelRatioF();
         QTransform transform;
         transform.scale(dpr, dpr);
 
-        QRectF left = QRectF(0, 0, x, height());
-        painter.drawImage(left, m_pausedState ? m_progressPausedImage : m_progressPlayingImage,
-                          transform.mapRect(left));
+        painter.save();
+        if (m_zoom > 1.0 && m_radius > 0) {
+            QPainterPath corners;
+            corners.addRoundedRect(QRectF(rect()), m_radius, m_radius);
+            painter.setClipPath(corners);
+        }
 
-        QRectF right = QRectF(x, 0, width() - x, height());
+        QRectF left = QRectF(0, 0, split, height());
+        painter.drawImage(left, m_pausedState ? m_progressPausedImage : m_progressPlayingImage,
+                          transform.mapRect(left.translated(offset, 0)));
+
+        QRectF right = QRectF(split, 0, width() - split, height());
         painter.drawImage(right, m_pausedState ? m_remainingPausedImage : m_remainingPlayingImage,
-                          transform.mapRect(right));
+                          transform.mapRect(right.translated(offset, 0)));
 
         QColor grooveColor = m_pausedState ? m_groovePausedColor : m_groovePlayingColor;
-        if (grooveColor != Qt::transparent) {
+        if (grooveColor != Qt::transparent && x >= 0 && x <= width()) {
             painter.setPen(grooveColor);
             painter.drawLine(QLineF(x, 0, x, height()));
         }
+
+        // zoomed: which part of the track is shown, along the bottom
+        if (m_zoom > 1.0) {
+            qreal barHeight = 3;
+            QRectF track(0, height() - barHeight, width(), barHeight);
+            painter.fillRect(track, QColor(255, 255, 255, 40));
+            painter.fillRect(QRectF(m_viewStart * width(), track.top(), width() / m_zoom, barHeight),
+                             QColor(255, 255, 255, 150));
+        }
+        painter.restore();
     } else {
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(Qt::NoPen);
@@ -502,15 +553,102 @@ void NWaveformSlider::mousePressEvent(QMouseEvent *event)
         return;
     }
 
-    qreal value = (qreal)event->x() / width();
+    qreal value = positionAt((qreal)event->x() / width());
 
+    m_followAfter = 0; // a click ends a pan's look elsewhere
     emit sliderMoved(value);
     setValue(value);
 }
 
+// Cmd + scroll (Ctrl elsewhere) zooms; zoomed, a sideways scroll moves along the track.
+// A plain scroll is left to the window (the volume).
 void NWaveformSlider::wheelEvent(QWheelEvent *event)
 {
+    QPoint angle = event->angleDelta();
+    if (!m_hasMedia) {
+        event->ignore();
+        return;
+    }
+    if (event->modifiers() & Qt::ControlModifier) {
+        if (angle.y() != 0) {
+            setZoom(m_zoom * qPow(2.0, angle.y() / 480.0), event->position().x() / width());
+        }
+        event->accept();
+        return;
+    }
+    if (m_zoom > 1.0 && qAbs(angle.x()) > qAbs(angle.y())) {
+        // trackpads give pixels; a mouse's tilt wheel only steps
+        qreal dx = !event->pixelDelta().isNull() ? event->pixelDelta().x() : angle.x() / 4.0;
+        m_viewStart -= dx / (m_zoom * width());
+        clampView();
+        m_followAfter = QDateTime::currentMSecsSinceEpoch() + FOLLOW_PAUSE_MSEC;
+        update();
+        event->accept();
+        return;
+    }
     event->ignore();
+}
+
+bool NWaveformSlider::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::NativeGesture && m_hasMedia && isVisible()) {
+        QNativeGestureEvent *gesture = static_cast<QNativeGestureEvent *>(event);
+        QPoint pos = mapFromGlobal(gesture->globalPos());
+        if (gesture->gestureType() == Qt::ZoomNativeGesture && rect().contains(pos)) {
+            setZoom(m_zoom * (1.0 + gesture->value()), (qreal)pos.x() / width());
+            return true;
+        }
+    }
+    return QAbstractSlider::eventFilter(watched, event);
+}
+
+int NWaveformSlider::waveWidth() const
+{
+    return qRound(width() * m_zoom);
+}
+
+// anchorX: the point that stays put, a fraction of the widget's width. While playing that's
+// the playhead, if it's in view, so the music being played doesn't slide away.
+void NWaveformSlider::setZoom(qreal zoom, qreal anchorX)
+{
+    zoom = qBound(1.0, zoom, MAX_ZOOM);
+    if (qAbs(zoom - 1.0) < 0.02) {
+        zoom = 1.0;
+    }
+    if (zoom == m_zoom) {
+        return;
+    }
+    qreal playhead = ((qreal)value() / maximum() - m_viewStart) * m_zoom;
+    if (!m_pausedState && playhead >= 0.0 && playhead <= 1.0) {
+        anchorX = playhead;
+    }
+    qreal anchor = m_viewStart + anchorX / m_zoom; // the track position there
+    m_zoom = zoom;
+    m_viewStart = anchor - anchorX / m_zoom;
+    clampView();
+    checkForUpdate();
+    update();
+}
+
+void NWaveformSlider::clampView()
+{
+    m_viewStart = qBound(0.0, m_viewStart, 1.0 - 1.0 / m_zoom);
+}
+
+// zoomed, the view turns a page when the playhead nears its right edge, or is out of view
+// (a seek, a new track): turning pages, not sliding, keeps a click's target under the mouse
+void NWaveformSlider::followPlayhead()
+{
+    if (m_zoom <= 1.0 || QDateTime::currentMSecsSinceEpoch() < m_followAfter) {
+        return;
+    }
+    qreal span = 1.0 / m_zoom;
+    qreal pos = (qreal)value() / maximum();
+    if (pos < m_viewStart || pos > m_viewStart + span * (1.0 - PAGE_MARGIN)) {
+        m_viewStart = pos - span * PAGE_MARGIN;
+        clampView();
+        update();
+    }
 }
 
 void NWaveformSlider::changeEvent(QEvent *event)
@@ -524,11 +662,15 @@ void NWaveformSlider::changeEvent(QEvent *event)
 void NWaveformSlider::setValue(qreal value)
 {
     QAbstractSlider::setValue(value * maximum());
+    followPlayhead();
 }
 
+// a new track keeps the zoom, and starts at its beginning
 void NWaveformSlider::setMedia(const QString &file)
 {
     init();
+    m_viewStart = 0.0;
+    m_followAfter = 0;
 
     if (file.isEmpty() || !QFile(file).exists()) {
         m_hasMedia = false;

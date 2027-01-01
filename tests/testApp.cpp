@@ -1042,6 +1042,90 @@ private slots:
         stopPlaying();
     }
 
+    // the next track's file deleted while the one before plays: the app hung at the
+    // hand-over. Now that track is marked failed and playback goes on to the one after.
+    void aDeletedNextTrackIsSkipped_data() { eachTrackIsFollowedByTheNextUntilTheEnd_data(); }
+
+    void aDeletedNextTrackIsSkipped()
+    {
+        QFETCH(double, seconds);
+        QStringList files = playlistOf({seconds, 5, 5});
+        playlist()->playRow(0);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 5000);
+        QVERIFY(QFile::remove(files.at(1)));
+        QTRY_COMPARE_WITH_TIMEOUT(playingRow(), 2, int(seconds * 1000) + 5000);
+        QVERIFY(playlist()->itemAtRow(1)->data(N::FailedRole).toBool());
+        QVERIFY(!playlist()->itemAtRow(2)->data(N::FailedRole).toBool());
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 3000);
+        QCOMPARE(m_player->playbackEngine()->currentMedia(), files.at(2));
+        stopPlaying();
+    }
+
+    // Cmd + scroll zooms the waveform (up to 4x); a click then seeks where the mouse is in
+    // the zoomed view, the view keeps the playhead in sight, and a new track keeps the zoom
+    void theWaveformZoomsAndAClickSeeksInTheZoomedView()
+    {
+        QStringList files = playlistOf({30, 30});
+        NWaveformSlider *wave = m_player->mainWindow()->findChild<NWaveformSlider *>("waveformSlider");
+        QVERIFY(wave);
+        m_player->mainWindow()->show();
+        playlist()->playRow(0);
+        QTRY_COMPARE_WITH_TIMEOUT(m_player->playbackEngine()->state(), N::PlaybackPlaying, 5000);
+        m_player->playbackEngine()->pause();
+        QTRY_COMPARE(m_player->playbackEngine()->state(), N::PlaybackPaused);
+
+        auto scroll = [wave](QPoint angle, Qt::KeyboardModifiers modifiers) {
+            QPointF at(wave->width() / 2.0, wave->height() / 2.0);
+            QWheelEvent event(at, wave->mapToGlobal(at.toPoint()), QPoint(), angle, Qt::NoButton,
+                              modifiers, Qt::NoScrollPhase, false);
+            QApplication::sendEvent(wave, &event);
+        };
+
+        // a plain scroll isn't a zoom (it's the volume's)
+        scroll(QPoint(0, 480), Qt::NoModifier);
+        QCOMPARE(wave->zoom(), 1.0);
+
+        // zoom in, no further than 4x
+        for (int i = 0; i < 5; ++i) {
+            scroll(QPoint(0, 480), Qt::ControlModifier); // Cmd on a Mac
+        }
+        QCOMPARE(wave->zoom(), 4.0);
+        qreal start = wave->positionAt(0);
+        QVERIFY2(qAbs(wave->positionAt(1) - start - 0.25) < 1e-6, "4x shows a quarter of the track");
+
+        // a click a quarter of the way across seeks to that point of the zoomed view
+        qreal target = wave->positionAt(0.25);
+        QTest::mouseClick(wave, Qt::LeftButton, Qt::NoModifier, QPoint(wave->width() / 4, 5));
+        QTRY_VERIFY_WITH_TIMEOUT(qAbs(m_player->playbackEngine()->position() - target) < 0.02, 3000);
+        QCOMPARE(wave->positionAt(0), start); // and the view stayed put
+
+        // a sideways scroll moves the view along the track
+        scroll(QPoint(-240, 0), Qt::NoModifier);
+        QVERIFY(wave->positionAt(0) > start);
+
+        // a seek out of view brings the view to the playhead
+        m_player->playbackEngine()->setPosition(0.9);
+        wave->setValue(0.9); // as the engine's position report does
+        QTest::qWait(5100);  // the sideways scroll's pause in following
+        wave->setValue(0.9);
+        QVERIFY(wave->positionAt(0) <= 0.9 && wave->positionAt(1) >= 0.9);
+
+        // the next track keeps the zoom and starts at its beginning
+        playlist()->playRow(1);
+        QTRY_COMPARE_WITH_TIMEOUT(playingRow(), 1, 5000);
+        QCOMPARE(wave->zoom(), 4.0);
+        QTRY_VERIFY_WITH_TIMEOUT(wave->positionAt(0) < 0.05, 3000);
+
+        // and zooming all the way out shows the whole track again
+        for (int i = 0; i < 5; ++i) {
+            scroll(QPoint(0, -480), Qt::ControlModifier);
+        }
+        QCOMPARE(wave->zoom(), 1.0);
+        QCOMPARE(wave->positionAt(0), 0.0);
+        QCOMPARE(wave->positionAt(1), 1.0);
+        stopPlaying();
+    }
+
     // --- online radio, from a test station on 127.0.0.1 -----------------------------------
 
     void aRadioStationPlaysAndShowsWhatItPlays()

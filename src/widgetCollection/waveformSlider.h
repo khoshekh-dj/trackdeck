@@ -64,6 +64,18 @@ private:
     QColor m_accentColor;
     QColor bandColor(qreal low, qreal mid, qreal high) const;
 
+    // zoom: 1 shows the whole track; above it the wave is drawn wider than the widget and
+    // a window of it is shown, starting at m_viewStart (a fraction of the track)
+    qreal m_zoom;
+    qreal m_oldZoom;
+    qreal m_viewStart;
+    qint64 m_followAfter; // a pan stops the view following the playhead until then (msec)
+    int waveWidth() const;
+    void setZoom(qreal zoom, qreal anchorX);
+    void clampView();
+    void followPlayhead();
+    bool eventFilter(QObject *watched, QEvent *event);
+
     void drawRgbWave(QImage &image);
     void drawThreeBandWave(QImage &image);
     void drawClipMarks(QImage &image);
@@ -78,6 +90,9 @@ public:
     NWaveformSlider(QWidget *parent = 0);
     ~NWaveformSlider();
     QSize sizeHint() const;
+    qreal zoom() const { return m_zoom; }
+    // the track position (0..1) under x, a fraction of the widget's width
+    qreal positionAt(qreal x) const { return qBound(0.0, m_viewStart + x / m_zoom, 1.0); }
 
 public slots:
     void setMedia(const QString &file);
